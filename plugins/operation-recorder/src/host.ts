@@ -10,14 +10,16 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import createService from '../service/recorder.ts'
+import { workbenchAiRoute } from '../../ipollowork-suite/src/ported/workbench-ai.ts'
 export const name = 'ipollo-operation-recorder'
-export const inject = ['webServer', 'connection', 'connection.authentication', 'workspaceRegistry', 'tools', 'skills', 'sandboxPolicy']
+export const inject = ['webServer', 'connection', 'connection.authentication', 'workspaceRegistry', 'tools', 'skills', 'sandboxPolicy', 'agents', 'sessionController']
 const prefix = '/ipollo-operation-recorder'
 interface Host extends Context { connection: { admit(request: IncomingMessage): { rejection: number } | { peer: { principal: { kind: string } } } } }
 function reply(res: ServerResponse, status: number, value: unknown) {
  res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(value))
 }
 export async function apply(ctx: Host) {
+ const aiTask = workbenchAiRoute(ctx, 'operation-recorder', '操作录制')
  let disposed = false
  const services = new Map<string, Promise<Awaited<ReturnType<typeof createService>>>>()
  const launches = new Map<string, URL>()
@@ -46,6 +48,7 @@ export async function apply(ctx: Host) {
    if (admission.peer.principal.kind !== 'owner') { reply(res, 403, { error: 'forbidden' }); return }
    const url = new URL(req.url ?? '/', 'http://localhost')
    const path = url.pathname.slice(prefix.length)
+   if (await aiTask(req, res, url, path)) return
    if (path === '/workspaces' && req.method === 'GET') {
      reply(res, 200, { workspaces: ctx.workspaceRegistry.list().map(({ id, title }) => ({ id, title })) }); return
    }

@@ -11,11 +11,12 @@ test('migrates existing account databases without changing the old login and per
   let db = new OpsDatabase(file)
   try {
     const old = account(db, 'legacy')
-    db.database.exec('DROP INDEX accounts_browser_profile_idx; ALTER TABLE accounts DROP COLUMN browser_profile_id; ALTER TABLE accounts DROP COLUMN deleted_at')
+    db.database.exec('DROP INDEX accounts_browser_profile_idx; ALTER TABLE accounts DROP COLUMN browser_profile_id; ALTER TABLE accounts DROP COLUMN deleted_at; ALTER TABLE accounts DROP COLUMN observed_name')
     db.close()
     db = new OpsDatabase(file)
     assert.equal(db.getAccount(old.id)?.browserProfileId, null)
     assert.equal(db.getAccount(old.id)?.sessionStatus, 'healthy')
+    assert.equal(db.getAccount(old.id)?.handle, old.handle)
     const next = db.createAccount({ ...old, handle: 'isolated', expectedProfileId: 'isolated', workerThreadId: 'isolated-session', browserProfileId: '11111111-1111-4111-8111-111111111111' })
     db.close()
     db = new OpsDatabase(file)

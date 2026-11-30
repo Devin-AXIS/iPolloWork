@@ -213,19 +213,23 @@ async function run(key, task) {
 let aiQueue = Promise.resolve();
 function sendAI(text, context) {
   const delivery = aiQueue.then(async () => {
-    await getHost();
-    const updated = await hostRequest("ui/update-model-context", {
+    const host = await getHost();
+    const modelContext = {
       content: [],
       structuredContent: { extensionId: pluginId, ...context },
-    });
-    if (updated?.isError)
-      throw new Error("页面上下文未送达，请重新打开运营台。");
+    };
+    const background = host.hostCapabilities?.experimental?.["ai.ipollo/background-workbench-task"];
+    if (!background) {
+      const updated = await hostRequest("ui/update-model-context", modelContext);
+      if (updated?.isError) throw new Error("页面上下文未送达，请重新打开运营台。");
+    }
     const sent = await hostRequest("ui/message", {
       role: "user",
       content: [{ type: "text", text }],
+      ...(background ? { modelContext } : {}),
     });
     if (sent?.isError) throw new Error("当前 AI 会话未接收命令，任务已保留。");
-    notify("已发送到 AI 对话，结果会自动同步。");
+    notify(sent?.background ? "AI 已接收任务，可在工作台查看进度。" : "已发送到 AI 对话。");
   });
   aiQueue = delivery.catch(() => {});
   return delivery;
@@ -530,8 +534,8 @@ async function executeJob(job, reconcile = false) {
   if (dispatchedJobs.has(key)) return;
   await sendAI(
     reconcile
-      ? "核对抖音任务的实际结果。"
-      : `${jobNames[job.browserAction || job.kind] || "执行抖音任务"}。`,
+      ? "帮我核对这条抖音任务的结果。"
+      : `帮我${jobNames[job.browserAction || job.kind] || "处理这条抖音任务"}。`,
     {
       action: reconcile ? "reconcile-job" : "execute-job",
       accountId: job.accountId,

@@ -1,6 +1,6 @@
 /** Account-specific browser views for the social workbenches. */
 import { createHash } from 'node:crypto'
-import { WebContentsView, session, type BrowserWindow, type WebContents, type WebPreferences } from 'electron'
+import { WebContentsView, session, shell, type BrowserWindow, type WebContents, type WebPreferences } from 'electron'
 import { z } from 'zod'
 import { isSocialLoginReload, mountSocialLoginChrome } from './social-login-feedback.ts'
 
@@ -24,8 +24,9 @@ const WAIT_FOR_PLATFORM_CONTENT = `new Promise(resolve => {
   document.addEventListener('load', check, true)
 })`
 
-const wechatAssets = 'https://res.wx.qq.com'
-const localHttpProxy = /^PROXY ((?:127\.0\.0\.1|localhost|\[::1\]):\d{1,5})$/i
+const wechatChannelsHome = 'https://channels.weixin.qq.com/platform/'
+const returnVerificationWindowMs = 4_500
+const finalVerificationLimitMs = 8_000
 
 const platforms = {
   'douyin-ops': {
@@ -33,13 +34,6 @@ const platforms = {
     url: 'https://www.douyin.com/user/self',
     origins: ['https://www.douyin.com', 'https://sso.douyin.com', 'https://login.douyin.com'],
     page: /^\/user\/[\w-]+\/?$/,
-  },
-  'wechat-channels-ops': {
-    label: '视频号账号登录',
-    url: 'https://channels.weixin.qq.com/platform/',
-    loginEntry: 'https://channels.weixin.qq.com/login.html',
-    origins: ['https://channels.weixin.qq.com', 'https://open.weixin.qq.com'],
-    page: /^\/platform(?:\/home)?\/?$/,
   },
   'xiaohongshu-ops': {
     label: '小红书账号登录',
@@ -56,11 +50,17 @@ export const socialLoginRequest = z.object({
   workspace: z.string().min(1).max(4096),
   sessionId: z.string().min(1).max(200),
   startAtQr: z.literal(true).optional(),
+  keepOpen: z.literal(true).optional(),
 }).strict()
 export type SocialLoginRequest = z.infer<typeof socialLoginRequest>
-export type SocialLoginObservation = Omit<SocialLoginRequest, 'startAtQr'> & { readonly url: string; readonly tree: string }
+export type SocialLoginObservation = Omit<SocialLoginRequest, 'startAtQr' | 'keepOpen'> & {
+  readonly url: string; readonly tree: string; readonly nativeChannels?: true
+}
 export type SocialLoginObservationResult = 'waiting' | 'connected' | 'mismatch' | 'duplicate'
-export type SocialLoginResult = Exclude<SocialLoginObservationResult, 'waiting'> | 'closed' | 'expired' | 'unavailable'
+export type SocialLoginResult = Exclude<SocialLoginObservationResult, 'waiting'> | 'closed' | 'expired' | 'unavailable' | 'external'
+type ObserveSocialLogin = (sample: SocialLoginObservation, signal: AbortSignal) => Promise<SocialLoginObservationResult>
+type OpenNativeChannels = (owner: BrowserWindow, input: SocialLoginRequest, observe: ObserveSocialLogin) =>
+  { focus(): void; result: Promise<SocialLoginResult> }
 
 interface AXNode {
   nodeId?: string
@@ -96,33 +96,47 @@ export function socialLoginTree(nodes: readonly AXNode[], plugin?: SocialLoginRe
   }
   // Forward the public account labels and their neighbors, not the full page.
   const wechat = plugin === 'wechat-channels-ops'
+  const xiaohongshu = plugin === 'xiaohongshu-ops'
   const wechatId = /^视频号\s*ID/i
+  const xiaohongshuId = /^小红书(?:账号|号)(?:\s*[:：]|$)/
   const wechatName = /^(?:视频号(?:名称|昵称)|账号名称|帐号名称|账户名称)(?:\s*[:：]|$)/
   const isText = (role: string): boolean => role === 'StaticText' || role === 'heading'
-  const marker = entries.findIndex(entry => wechat
-    ? isText(entry.role) && wechatId.test(entry.text)
-    : /^(?:抖音号\s*[:：]|视频号\s*ID|小红书(?:账号|号)\s*[:：])/i.test(entry.text))
+  const marker = entries.findIndex(entry => {
+    if (wechat) return isText(entry.role) && wechatId.test(entry.text)
+    if (xiaohongshu) return isText(entry.role) && xiaohongshuId.test(entry.text)
+    return /^(?:抖音号\s*[:：]|视频号\s*ID|小红书(?:账号|号)\s*[:：])/i.test(entry.text)
+  })
   if (marker < 0) return ''
   const relevant = new Set([marker])
-  if (wechat) {
-    const addField = (index: number, pattern: RegExp): void => {
-      const field = entries[index]
-      if (!field) return
-      relevant.add(index)
-      if (field.text.replace(pattern, '').replace(/^[\s:：]+/, '')) return
-      const next = entries[index + 1]
-      if (next && isText(next.role)) {
-        relevant.add(index + 1)
-        if (/^[:：]$/.test(next.text) && entries[index + 2] && isText(entries[index + 2]!.role)) relevant.add(index + 2)
-      }
+  const addField = (index: number, pattern: RegExp): void => {
+    const field = entries[index]
+    if (!field) return
+    relevant.add(index)
+    if (field.text.replace(pattern, '').replace(/^[\s:：]+/, '')) return
+    const next = entries[index + 1]
+    if (next && isText(next.role)) {
+      relevant.add(index + 1)
+      if (/^[:：]$/.test(next.text) && entries[index + 2] && isText(entries[index + 2]!.role)) relevant.add(index + 2)
     }
+  }
+  if (wechat) {
     addField(marker, wechatId)
     const label = entries.findIndex((entry, index) => Math.abs(index - marker) <= 8
       && isText(entry.role) && wechatName.test(entry.text))
     addField(label, wechatName)
-  } else relevant.add(marker + 1)
+  } else if (xiaohongshu) addField(marker, xiaohongshuId)
+  else relevant.add(marker + 1)
   const brand = entries.findIndex(entry => entry.text === '创作服务平台')
-  if (brand >= 0) { relevant.add(brand); relevant.add(brand + 1) }
+  if (brand >= 0) {
+    relevant.add(brand)
+    let nameIndex = brand + 1
+    if (xiaohongshu) {
+      while (entries[nameIndex]?.text === '创作服务平台') nameIndex++
+    }
+    relevant.add(nameIndex)
+    const name = entries[nameIndex], nestedName = entries[nameIndex + 1]
+    if (xiaohongshu && name?.role === 'button' && nestedName?.text === name.text && isText(nestedName.role)) relevant.add(nameIndex + 1)
+  }
   const heading = entries.findLastIndex((entry, index) => entry.role === 'heading' && index < marker)
   if (heading >= 0) relevant.add(heading)
   const topHeading = entries.findLastIndex((entry, index) => entry.role === 'heading' && entry.level === 1 && index < marker)
@@ -136,17 +150,26 @@ export function socialLoginTree(nodes: readonly AXNode[], plugin?: SocialLoginRe
 export class DesktopSocialLogin {
   private active: { focus(): void; key: string; result: Promise<SocialLoginResult> } | undefined
   private readonly configured = new WeakSet<Electron.Session>()
+  constructor(private readonly nativeChannels?: OpenNativeChannels) {}
 
   open(
-    owner: BrowserWindow, { startAtQr, ...input }: SocialLoginRequest,
-    observe: (sample: SocialLoginObservation, signal: AbortSignal) => Promise<SocialLoginObservationResult>,
+    owner: BrowserWindow, { startAtQr: _, keepOpen, ...input }: SocialLoginRequest,
+    observe: ObserveSocialLogin,
   ): Promise<SocialLoginResult> {
+    if (owner.isDestroyed()) return Promise.resolve('unavailable')
     const key = `${input.plugin}:${input.browserProfileId}`
     if (this.active?.key === key) {
       this.active.focus()
       return this.active.result
     }
-    if (this.active || owner.isDestroyed()) return Promise.resolve('unavailable')
+    if (this.active) return Promise.resolve('unavailable')
+    if (input.plugin === 'wechat-channels-ops') {
+      if (!this.nativeChannels) return shell.openExternal(wechatChannelsHome).then(() => 'external', () => 'unavailable')
+      const native = this.nativeChannels(owner, { ...input, ...(keepOpen && { keepOpen }) }, observe)
+      const result = native.result.finally(() => { this.active = undefined })
+      this.active = { ...native, key, result }
+      return result
+    }
     const ownerContents = owner.webContents
     const platform = platforms[input.plugin]
     const approved = (address: string): boolean => {
@@ -181,7 +204,6 @@ export class DesktopSocialLogin {
     const contents = browser.webContents
     const identityOrigin = new URL(platform.url).origin
     const identityHostname = new URL(platform.url).hostname
-    const wechat = input.plugin === 'wechat-channels-ops'
     let popup: WebContentsView | undefined
     const result = Promise.withResolvers<SocialLoginResult>()
     const lifetime = new AbortController()
@@ -196,27 +218,31 @@ export class DesktopSocialLogin {
       clearTimeout(expiration)
       clearInterval(poll)
       clearTimeout(feedbackTimer)
+      clearTimeout(returnTimer)
       owner.off('closed', ownerClosed)
       ownerContents.off('did-start-navigation', ownerNavigating)
       ownerContents.off('render-process-gone', ownerClosed)
+      // Keep the current account partition usable even if the user leaves before identity is available.
+      const saveSession = async (): Promise<void> => {
+        browserSession.flushStorageData()
+        await browserSession.cookies.flushStore()
+      }
+      const saved = saveSession()
       chrome.dispose()
       if (popup) remove(popup)
       remove(browser)
       if (!owner.isDestroyed() && owner.isFocused() && !ownerContents.isDestroyed()) ownerContents.focus()
-      const settle = (): void => { this.active = undefined; result.resolve(phase) }
-      if (routing) {
-        void routing.then(async () => {
-          if (!routingChanged) return
-          await browserSession.setProxy({ mode: 'system' })
-          await browserSession.closeAllConnections()
-        }).then(settle, settle)
-      } else settle()
+      void saved.catch(() => console.warn('desktop: social login session flush failed')).then(() => {
+        this.active = undefined
+        result.resolve(phase)
+      })
     }
     let recognition: Promise<void> | undefined
     const lastObserved = new WeakMap<WebContents, string>()
     const recognitionFailures = new WeakMap<WebContents, number>()
     let issue: 'mismatch' | 'duplicate' | undefined
     let navigation = 0
+    let documentNavigation = 0
     const blockedNotice = '此授权页无法在软件内打开，请使用平台扫码登录'
     const fallbackEntry = 'loginEntry' in platform ? platform.loginEntry : undefined
     let entry = platform.url
@@ -224,39 +250,13 @@ export class DesktopSocialLogin {
     let awaitingContent = false
     let attempt = 0
     let feedbackTimer: NodeJS.Timeout | undefined
-    let proxyAddress: string | undefined
-    let routing: Promise<void> | undefined
-    let routingChanged = false
-    let routingPending = false
+    let returnTimer: NodeJS.Timeout | undefined
     const ownerClosed = (): void => { finish(issue ?? 'closed') }
     const ownerNavigating = (event: { isMainFrame: boolean; isSameDocument: boolean }): void => {
       if (event.isMainFrame && !event.isSameDocument) ownerClosed()
     }
     const retry = (): void => {
-      if (!routingPending) loadEntry(fallbackEntry && (awaitingContent || loadFailed) ? fallbackEntry : entry)
-    }
-    const directRetry = (): void => {
-      if (!proxyAddress || !fallbackEntry || routing) return
-      const proxyRules = `http://${proxyAddress}`
-      attempt++
-      awaitingContent = false
-      routingPending = true
-      clearTimeout(feedbackTimer)
-      chrome.directRetry(false)
-      chrome.show('正在直连视频号登录页…', false)
-      routing = (async () => {
-        await browserSession.setProxy({
-          mode: 'fixed_servers', proxyRules,
-          proxyBypassRules: [...platform.origins, wechatAssets].map(origin => origin + ':443').join(','),
-        })
-        routingChanged = true
-        await browserSession.closeAllConnections()
-      })().catch(() => {
-        // The same session can still retry through its current route.
-      }).then(() => {
-        routingPending = false
-        if (!lifetime.signal.aborted) loadEntry(fallbackEntry)
-      })
+      loadEntry(fallbackEntry && (awaitingContent || loadFailed) ? fallbackEntry : entry)
     }
     const returnToLogin = (notice?: string): void => {
       const child = popup
@@ -270,31 +270,30 @@ export class DesktopSocialLogin {
       remove(child)
     }
     const chrome = mountSocialLoginChrome(owner, { label: platform.label, hostname: identityHostname }, browser, {
-      leave: () => { void inspect().then(ownerClosed, ownerClosed) }, retry, directRetry,
+      leave: () => {
+        if (returnTimer !== undefined || lifetime.signal.aborted) return
+        chrome.notice('正在核验账号登录状态…')
+        returnTimer = setTimeout(() => {
+          clearInterval(poll)
+          returnTimer = setTimeout(ownerClosed, finalVerificationLimitMs)
+          void inspect().then(ownerClosed, ownerClosed)
+        }, returnVerificationWindowMs)
+        void inspect()
+      }, retry,
       back: () => returnToLogin(), failed: () => finish('unavailable'),
     })
-    if (wechat) {
-      void Promise.all([browserSession.resolveProxy(platform.url), browserSession.resolveProxy(wechatAssets)])
-        .then(([pageProxy, assetsProxy]) => {
-          if (pageProxy !== assetsProxy || lifetime.signal.aborted) return
-          proxyAddress = localHttpProxy.exec(pageProxy)?.[1]
-          if (proxyAddress) chrome.directRetry(true)
-        }).catch(() => {})
-    }
-    const offerRetry = (message: string): void => {
-      const canDirectRetry = Boolean(proxyAddress && !routing)
-      chrome.show(canDirectRetry ? message + '本机正在使用代理，也可以选择直连微信重试。' : message, true)
-    }
     const reportLoadFailure = (): void => {
-      if (routingPending) return
-      if (wechat && fallbackEntry && entry === platform.url) { loadEntry(fallbackEntry); return }
       loadFailed = true
       awaitingContent = false
       clearTimeout(feedbackTimer)
-      offerRetry('暂时无法加载平台登录页，请检查网络后重试。')
+      chrome.show('暂时无法加载平台登录页，请检查网络后重试。', true)
     }
     const preparePage = (page: WebContents, rejected: () => void): void => {
-      page.on('did-start-navigation', event => { if (event.isMainFrame) navigation++ })
+      page.on('did-start-navigation', event => {
+        if (!event.isMainFrame) return
+        navigation++
+        if (page === contents && !event.isSameDocument) documentNavigation++
+      })
       page.on('will-frame-navigate', event => {
         if (event.isMainFrame && !approved(event.url)) { event.preventDefault(); rejected() }
       })
@@ -317,16 +316,12 @@ export class DesktopSocialLogin {
       chrome.notice()
       chrome.show('正在加载' + platform.label + '页面…', false)
       feedbackTimer = setTimeout(() => {
-        const address = URL.parse(contents.getURL())
-        // WeChat can keep loading subresources while its management page stays blank.
-        const stillOnHome = wechat
-          ? !address || address.protocol === 'about:' || (address.origin === identityOrigin && platform.page.test(address.pathname))
-          : contents.getURL() === url && !contents.isLoadingMainFrame()
+        const stillOnHome = contents.getURL() === url && !contents.isLoadingMainFrame()
         if (fallbackEntry && url === platform.url && stillOnHome) {
           loadEntry(fallbackEntry)
           return
         }
-        offerRetry('平台登录页加载较慢。可以继续等待，或点击重试。')
+        chrome.show('平台登录页加载较慢。可以继续等待，或点击重试。', true)
       }, 12_000)
       void contents.loadURL(url).catch((error: unknown) => {
         if (current === attempt && !lifetime.signal.aborted && !popup
@@ -337,17 +332,17 @@ export class DesktopSocialLogin {
     contents.on('did-navigate', (_event, url) => { if (approved(url)) loadFailed = false })
     contents.on('dom-ready', () => {
       if (popup || !awaitingContent || loadFailed || !approved(contents.getURL())) return
-      const revision = navigation
+      // Platform routers can change history while the same document renders the sign-in form.
+      const revision = documentNavigation
       const current = attempt
       void contents.mainFrame.executeJavaScript(WAIT_FOR_PLATFORM_CONTENT).then((ready: unknown) => {
-        if (ready !== true || lifetime.signal.aborted || popup || loadFailed || navigation !== revision || attempt !== current) return
+        if (ready !== true || lifetime.signal.aborted || popup || loadFailed || documentNavigation !== revision || attempt !== current) return
         awaitingContent = false
         clearTimeout(feedbackTimer)
         chrome.clear()
       }).catch(() => {})
     })
-    contents.on('did-fail-load', (_event, code, _description, url, mainFrame) => {
-      if (wechat && url === platform.url && entry !== platform.url) return
+    contents.on('did-fail-load', (_event, code, _description, _url, mainFrame) => {
       if (!popup && mainFrame && code !== -3) reportLoadFailure()
     })
     contents.on('before-input-event', (event, input) => {
@@ -423,7 +418,7 @@ export class DesktopSocialLogin {
           if (!tree || lastObserved.get(page) === url + tree) continue
           const observed = await observe({ ...input, url, tree }, lifetime.signal)
           if (lifetime.signal.aborted) return
-          if (recognitionFailures.delete(page) && issue === undefined) chrome.notice()
+          if (recognitionFailures.delete(page) && issue === undefined && returnTimer === undefined) chrome.notice()
           lastObserved.set(page, url + tree)
           if (observed === 'connected') { finish(observed); return }
           if (observed === 'mismatch' || observed === 'duplicate') {
@@ -448,7 +443,7 @@ export class DesktopSocialLogin {
     contents.once('render-process-gone', () => finish('unavailable'))
     contents.once('destroyed', () => finish('unavailable'))
     this.active = { focus: chrome.focus, key, result: result.promise }
-    loadEntry(wechat && startAtQr && fallbackEntry ? fallbackEntry : platform.url)
+    loadEntry(platform.url)
     return result.promise
   }
 }

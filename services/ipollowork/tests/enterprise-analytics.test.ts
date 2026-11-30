@@ -4,6 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createService } from "../src/app.js";
+import { SERVICE_SCHEMA_VERSION } from "../src/database.js";
 import { tokenUsage } from "../src/enterprise-analytics.js";
 import { testConfig } from "./database.js";
 
@@ -81,6 +82,6 @@ test("enterprise analytics isolates tenants, freezes department attribution and 
     assert.equal((await request({ page: 0 })).status, 400);
     const indexes = await service.store.all("SELECT indexname FROM pg_indexes WHERE schemaname=current_schema() AND indexname='service_calls_enterprise_time'");
     assert.equal(indexes.length, 1);
-    assert.equal((await service.store.one("SELECT MAX(version) AS version FROM service_schema"))?.version, 23);
+    assert.equal((await service.store.one("SELECT MAX(version) AS version FROM service_schema"))?.version, SERVICE_SCHEMA_VERSION);
   } finally { await service.close(); await rm(dir, { recursive: true, force: true }); }
 });

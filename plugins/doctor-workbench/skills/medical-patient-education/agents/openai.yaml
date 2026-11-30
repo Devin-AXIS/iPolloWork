@@ -1,0 +1,4 @@
+interface:
+  display_name: "医学科普与患者沟通"
+  short_description: "制作有来源的患教内容与共同决策话术，帮助患者理解获益风险并表达选择"
+  default_prompt: "使用 $medical-patient-education 为普通成年读者制作一份通俗患教说明，列出实际来源和医护需要确认的内容。"

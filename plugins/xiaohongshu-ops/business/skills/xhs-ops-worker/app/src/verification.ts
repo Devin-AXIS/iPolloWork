@@ -1,9 +1,52 @@
 import { randomUUID } from 'node:crypto'
 import { resolve } from 'node:path'
 import type { OpsDatabase } from './db.js'
+import type { AccountBinding } from './types.js'
 import { config } from './config.js'
 
-export function observeBrowserSession(db: OpsDatabase, sessionId: string, address: string, tree: string, browserProfileId: string | null = null, avatarUrl: string | null = null) {
+const profileLabel = /^小红书(?:账号|号)(?:\s*[:：]\s*|$)/
+const scannedAccountSettings = {
+  position: '品牌日常与产品实践', audience: '关注产品体验和实用技巧的用户',
+  noteTone: '真实、清楚、自然', commentTone: '友好、具体、不夸张',
+  contentColumns: ['品牌日常', '产品体验', '使用技巧'], bannedTopics: ['未核实承诺', '站外导流'], dailyLimit: 2,
+}
+
+type BrowserSessionResult = { connected: true; accountId: number }
+  | { connected: false; reason?: 'duplicate' | 'account_mismatch' }
+
+function confirmBrowserAccount(db: OpsDatabase, account: AccountBinding, sessionAvailable: boolean, sessionId: string, url: URL): BrowserSessionResult {
+  // A verified browser login is independent of which task can execute for it.
+  if (!account.workerThreadId && sessionAvailable) db.bindAccountWorker(account.id, sessionId)
+  if (account.sessionStatus !== 'healthy' || !account.lastVerifiedAt) {
+    db.setAccountSession(account.id, 'healthy', { verified: true })
+    db.audit({ accountId: account.id, action: 'verify_session', status: 'succeeded', detail: { source: 'browser-login', profileId: account.expectedProfileId, url: url.href } })
+  }
+  return { connected: true, accountId: account.id }
+}
+
+function addScannedAccount(db: OpsDatabase, sessionId: string, url: URL, browserProfileId: string, profileId: string, name: string): BrowserSessionResult {
+  db.database.exec('BEGIN IMMEDIATE')
+  try {
+    const accounts = db.listAccounts()
+    if (accounts.some(item => item.expectedProfileId === profileId || item.browserProfileId === browserProfileId)) {
+      db.database.exec('COMMIT')
+      return { connected: false, reason: 'duplicate' }
+    }
+    // Older data uses a unique local handle. Preserve it while supporting distinct platform IDs with the same nickname.
+    const sameNickname = db.database.prepare('SELECT 1 FROM accounts WHERE handle = ? AND expected_profile_id <> ?').get(name, profileId)
+    const account = db.createAccount({
+      ...scannedAccountSettings,
+      handle: sameNickname ? 'scan:' + browserProfileId : name,
+      ...(sameNickname ? { observedName: name } : {}),
+      displayName: name, expectedProfileId: profileId, profileUrl: url.origin + url.pathname, browserProfileId,
+    })
+    const result = confirmBrowserAccount(db, account, !accounts.some(item => item.workerThreadId === sessionId), sessionId, url)
+    db.database.exec('COMMIT')
+    return result
+  } catch (error) { db.database.exec('ROLLBACK'); throw error }
+}
+
+export function observeBrowserSession(db: OpsDatabase, sessionId: string, address: string, tree: string, browserProfileId: string | null = null, avatarUrl: string | null = null, allowNewAccount = false): BrowserSessionResult {
   const url = new URL(address)
   if (url.origin !== 'https://creator.xiaohongshu.com' || url.username || url.password) throw new Error('不是小红书创作平台页面')
   const accounts = db.listAccounts()
@@ -15,13 +58,18 @@ export function observeBrowserSession(db: OpsDatabase, sessionId: string, addres
     return { connected: false }
   }
   if (!/^\/new\/home\/?$/.test(url.pathname)) return { connected: false }
-  const texts = [...tree.matchAll(/(?:StaticText|heading) ("(?:[^"\\]|\\.)*")/g)].map(match => JSON.parse(match[1]!) as string)
-  const marker = texts.findIndex(value => /^小红书(?:账号|号)\s*[:：]/.test(value))
+  const texts = [...tree.matchAll(/(?:StaticText|heading) ("(?:[^"\\]|\\.)*")/g)].map(match => (JSON.parse(match[1]!) as string).trim())
+  const marker = texts.findIndex(value => profileLabel.test(value))
   if (marker < 0) return { connected: false }
-  const profileId = texts[marker]!.replace(/^小红书(?:账号|号)\s*[:：]\s*/, '') || texts[marker + 1]
-  if (!profileId || !/^\S{1,200}$/.test(profileId)) return { connected: false }
+  const following = /^[:：]$/.test(texts[marker + 1] ?? '') ? texts[marker + 2] : texts[marker + 1]
+  const profileId = texts[marker]!.replace(profileLabel, '') || following
+  if (!profileId || !/^\S{1,200}$/.test(profileId) || profileLabel.test(profileId) || /^[:：]$/.test(profileId)) return { connected: false }
   const brandIndex = texts.indexOf('创作服务平台')
   const actualName = brandIndex >= 0 ? texts[brandIndex + 1] : undefined
+  if (allowNewAccount && browserProfileId && !bound) {
+    if (!actualName || actualName.length > 100 || brandIndex + 1 >= marker || actualName === '创作服务平台') return { connected: false }
+    return addScannedAccount(db, sessionId, url, browserProfileId, profileId, actualName)
+  }
   const account = accounts.find(item => item.enabled && item.expectedProfileId === profileId)
   if (avatarUrl && account && actualName?.toLocaleLowerCase() === account.handle.toLocaleLowerCase()) {
     const avatar = new URL(avatarUrl)
@@ -37,15 +85,7 @@ export function observeBrowserSession(db: OpsDatabase, sessionId: string, addres
   }
   if (account && account.browserProfileId !== browserProfileId) return { connected: false }
   if (!account || !actualName || actualName.toLocaleLowerCase() !== account.handle.toLocaleLowerCase()) return { connected: false }
-  // A verified browser login is independent of which task can execute for it.
-  if (!account.workerThreadId && !accounts.some(item => item.workerThreadId === sessionId)) {
-    db.bindAccountWorker(account.id, sessionId)
-  }
-  if (account.sessionStatus !== 'healthy' || !account.lastVerifiedAt) {
-    db.setAccountSession(account.id, 'healthy', { verified: true })
-    db.audit({ accountId: account.id, action: 'verify_session', status: 'succeeded', detail: { source: 'browser-login', profileId, url: url.href } })
-  }
-  return { connected: true, accountId: account.id }
+  return confirmBrowserAccount(db, account, !accounts.some(item => item.workerThreadId === sessionId), sessionId, url)
 }
 
 export function prepareSessionVerification(db: OpsDatabase, accountId: number, sessionId: string, syncAnalytics = false) {

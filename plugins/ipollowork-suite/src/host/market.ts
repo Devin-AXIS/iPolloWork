@@ -11,6 +11,7 @@ import { chinesePluginIntroductions } from '../shared/plugin-introductions.ts'
 import { studioPluginTitle } from '../shared/studio-plugin-titles.ts'
 import { SuiteError } from './errors.ts'
 import retiredPlugins from '../../catalog/retired-plugins.json' with { type: 'json' }
+import productRequirements from '../../catalog/plugin-requirements.json' with { type: 'json' }
 import { bundledArchiveOffer, bundledReleases, githubArchive, type PublishedRelease } from './market-releases.ts'
 
 export interface InstalledBundle {
@@ -34,6 +35,7 @@ function localized(value: Text | undefined, language: string, fallback = ''): st
 
 type ArchiveTarget = Pick<MarketItem, 'spec' | 'archiveSha256'>
 const defaultCatalog = fileURLToPath(new URL('../../catalog/index.json', import.meta.url))
+const requirements = new Map<string, Text>(Object.entries(productRequirements))
 const enableOnInstallPlugins = new Set([
   '@ipollo/dsh-markdown-editor',
   '@ipollo/dsh-excel-editor',
@@ -131,8 +133,9 @@ export async function readMarket(path: string, manager: NativePluginManager, run
       const isSessionTitles = plugin.name === SESSION_TITLES_BUNDLE
       const title = studioPluginTitle(plugin.name, language)
         ?? localized(isSessionTitles ? current?.meta?.title ?? plugin.title : plugin.title, language, plugin.name)
-      const description = (language === 'zh' ? chinesePluginIntroductions.get(plugin.name) : undefined)
+      const introduction = (language === 'zh' ? chinesePluginIntroductions.get(plugin.name) : undefined)
         ?? localized(plugin.description, language)
+      const description = [introduction, defaults ? localized(requirements.get(plugin.name), language) : ''].filter(Boolean).join(' ')
       const update = acceptable ? updateKind(current, target, selectedVersion, archive !== undefined) : undefined
       const enableOnInstall = acceptable
         && (isSessionTitles || (archive !== undefined && enableOnInstallPlugins.has(plugin.name)))

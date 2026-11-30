@@ -1,0 +1,21 @@
+{
+  "Version": "1",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": ["oss:GetObject", "oss:PutObject", "oss:AbortMultipartUpload", "oss:ListParts"],
+      "Resource": [
+        "acs:oss:*:*:ipollo-official-site-sg/downloads/*",
+        "acs:oss:*:*:ipollo-official-site-cn/downloads/*"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["oss:GetObject", "oss:PutObject", "oss:DeleteObject"],
+      "Resource": [
+        "acs:oss:*:*:ipollo-official-site-sg/data/desktop-downloads.json",
+        "acs:oss:*:*:ipollo-official-site-cn/data/desktop-downloads.json"
+      ]
+    }
+  ]
+}

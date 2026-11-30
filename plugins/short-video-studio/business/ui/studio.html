@@ -549,7 +549,7 @@ function applyWorkspaceTheme(root, hostContext, systemDark = false) {
 
 // plugins/short-video-studio/business/src/bridge.mjs
 function createBridge(onContext, onTool, onTeardown) {
-  let nextId = 0, initialized = false;
+  let nextId = 0, initialized = false, backgroundTasks = false;
   const pending = /* @__PURE__ */ new Map();
   function request(method, params = {}, signal) {
     const id = ++nextId;
@@ -608,10 +608,12 @@ function createBridge(onContext, onTool, onTeardown) {
   });
   return {
     request,
+    supportsBackgroundTasks: () => backgroundTasks,
     async start() {
       theme({});
       if (parent === window) throw new Error("\u8BF7\u4ECE iPolloWork \u63D2\u4EF6\u8BE6\u60C5\u6253\u5F00\uFF1B\u672C\u5730\u9884\u89C8\u8BF7\u8FD0\u884C\u5F00\u53D1\u670D\u52A1");
       const result = await request("ui/initialize", { protocolVersion: "2025-11-21", appInfo: { name: "iPolloWork \u77ED\u7247\u5DE5\u4F5C\u53F0", version: "0.1.0" }, appCapabilities: { tools: {}, availableDisplayModes: ["inline", "fullscreen"] } });
+      backgroundTasks = result.hostCapabilities?.experimental?.["ai.ipollo/background-workbench-task"] === true;
       theme(result.hostContext || {});
       initialized = true;
       parent.postMessage({ jsonrpc: "2.0", method: "ui/notifications/initialized", params: {} }, "*");
@@ -1444,7 +1446,12 @@ async function action(name, target) {
     return;
   }
   if (key === "ask-script") {
-    await bridge.request("ui/message", { role: "user", content: [{ type: "text", text: "\u8BF7\u8BFB\u53D6\u77ED\u7247\u5DE5\u4F5C\u53F0\u5F53\u524D\u9879\u76EE\uFF0C\u5B8C\u5584\u5267\u672C\u5E76\u89C4\u5212\u5206\u955C\uFF0C\u4FDD\u7559\u6211\u7684\u521B\u610F\u3002\u5148\u89C4\u5212\uFF0C\u4E0D\u8981\u81EA\u52A8\u4ED8\u8D39\u751F\u6210\u7D20\u6750\u3002" }] });
+    const message = "\u5E2E\u6211\u5B8C\u5584\u8FD9\u652F\u77ED\u7247\u7684\u5267\u672C\u548C\u5206\u955C\u3002";
+    const details = "\u8BF7\u8BFB\u53D6\u77ED\u7247\u5DE5\u4F5C\u53F0\u5F53\u524D\u9879\u76EE\uFF0C\u5B8C\u5584\u5267\u672C\u5E76\u89C4\u5212\u5206\u955C\uFF0C\u4FDD\u7559\u6211\u7684\u521B\u610F\u3002\u5148\u89C4\u5212\uFF0C\u4E0D\u8981\u81EA\u52A8\u4ED8\u8D39\u751F\u6210\u7D20\u6750\u3002";
+    const background = bridge.supportsBackgroundTasks();
+    const response = await bridge.request("ui/message", { role: "user", content: [{ type: "text", text: background ? message : details }], ...background ? { details, modelContext: { structuredContent: { projectId: p.id, revision: p.revision } } } : {} });
+    if (response?.isError) throw new Error("\u5267\u672C\u4EFB\u52A1\u672A\u9001\u8FBE\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002");
+    if (response?.background) notify("AI \u5DF2\u63A5\u6536\u4EFB\u52A1\uFF0C\u53EF\u5728\u5DE5\u4F5C\u53F0\u67E5\u770B\u8FDB\u5EA6\u3002");
     return;
   }
   if (key === "add-role") {
@@ -1514,9 +1521,13 @@ async function action(name, target) {
     const path = result.absolutePath || `${state.context["ai.ipollo/workspace"]?.workspaceRoot || ""}/${result.path}`;
     if (!await dialog("\u5206\u8F68\u5DE5\u7A0B\u5DF2\u4FDD\u5B58", `${result.clipCount} \u4E2A\u72EC\u7ACB\u7247\u6BB5\uFF0C\u539F\u58F0\u3001\u914D\u4E50\u3001\u5B57\u5E55\u4FDD\u6301\u53EF\u7F16\u8F91\u3002
 ${result.path}
-\u70B9\u51FB\u786E\u5B9A\uFF0C\u5728\u5DE6\u4FA7\u5BF9\u8BDD\u63D0\u4F9B\u6253\u5F00\u5165\u53E3\u3002`)) return;
-    const response = await bridge.request("ui/message", { role: "user", content: [{ type: "text", text: `\u77ED\u7247\u5DE5\u4F5C\u53F0\u5DF2\u751F\u6210\u539F\u751F\u591A\u8F68\u5DE5\u7A0B\uFF1A${path}\u3002\u8BF7\u76F4\u63A5\u7ED9\u6211\u8FD9\u4E2A index.html \u6587\u4EF6\u7684\u53EF\u70B9\u51FB\u672C\u5730\u94FE\u63A5\uFF0C\u5728\u73B0\u6709\u89C6\u9891\u5DE5\u5177\u6253\u5F00\u7EE7\u7EED\u526A\u8F91\u3002\u4E0D\u8981\u91CD\u65B0\u751F\u6210\u3001\u4E0D\u8981\u6241\u5E73\u5316\u3001\u4E0D\u8981\u8986\u76D6\u5B83\u3002` }] });
-    if (response?.isError) notify(`\u5DE5\u7A0B\u5DF2\u4FDD\u5B58\uFF0C\u8BF7\u8BA9\u5DE6\u4FA7 AI \u6253\u5F00\uFF1A${result.path}`);
+\u70B9\u51FB\u786E\u5B9A\uFF0C\u8BA9 AI \u63D0\u4F9B\u7EE7\u7EED\u526A\u8F91\u7684\u5165\u53E3\u3002`)) return;
+    const message = "\u7ED9\u6211\u4E00\u4E2A\u53EF\u4EE5\u7EE7\u7EED\u526A\u8F91\u8FD9\u652F\u77ED\u7247\u7684\u5165\u53E3\u3002";
+    const details = `\u77ED\u7247\u5DE5\u4F5C\u53F0\u5DF2\u751F\u6210\u539F\u751F\u591A\u8F68\u5DE5\u7A0B\uFF1A${path}\u3002\u8BF7\u76F4\u63A5\u7ED9\u6211\u8FD9\u4E2A index.html \u6587\u4EF6\u7684\u53EF\u70B9\u51FB\u672C\u5730\u94FE\u63A5\uFF0C\u5728\u73B0\u6709\u89C6\u9891\u5DE5\u5177\u6253\u5F00\u7EE7\u7EED\u526A\u8F91\u3002\u4E0D\u8981\u91CD\u65B0\u751F\u6210\u3001\u4E0D\u8981\u6241\u5E73\u5316\u3001\u4E0D\u8981\u8986\u76D6\u5B83\u3002`;
+    const background = bridge.supportsBackgroundTasks();
+    const response = await bridge.request("ui/message", { role: "user", content: [{ type: "text", text: background ? message : details }], ...background ? { details } : {} });
+    if (response?.isError) notify(`\u5DE5\u7A0B\u5DF2\u4FDD\u5B58\uFF0C\u53EF\u4ECE\u5DE5\u4F5C\u53F0\u91CD\u8BD5\uFF1A${result.path}`);
+    else if (response?.background) notify("AI \u6B63\u5728\u51C6\u5907\u526A\u8F91\u5165\u53E3\uFF0C\u53EF\u5728\u5DE5\u4F5C\u53F0\u67E5\u770B\u8FDB\u5EA6\u3002");
     return;
   }
   if (key.startsWith("preview")) {

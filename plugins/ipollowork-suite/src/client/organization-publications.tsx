@@ -394,31 +394,41 @@ export function OrganizationNotices({ controller, t, language }: {
   const zh = language.startsWith("zh");
   useEffect(() => {
     let active = true, pending = false;
-    const shown = new Set<string>();
+    let visibilityGeneration = 0;
+    const resetWhenHidden = () => {
+      visibilityGeneration++;
+      if (document.hidden) controller.resetNoticeToasts();
+      else void receive();
+    };
     const receive = async () => {
       if (!active || pending || document.hidden) return;
       pending = true;
+      const generation = visibilityGeneration;
       try {
         const feed = await controller.loadNotices();
-        if (!feed || !active || document.hidden || controller.getSnapshot().toast) return;
-        const unread = feed.items.filter(notice => notice.readAt === null);
-        for (const noticeId of shown) if (!unread.some(row => row.id === noticeId)) shown.delete(noticeId);
-        const row = unread.find(notice => !shown.has(notice.id));
+        if (!active || document.hidden || generation !== visibilityGeneration) return;
+        if (!feed) {
+          if (controller.getSnapshot().memberNoticeError) controller.resetNoticeToasts();
+          return;
+        }
+        const row = controller.nextNoticeToast(feed);
         if (!row) return;
-        shown.add(row.id);
         controller.notify(row.name + " · " + noticeMessage(row, t, zh));
         if (row.kind === "status" || row.kind === "removed") void controller.load();
       } finally {
         pending = false;
+        if (generation !== visibilityGeneration && active && !document.hidden) void receive();
       }
     };
     void receive();
     const timer = window.setInterval(receive, 15_000);
     window.addEventListener("focus", receive);
+    document.addEventListener("visibilitychange", resetWhenHidden);
     return () => {
       active = false;
       window.clearInterval(timer);
       window.removeEventListener("focus", receive);
+      document.removeEventListener("visibilitychange", resetWhenHidden);
     };
   }, [controller, t, zh]);
   return null;

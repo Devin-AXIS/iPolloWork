@@ -1,6 +1,6 @@
 {
   "name": "@ipollo/dsh-data-annotation",
-  "version": "0.1.4",
+  "version": "1.0.0",
   "private": false,
   "type": "module",
   "scripts": {

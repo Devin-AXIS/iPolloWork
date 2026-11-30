@@ -12,7 +12,7 @@
 
 打开侧栏“操作录制”，选择已有 DSH 工作区，再打开工作台。录制需要明确的系统权限。Windows 使用 UI Automation 和被动 hooks，Linux X11 使用 XRecord/AT-SPI，macOS 使用辅助功能/CGEventTap。Wayland 提供 Chrome Recorder 导入，不支持完整桌面采集。旧版真实采集验证的限制仍然存在，交叉编译和 mock 测试不能证明每个平台的真实输入采集。
 
-`ipollo_recorder` 提供 `status`、`review`、`import-chrome`、`compile`，参数放在 `input`；只读会话拒绝写入。采集和权限申请由用户工作台发起。“AI 提炼”打开原生 DSH 会话并填入未发送草稿，保留已有文字，由用户检查后发送。生成的 `.tgz` 是独立 DSH Skill 插件，包含 `package.json`、`cordis.patch.yml`、生命周期注册、`SKILL.md`、`references/workflow.json`，可使用同一个官方安装命令。导出草稿不代表重放成功或人工审核通过。
+`ipollo_recorder` 提供 `status`、`review`、`import-chrome`、`compile`，参数放在 `input`；只读会话拒绝写入。采集和权限申请由用户工作台发起。「AI 提炼」在后台启动一条原生 DSH 会话，工作台显示进度并提供「查看会话」。会话开头显示简短的提炼请求，录制证据作为任务上下文。生成的 `.tgz` 是独立 DSH Skill 插件，包含 `package.json`、`cordis.patch.yml`、生命周期注册、`SKILL.md`、`references/workflow.json`，可使用同一个官方安装命令。导出草稿不代表重放成功或人工审核通过。
 
 记录位于 `<工作区>/.ipollowork/plugins/operation-recorder/workspaces/<工作区哈希>`。不自动移动、删除旧录制数据，Chrome JSON 仍可导入。停用时释放 HTTP 服务及采集子进程，卸载保留记录。工作台要求 DSH 所有者认证，服务凭据留在 Host；此边界不能隔离任意 shell 或其他 Host 插件。
 

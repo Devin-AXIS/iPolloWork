@@ -49,6 +49,8 @@ import { mountAppData } from "./app-data-http.js";
 import { DeletionJobs } from "./deletion-jobs.js";
 import { mountProjectDeletion } from "./project-deletion.js";
 import { removeAccount } from "./account-deletion.js";
+import { mountWechatChannels } from "./wechat-channels.js";
+import { wechatChannelsPublicPath } from "./wechat-channels-api.js";
 
 export const settingFields: Record<string, readonly string[]> = {
   stage: ["enabled", "origin", "rates"],
@@ -78,7 +80,10 @@ const secrets = new Set([
 ]);
 
 /** Create the standalone HTTP service and its local persistence owner. */
-export async function createService(config: Config, options?: { websiteTicketTransport?: Parameters<typeof mountOrganizationWebsites>[3] }) {
+export async function createService(config: Config, options?: {
+  websiteTicketTransport?: Parameters<typeof mountOrganizationWebsites>[3];
+  wechatChannelsTransport?: typeof fetch;
+}) {
   let boardReminders:ReturnType<typeof boardReminderWorker>|undefined;
   const store = new Store(config);
   const dataStore = config.appData
@@ -139,9 +144,11 @@ export async function createService(config: Config, options?: { websiteTicketTra
         return publicationHeaders(c, next);
       }
       if (c.req.path.startsWith("/p/")) return c.notFound();
-      return c.req.path.startsWith("/__liveshare/assets/") || c.req.path.startsWith("/api/data/")
-        ? viewerHeaders(c, next)
-        : accountHeaders(c, next);
+      if (c.req.path.startsWith("/__liveshare/assets/") || c.req.path.startsWith("/api/data/"))
+        return viewerHeaders(c, next);
+      await accountHeaders(c, next);
+      if (c.res.ok && c.req.path.startsWith(wechatChannelsPublicPath + "/launch/"))
+        c.res.headers.set("Referrer-Policy", "origin");
     });
     admission.mount(app);
     const regularBody = bodyLimit({
@@ -479,6 +486,7 @@ export async function createService(config: Config, options?: { websiteTicketTra
     mountAccessKeys(app, auth);
     mountEnterpriseAssets(app, store, storage, config, deletions);
     mountEnterpriseMcp(app, store, settings, config.secret, undefined, config.origin);
+    mountWechatChannels(app, store, settings, config, options?.wechatChannelsTransport);
     mountEnterprise(app, store, config, cloud, organizationMembers);
     mountProjectDeletion(app, store, storage, deletions, appData);
     deletions.mount(app);

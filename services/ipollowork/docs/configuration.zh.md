@@ -12,4 +12,6 @@ Schema 默认 `public`。自定义 Schema 要先由数据库管理员创建，�
 
 新增云端网关表单默认关闭；保存时检查 HTTPS/回环来源、租约范围，启用前必须有至少 32 字符的已保存密钥。密钥留空或保留掩码不会清除已保存值。网页表单不会改变账号来源或数据库连接。
 
+视频号授权可选启用。在服务端一起配置 `WECHAT_CHANNELS_COMPONENT_APP_ID`、`WECHAT_CHANNELS_COMPONENT_APP_SECRET`、`WECHAT_CHANNELS_MESSAGE_TOKEN` 和 `WECHAT_CHANNELS_ENCODING_AES_KEY`。`SERVICE_ORIGIN` 使用在微信第三方平台登记的 HTTPS 授权发起页域名和回调域名。将该域名下的 `/api/integrations/wechat-channels/events` 登记为授权事件接收地址，并将服务出口 IP 加入微信平台白名单。启用前执行服务端数据库迁移。微信平台批准视频号权限并推送验证票据后，工作台即可发起扫码授权。保持 `AUTH_SECRET` 稳定，以便读取已保存的加密授权。授权 URL 含短期凭据，请在各级反向代理上关闭 `/api/integrations/wechat-channels/` 的 URL 跟踪和访问日志。[微信第三方平台接入指南](https://developers.weixin.qq.com/doc/oplatform/Third-party_Platforms/2.0/operation/thirdparty/prepare.html)
+
 启动、备份、恢复和验收见[交接手册](../HANDOFF.zh.md)。

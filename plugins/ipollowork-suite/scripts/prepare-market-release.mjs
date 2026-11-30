@@ -26,7 +26,7 @@ for (const archive of archives) {
   const bytes = await readFile(archive)
   if (bytes.byteLength > 128 * 1024 * 1024) throw new Error(`Archive exceeds the market size limit ${archive}`)
   const sha256 = createHash('sha256').update(bytes).digest('hex')
-  const file = `${name}-${version}-${sha256.slice(0, 12)}.tgz`
+  const file = `${name.replace(/^@/, '').replace('/', '-')}-${version}-${sha256.slice(0, 12)}.tgz`
   const recorded = manifest.plugins.find(release => release.name === name && release.version === version)
   if (recorded && recorded.sha256 !== sha256) throw new Error(`${name}@${version} is already pinned to another archive`)
   if (recorded) continue

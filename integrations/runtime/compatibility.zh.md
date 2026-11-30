@@ -261,6 +261,8 @@ Suite `src/host/service-models.ts` 保持原生模型的 `retryPolicy.maxRetries
 `plugins/collaboration-board/src/client.tsx` 的项目看板继续使用 `conversation.view`、账号身份事件及 `projectBoardOwnershipEvent`。账号范围的取消信号同时覆盖任务分页、写入、对话授权及 `sessions.using`/`prompt` 交接；普通刷新不得中断「保存并交给 AI」。升级 pin 时复验在途写入或第二页读取时切换账号/归属、全部已加载页刷新、轮询错误提示和保存后的 AI 交接。生产组件隔离页验证了明暗主题下 1200/390 px 的四种视图，以及编辑、依赖解锁、拖拽、搜索、重试和键盘关闭；当前桌面验证了原生入口及视图。原生排期保护和 PostgreSQL 组织权限/通知另有隔离集成检查。
 
 套件通过可选的 `ipolloNotificationCenter` 服务注册组织通知，并用既有 DSH `layout.selectPanel` 打开已授权的来源页面。组织页保留自身的通知入口。复验账号切换、单条已读、显式批量已读、资源或会话撤权以及定位到对应记录。模板管理可在未启用 Design 时使用，应用模板仍依赖既有 Design 集成。使用原生组织页复验分析、成员分页和文件包上传，并分别验证桌面端 `fileActions.save` 和 Web 下载。将桌面端与账号服务联测，并复验 PostgreSQL schema 21 迁移。
+
+套件通过 `shell.overlay` 展示[组织通知气泡](../../plugins/ipollowork-suite/src/client/organization-publications.tsx)。前台首次同步只建立基线，之后收到的新未读通知进入气泡队列。用已有未读消息复验启动、前后台切换和断线重连，再复验每条新消息只弹一次，显示气泡后消息仍为未读。
 ## 组织业务网页和插件组织上下文
 
 `plugins/ipollowork-suite` 通过 DSH 的 `sidebar.panellist`、`main` 插槽展示「业务网页」，通过所有者鉴权的 Web Host 路由发起桌面打开请求，通过 Cordis `provide` 提供 `ipolloOrganizations` 和 `ipolloOrganizationContext`，并用原生凭据提供方的原子 `modifyRecord` 保存桌面账号授权。产品 Electron 主进程通过私有 Host 进程通道调用系统凭据库。上游会话侧栏浏览器和 Agent 各自保有原有生命周期。
@@ -272,18 +274,46 @@ Suite `src/host/service-models.ts` 保持原生模型的 `retryPolicy.maxRetries
 升级 DSH 固定版本时，使用独立桌面 profile，在没有会话的情况下从「业务网页」打开已配置的站点。以相同 profile 冷启动，验证获准的 HTTPS Cookie 恢复。切换账号、取消组织成员资格和主动退出，验证权限和隔离。检查插件 Host 的组织接口，以及凭据库中账号授权记录的加密状态。
 ### 移植工作台路由与模型任务
 
-[移植 Host](../../plugins/ipollowork-suite/src/ported/host.ts) 通过 `workspaceRegistry` 验证工作区及会话归属。[移植客户端](../../plugins/ipollowork-suite/src/ported/client.tsx) 校验工作台消息来源，并用 `uiWorkspace.connectWorkspace` 解析当前会话。抖音、视频号及小红书使用可选的[产品桌面登录桥](../desktop/src/social-login.ts)，在现有主窗口嵌入按账号隔离的 Chromium 页面。Electron 主进程通过私有 Host 通道发送有限的可见身份信息，由业务服务核验并保存账号状态。公开网页链接仍使用系统浏览器。DSH 侧栏浏览器的公开打开接口仅接受网址，会话存储按工作区设置。授权页沿用原有的账号隔离存储，登录桥不向模型提供浏览器工具。
+移植工作台和[操作录制](../../plugins/operation-recorder/src/host.ts)的 `ui/message` 复用[后台 AI 任务路由](../../plugins/ipollowork-suite/src/ported/workbench-ai.ts)。Host 通过 `sessionController.create` 创建工作区专属会话，通过 `Agent.inject` 和 DSH 通知来源传入模型上下文，再用 `sessionController.prompt` 提交可读的简短说明。页头通过 `sessionController.state` 和 `events` 显示进度，点击「查看会话」才调用 `uiWorkspace.openSession`。升级 DSH 时，用抖音和视频号安装包发起虚构草稿操作，核对页面留在工作台、模型收到正确账号和草稿、成果写回同一草稿，以及用户消息只显示短句。复测连续发起两项任务，以及停止和等待确认的状态。
 
-升级 pin 后在真实 Electron 中安装三个归档，复验显示二维码、扫码后回写、多个账号隔离、关闭后重试与拒绝错号。用缺少浏览器配置的旧小红书账号和缺少登录桥的旧桌面壳各检查一次。复测公开网页链接、视频号封面上传与预览和图片任务回执恢复。确认小红书归档包含对应平台依赖并能从新配置冷启动。
+[移植 Host](../../plugins/ipollowork-suite/src/ported/host.ts) 通过 `workspaceRegistry` 验证工作区及会话归属。[移植客户端](../../plugins/ipollowork-suite/src/ported/client.tsx) 校验工作台消息来源，并用 `uiWorkspace.connectWorkspace` 解析当前会话。抖音和小红书使用可选的[产品桌面登录桥](../desktop/src/social-login.ts)，在现有主窗口嵌入按账号隔离的 Chromium 页面。Electron 主进程通过私有 Host 通道发送有限的可见身份信息，由业务服务核验并保存账号状态。公开网页链接仍使用系统浏览器。DSH 侧栏浏览器的公开打开接口仅接受网址，会话存储按工作区设置。授权页沿用原有的账号隔离存储，登录桥不向模型提供浏览器工具。
+
+升级 pin 后在真实 Electron 中安装抖音和小红书归档，复验显示二维码、扫码后回写、多个账号隔离、关闭后重试与拒绝错号。用缺少浏览器配置的旧小红书账号和缺少登录桥的旧桌面壳各检查一次。复测公开网页链接、视频号封面上传与预览和图片任务回执恢复。确认小红书归档包含对应平台依赖并能从新配置冷启动。
 
 平台授权页通过 Electron 的 `setWindowOpenHandler` 和 `createWindow` 将子 `WebContentsView` 接入同一个主窗口，保留原网页回调和表单提交。子页面使用当前账号的沙盒会话，顶层导航遵守平台域名名单。更新运行时后复验空白子页面跳转、表单 POST、原网页回调、阻止平台外跳转、只有一个主窗口，以及授权页返回登录页和运营台。
 
 授权页的[工具栏和反馈](../desktop/src/social-login-feedback.ts)独立于平台网页加载。只读检查发现已渲染文字或可见媒体后收起加载提示并保留工具栏。加载过慢或失败时，用户可在同一账号会话内重试。更新运行时后复验主文档延迟、空白页、可见内容与慢资源并存、连接失败、按钮和键盘重试，以及主窗口重载或关闭后的清理。
 
-桌面 preload 提供 `socialLoginQrEntry` 时，视频号工作台的「扫码添加账号」直接打开官方扫码入口。已有账号优先恢复管理页，管理页失败或加载中持续空白时切换到登录入口。检测到微信页面和静态资源使用同一个本机 HTTP 代理时，工具栏提供「直连重试」，仅在该账号浏览器分区内临时直连官方微信登录及静态资源域名。复验新旧工作台与桌面版本的组合、添加账号、继续登录、代理较慢时的二维码加载，以及关闭页面后恢复代理。
+视频号运营台的账号管理通过「扫码登录视频号」调用桌面账号登录桥。`integrations/desktop/src/native-wechat-channels.ts` 在 Windows 打开 WebView2，在 macOS 14 及以上打开 WKWebView，并按 `browserProfileId` 持久保存浏览器配置。窗口从官方后台读取可见账号身份，通过已有的受信任 Host 核验链路绑定账号。两个系统均需复验只有内置扫码登录入口、扫码返回显示「已登录」、重启软件后仍可打开后台，以及退出视频号后重新提示扫码。确认旧 Electron 浏览器的观察结果不会使内置会话失效。
 
 平台页面稳定后，账号核验失败最多自动重试两次。更新运行时后复验 Host 首次核验失败时，可以在同一窗口和已授权页面恢复核验。
 
-视频号优先从 `/platform/` 核验已有账号会话，再打开扫码入口。桌面桥读取页面上可见的视频号 ID 和名称，返回运营台前会完成一次核验。复验已有会话的待绑定账号、带空格的 ID 标签、非标题元素中的账号名称及错号拒绝。
+[共用桌面登录桥](../desktop/src/social-login.ts)在点击「返回运营台」后短暂等待官方账号页完成跳转和核验，并在返回结果前写入现有账号分区的 Chromium 存储和 Cookie。复验扫码跳转过程中返回、未扫码关闭、Electron 重启后继续登录，以及 Host 核验可见身份后才返回已连接。
 
-小红书创作首页加载完成后仍为空白时，内嵌页面会在同一账号会话里尝试平台的登录入口。更新运行时后复验首次登录的空白页恢复，以及已有登录的创作首页正常开启。
+[抖音账号核验](../../plugins/douyin-ops/business/service/browser.mjs)同时识别「私密作品」和「观看历史」两个无障碍页签，适配将「批量管理」渲染为普通文本的本人主页。旧版主页仍可用管理按钮加任一私密页签核验。复验两种主页，以及他人主页和错号无法绑定。
+
+小红书创作首页加载完成后仍为空白时，内嵌页面会在同一账号会话里尝试平台的登录入口。Electron 的 `did-start-navigation` 标记为 `isSameDocument` 时，`dom-ready` 启动的内容检查继续等待表单渲染。主框架切换文档时，旧检查失效。复验首次登录的空白页恢复、表单出现后收起加载提示，以及已有登录的创作首页正常开启。
+
+小红书「添加账号」在桌面登录桥可用时直接打开官方登录。工作台经 `ui/initialize` 取得当前工作区会话，业务服务预留独立浏览器分区，专用 Electron Host 消息核对页面身份后创建账号。复验扫码保存及选中新账号、关闭后重试、重复账号、同名不同账号、旧账号继续登录、以及没有桌面桥时的手填入口。
+
+## 医生工作台
+
+市场包沿用 `@local/doctor-workbench` 包名和 `doctor-workbench` 组件 ID。Host 通过 `webServer` 注册 `/doctor-workbench` 路由前缀，通过 `connection.admit` 检查所有者权限，并用 `workspaceRegistry` 解析工作区。医疗对话依赖 `sessionController`、`systemPrompt.context` 和 `agent/pre-step`，按当前会话关联工具和医疗上下文。见[宿主路由](../../plugins/doctor-workbench/src/host.ts)和[会话接入](../../plugins/doctor-workbench/src/native-workspace.ts)。
+
+客户端通过 `sidebar.panellist` 或 `plugins.bundle.config` 打开工作台，在 `main` 展示页面。工作台保留会话及对话视图，使用 `SessionProvider` 在会话作用域内嵌入 `conversation.content` 和依据成果，并用 `conversation.input` 初始化草稿。从宿主侧栏单独打开医疗会话时仍可使用 `sidebarRightTabs` 注册的成果页签。见[工作台入口](../../plugins/doctor-workbench/src/client.tsx)和[会话与成果面板](../../plugins/doctor-workbench/src/native-ui.tsx)。
+
+两种对话视图均通过 `conversation.input.dock` 放置医疗工具栏和成果提示。样式使用宿主输入区的 `--dsh-composer-card-max-width`、`--dsh-composer-side-clearance`、`--dsh-composer-dock-inset` 和 `--dsh-composer-stack-gap`。升级 DSH 时，从工作台和宿主侧栏打开同一医生会话，调整窗口与会话宽度并打开成果侧栏，复验工具栏和输入框始终对齐。见[工具栏注册](../../plugins/doctor-workbench/src/native-ui.tsx)和[工具栏布局](../../plugins/doctor-workbench/src/workbench.module.css)。
+
+已绑定的病例教学轮次通过 `agent/request-error` 对 `medical_case_publish` 的无效 JSON 参数自动重试一次。宿主丢弃失败请求且未执行其中的工具，在同一步重试前刷新 `systemPrompt.context` 并读取固定修正提示。DSH 升级时复验坏参数后返回合法参数只保存一个版本，以及第二次无效时结束本轮。见[病例会话接入](../../plugins/doctor-workbench/src/native-workspace.ts)。
+
+工作区文件夹移走后，`workspaceRegistry` 中仍可能有该工作区的注册。升级时复验打开此工作区的科研项目页会显示恢复指引，原目录恢复后能重新读取课题。见[工作区存储](../../plugins/doctor-workbench/src/store.ts)和[科研项目页](../../plugins/doctor-workbench/src/research-project-ui.tsx)。
+
+内置医生助手使用宿主的 `standard` 智能体预设，通过 `agentDefaultModel` 读取模型选项。插件只在已绑定的医疗会话中提供医疗上下文，调研组件使用 `agent/pre-step` 捕获的实际模型。升级时复验无 Suite 独立安装、工作台内输入和成果、返回原科研或病例草稿，以及主软件变更默认模型后新会话的选择。见[内置助手](../../plugins/doctor-workbench/src/host.ts)和[工作台入口](../../plugins/doctor-workbench/src/client.tsx)。
+
+升级 DSH 时，在独立配置中从市场安装归档，再用保存了虚构病例的旧版插件配置验证升级。打开旧病例，核对历史版本和导出文件，并验证从其他工作区访问该病例会被拒绝。打开两个医疗会话，分别核对各自的草稿、证据与成果。通过原生管理器依次停用、重新启用和卸载插件，在每一步检查路由、侧栏入口和工作区文件。
+
+## 原生「发现」分发与工作台本地数据
+
+[原生市场打包](../tooling/native-market.mjs)生成官方 format-1 npm 来源、确切的 registry 元数据和经 SHA-256 校验的插件包。产品内置目录仍负责包身份。索引查询、确认安装、构建脚本审批和组件启用依赖上游 `pluginMarket.search` 与 `pluginManager.installBundle`。更换版本锁时，在全新的 Windows 或已打包客户端 profile 按[原生市场预览](../../docs/native-plugin-market.zh.md)逐个安装确切版本，再冷启动。
+
+[素材与任务读取](../../plugins/ipollowork-suite/src/ported/media.ts)使用 DSH `workspaceRegistry` 选择的工作区，模型生成和云端任务恢复仍由产品服务执行。[决策情报适配](../tooling/decision-intelligence-local.patch)使用 `workspaceRegistry`、`connection.admit`、`sandboxPolicy.resolve` 和工具注册生命周期处理本地图谱。旧版应用数据报告沿用云端存储，在线发布仍需所有者确认。复验纯 DSH 保存、打开、下载本地图谱和拒绝只读会话写入，再用已登录的产品 profile 打开旧版云端报告，并检查缺少产品服务时的生成及发布提示。

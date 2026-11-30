@@ -1,0 +1,127 @@
+.page h2 { font-size: 18px; }
+.page h3 { font-size: 15px; }
+.page h4 { font-size: 13px; }
+.page button { white-space: normal; }
+.page button svg { flex: none; }
+.page [hidden] { display: none; }
+.main { padding-top: 24px; }
+.layout {
+  display: grid;
+  grid-template-columns: minmax(170px, .28fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+.sidebar, .card {
+  min-width: 0;
+  padding: 18px;
+  border: .5px solid var(--dsw-alias-border-l1);
+  border-radius: 14px;
+  background: var(--dsw-alias-bg-base);
+  overflow-wrap: anywhere;
+}
+.sidebar, .project, .stages { display: grid; gap: 16px; }
+.content, .projectHeading, .stages > div { min-width: 0; }
+.projectHeading {
+  padding: 16px 18px;
+  border: .5px solid var(--dsw-alias-border-l1);
+  border-radius: 14px;
+  background: var(--medical-soft);
+  overflow-wrap: anywhere;
+}
+.projectHeading h2 { font-size: 24px; line-height: 1.35; }
+.projectHeading p { margin-top: 7px; white-space: pre-wrap; color: var(--dsw-alias-label-secondary); }
+.sectionHeading, .actions, .notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.sectionHeading { justify-content: space-between; }
+.sectionHeading > div { min-width: 0; flex: 1; }
+.sectionHeading svg { flex: none; }
+.card > * + * { margin-top: 14px; }
+.card > .muted { margin-top: 9px; }
+.muted, .page small { color: var(--dsw-alias-label-secondary); }
+.page .muted { font-size: 12px; }
+.projectList { display: grid; gap: 5px; }
+.projectList button {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  width: 100%;
+  padding: 8px 11px;
+  border: .5px solid transparent;
+  border-radius: 9px;
+  color: var(--dsw-alias-label-primary);
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.projectList button:hover { background: var(--medical-soft); }
+.projectList button[aria-pressed='true'] {
+  border-color: var(--dsw-alias-border-l1);
+  background: var(--medical-soft);
+}
+.form { display: grid; gap: 12px; }
+.form label { display: grid; min-width: 0; gap: 5px; }
+.form label:has(input[type='checkbox']) {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+}
+.form label > :is(input:not([type='checkbox']), textarea, select) { width: 100%; min-width: 0; }
+.form textarea { resize: vertical; }
+.formGrid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); }
+.goals { display: grid; min-width: 0; gap: 8px; margin: 0; padding: 0; border: 0; }
+.goals > legend { margin: 0 0 5px; padding: 0; }
+.goals > button { justify-self: start; }
+.goalInput { display: flex; align-items: center; gap: 6px; }
+.goalInput input { flex: 1; min-width: 0; }
+.goalList, .history ul, .timeline { display: grid; gap: 0; margin-bottom: 0; padding: 0; list-style: none; }
+.goalList li, .history li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  padding: 9px 0;
+  border-top: .5px solid var(--dsw-alias-border-l1);
+}
+.goalList li > :first-child { min-width: 0; flex: 1 1 130px; }
+.goalList small, .history small { display: block; }
+.pill {
+  flex: none;
+  align-self: flex-start;
+  padding: 1px 8px;
+  border: .5px solid var(--dsw-alias-border-l1);
+  border-radius: 20px;
+  background: var(--medical-soft);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+}
+.timeline li { padding: 12px 0; border-top: .5px solid var(--dsw-alias-border-l1); }
+.timeline li:last-child, .goalList li:last-child { padding-bottom: 0; }
+.entryMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 5px; color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.timeline p { margin: 3px 0; white-space: pre-wrap; }
+.stages { gap: 9px; }
+.stagePicker { max-width: 100%; width: fit-content; flex-wrap: wrap; }
+.draftInput { min-height: 180px; }
+.history li { align-items: center; }
+.notice, .status {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin-bottom: 12px !important;
+  padding: 8px 12px;
+  background: var(--dsw-alias-bg-base);
+  border: .5px solid var(--dsw-alias-border-l1);
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+}
+.notice { justify-content: space-between; }
+.error { color: var(--dsw-alias-state-error-primary); }
+@container (max-width: 670px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .sidebar, .card, .projectHeading { padding: 13px; }
+  .projectHeading h2 { font-size: 20px; }
+}

@@ -1,0 +1,60 @@
+.panel {
+  min-width: 0;
+  padding: 12px;
+  margin: 0 0 16px;
+  border: 0.5px solid var(--dsw-alias-border-l1);
+  border-radius: 11px;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+.header, .stepTitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.header h3 { font-size: 14px; font-weight: 500; }
+.stepTitle strong { font-weight: 500; }
+.header span, .stepTitle span, .state, .gaps p, .steps p, .card dt {
+  color: var(--dsw-alias-label-secondary);
+}
+.state { margin: 6px 0; }
+
+.details { margin-top: 6px; }
+.details > summary { padding: 3px 0; cursor: pointer; }
+.details summary:focus-visible { outline: 2px solid var(--medical-accent); outline-offset: 2px; }
+.question { margin: 5px 0 8px; }
+
+.card { margin: 6px 0 8px; }
+.card > div { display: grid; grid-template-columns: minmax(4.8em, 24%) 1fr; gap: 6px; margin: 4px 0; }
+.card dd { margin: 0; }
+
+.steps, .gaps { margin: 4px 0 8px; padding-left: 19px; }
+.steps li, .gaps li { padding: 5px 0; }
+.steps li + li, .gaps li + li { border-top: 0.5px solid var(--dsw-alias-border-l1); }
+.steps p, .gaps p { margin: 3px 0 0; }
+.gapTitle { font-weight: 500; }
+.gaps a { display: inline-block; margin-top: 4px; }
+.gapItem > summary { cursor: pointer; font-weight: 500; }
+.gapActions { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 4px 8px; margin-top: 7px; }
+.gapActions > label { display: flex; flex-direction: column; gap: 4px; max-width: 100%; }
+.gapActions input { width: 130px; max-width: 100%; }
+.records { margin-top: 4px; }
+.records summary { padding: 3px 0; cursor: pointer; }
+.records ul { margin: 4px 0; padding-left: 15px; }
+.quote { margin: 4px 0; padding-left: 8px; border-left: 2px solid var(--dsw-alias-border-l1); }
+.sourceLinks { margin: 4px 0; padding-left: 18px; }
+.sourceLinks:empty { display: none; }
+.sourceLinks li { padding: 2px 0; }
+.preview { border-top: 0.5px solid var(--dsw-alias-border-l1); padding: 10px 0 2px; margin-top: 8px; }
+.preview h4 { margin: 0 0 5px; font-size: 13px; font-weight: 500; }
+.preview .gapTitle { margin: 0; }
+.preview > button { margin-top: 6px; }
+.diff { display: grid; gap: 6px; margin: 8px 0; }
+.diff dt { font-weight: 500; }
+.diff dd { margin: 2px 0 0; color: var(--dsw-alias-label-secondary); }
+
+.actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }

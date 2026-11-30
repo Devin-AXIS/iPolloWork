@@ -11,7 +11,6 @@ interface ChromeState {
   notice: string | undefined
   message: string | undefined
   retry: boolean
-  directRetry: boolean
 }
 
 export function isSocialLoginReload(input: Input): boolean {
@@ -23,13 +22,13 @@ export function isSocialLoginReload(input: Input): boolean {
 /** Keep trusted navigation and feedback above the isolated platform view. */
 export function mountSocialLoginChrome(
   owner: BrowserWindow, platform: { label: string; hostname: string }, initialPage: WebContentsView,
-  actions: { leave(): void; retry(): void; directRetry(): void; back(): void; failed(): void },
+  actions: { leave(): void; retry(): void; back(): void; failed(): void },
 ) {
   const chrome = new WebContentsView({ webPreferences: {
     sandbox: true, contextIsolation: true, nodeIntegration: false, devTools: false, webSecurity: true,
   } })
   const contents = chrome.webContents
-  const state: ChromeState = { ...platform, authorization: false, notice: undefined, message: undefined, retry: false, directRetry: false }
+  const state: ChromeState = { ...platform, authorization: false, notice: undefined, message: undefined, retry: false }
   let page = initialPage
   let ready = false
   let disposed = false
@@ -65,7 +64,6 @@ export function mountSocialLoginChrome(
     if (target.hash === '#leave') actions.leave()
     if (target.hash === '#back' && state.authorization) actions.back()
     if (target.hash === '#retry' && !state.authorization && (!state.message || state.retry)) actions.retry()
-    if (target.hash === '#direct' && !state.authorization && state.directRetry && (!state.message || state.retry)) actions.directRetry()
   })
   contents.on('before-input-event', (event, input) => {
     if (!isSocialLoginReload(input)) return
@@ -100,7 +98,6 @@ export function mountSocialLoginChrome(
       render()
       if (hadFeedback) focus()
     },
-    directRetry(enabled: boolean): void { state.directRetry = enabled; render() },
     notice(message?: string): void { state.notice = message; render() },
     hostname(hostname: string): void { state.hostname = hostname; render() },
     select(view: WebContentsView, hostname: string, authorization: boolean): void {

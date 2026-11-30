@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { EnterpriseController } from '../src/client/enterprise-controller.ts'
-import type { EnterpriseCatalog } from '../src/shared/enterprise.ts'
+import type { EnterpriseCatalog, MemberNotice } from '../src/shared/enterprise.ts'
 
 const catalog = (ids: string[]): EnterpriseCatalog => ({ serviceOrigin: 'https://account.test', userId: 'me', work: [], sharedProjects: [], projects: [], shares: [],
   enterprises: ids.map(id => ({ id, name: id, role: 'member', memberCount: 1 })) })
@@ -129,6 +129,34 @@ test('toasts are replaced by newer ones and only the current toast can be dismis
   controller.dismissToast(controller.getSnapshot().toast!.id)
   assert.equal(controller.getSnapshot().toast, null)
   controller.dispose()
+})
+
+test('organization toasts skip the initial inbox and show new unread notices once', () => {
+  const controller = new EnterpriseController()
+  const notice = (id: string, createdAt: number): MemberNotice => ({
+    id, createdAt, kind: 'role', name: 'Team', value: 'member', readAt: null,
+  })
+  const old = notice('old', 10)
+  const first = notice('first', 20)
+  const second = notice('second', 20)
+  const select = (...items: MemberNotice[]) => controller.nextNoticeToast({ items })
+  try {
+    assert.equal(select(old), undefined)
+    controller.notify('another operation')
+    assert.equal(select(first, second, old), undefined)
+    controller.dismissToast(controller.getSnapshot().toast!.id)
+    assert.equal(select(first, second, old)?.id, first.id)
+    assert.equal(select(first, second, old)?.id, second.id)
+    assert.equal(select(first, second, old, notice('late-history', 5)), undefined)
+
+    controller.resetNoticeToasts()
+    const background = notice('background', 30)
+    assert.equal(select(background, first, second), undefined)
+    assert.equal(select(notice('visible', 40), background)?.id, 'visible')
+    controller.accountChanged(false)
+    assert.equal(select(notice('other-account-history', 50)), undefined)
+    assert.equal(old.readAt, null)
+  } finally { controller.dispose() }
 })
 
 test('opening the bell preserves unread notices until the explicit mark-all action', async () => {

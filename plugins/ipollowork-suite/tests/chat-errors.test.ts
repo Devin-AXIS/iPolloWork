@@ -2,6 +2,14 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { describeChatError } from '../src/client/chat-errors.tsx'
 
+test('invalid case publish JSON identifies the failed submission without exposing arguments', () => {
+  const code = 'MALFORMED_RESPONSE'
+  const result = describeChatError({ code, message: 'Tool call "medical_case_publish": bad JSON\nReceived arguments:\nprivate-marker' }, 'zh')
+  assert.equal(result.code, code)
+  assert.equal(result.message, '模型提交病例教学成果时返回了无效的 JSON，本次提交未保存。')
+  assert.equal(describeChatError({ code, message: 'Tool call "read": bad JSON' }, 'zh').message, '模型返回了无法解析的响应，本轮未完成。')
+})
+
 test('missing selection and a saved model whose adapter is gone have different recovery instructions', () => {
   const missing = describeChatError({
     code: 'UNKNOWN', message: 'agent "test" has no provider/model: set AgentOptions.provider and AgentOptions.model or record a model selection',

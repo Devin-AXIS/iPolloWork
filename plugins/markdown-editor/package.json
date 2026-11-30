@@ -1,6 +1,6 @@
 {
   "name": "@ipollo/dsh-markdown-editor",
-  "version": "0.1.3",
+  "version": "1.0.0",
   "description": "Edit, preview, and save project Markdown from the document preview.",
   "type": "module",
   "license": "SEE LICENSE IN lib/LICENSE",

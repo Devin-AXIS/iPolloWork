@@ -83,6 +83,9 @@ export async function prepareLocalDesktop() {
   } catch (error) { if (!['ENOENT', 'ENOTDIR'].includes(error.code) && !(error instanceof SyntaxError)) throw error }
   const stage = await mkdtemp(join(home, 'source-' + fingerprint.slice(0, 12) + '-'))
   await stageDesktopSources(stage)
+  const { prepareChannelsBrowser } = await import(pathToFileURL(join(stage, 'integrations/desktop/scripts/prepare-channels-browser.mjs')))
+  await prepareChannelsBrowser(join(stage, 'integrations/desktop/.desktop-build/wechat-channels-browser'),
+    join(home, 'downloads'), process.platform, process.arch)
   await pnpm(['exec', 'tsc', '-b', 'integrations/desktop', 'integrations/desktop-host'], stage)
   for (const name of ['desktop', 'desktop-host']) await pnpm(['exec', 'tsdown', '--config-loader', 'native', '--config', `integrations/${name}/tsdown.config.ts`], stage)
   const { load, dump } = createRequire(join(root, 'plugins/ipollowork-suite/package.json'))('js-yaml')

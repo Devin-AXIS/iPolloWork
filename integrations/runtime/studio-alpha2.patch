@@ -2708,7 +2708,7 @@ index 7d5be35..5659b64 100644
      "packages/deepseek-design": {
        "name": "deepseek-idesign",
 -      "version": "1.0.0-beta.38",
-+      "version": "1.0.0-beta.39-ipollo.4",
++      "version": "1.0.0",
        "license": "SEE LICENSE IN LICENSE",
        "dependencies": {
 -        "@deepseek-ai/schemastery": "3.19.0",
@@ -2802,7 +2802,7 @@ index 7d5be35..5659b64 100644
      "packages/deepseek-video": {
        "name": "deepseek-ivideo",
 -      "version": "1.0.0-beta.26",
-+      "version": "1.0.0-beta.27-ipollo.3",
++      "version": "1.0.0",
        "license": "SEE LICENSE IN LICENSE",
        "dependencies": {
 -        "@deepseek-ai/schemastery": "3.19.0",
@@ -2964,7 +2964,7 @@ index 791919e..a1ee705 100644
  {
    "name": "deepseek-idesign",
 -  "version": "1.0.0-beta.38",
-+  "version": "1.0.0-beta.39-ipollo.4",
++  "version": "1.0.0",
    "description": "Native Design and PPT editor for DeepSeek Harness with independent services and native panel integration.",
    "type": "module",
    "license": "SEE LICENSE IN LICENSE",
@@ -3184,7 +3184,7 @@ index be547ce..7661457 100644
  {
    "name": "deepseek-ivideo",
 -  "version": "1.0.0-beta.26",
-+  "version": "1.0.0-beta.27-ipollo.3",
++  "version": "1.0.0",
    "description": "Native Video editor for DeepSeek Harness with independent services and native panel integration.",
    "type": "module",
    "license": "SEE LICENSE IN LICENSE",

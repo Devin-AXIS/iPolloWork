@@ -95,6 +95,8 @@ export class EnterpriseController {
   private toastId = 0;
   private noticeAccount = 0;
   private noticeRequest = 0;
+  private noticeToastCursor: { at: number; ids: Set<string> } | undefined;
+  private pendingNoticeToasts = new Set<string>();
   getSnapshot = () => this.state;
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -119,6 +121,7 @@ export class EnterpriseController {
     this.generation++;
     this.noticeAccount++;
     this.noticeRequest++;
+    this.resetNoticeToasts();
     this.publish({
       catalog: null,
       loading: false,
@@ -193,6 +196,31 @@ export class EnterpriseController {
     return account === this.noticeAccount;
   };
   openNotices = () => this.loadNotices();
+
+  resetNoticeToasts() {
+    this.noticeToastCursor = undefined;
+    this.pendingNoticeToasts.clear();
+  }
+
+  /** Use the first successful feed as a baseline and queue only newer unread notices. */
+  nextNoticeToast({ items }: MemberNoticeFeed): MemberNotice | undefined {
+    const previous = this.noticeToastCursor;
+    const at = Math.max(previous?.at ?? 0, ...items.map(row => row.createdAt));
+    const ids = new Set(previous?.at === at ? previous.ids : []);
+    for (const row of items) if (row.createdAt === at) ids.add(row.id);
+    this.noticeToastCursor = { at, ids };
+    if (!previous) return;
+
+    const pending = items.filter(row => row.readAt === null && (
+      this.pendingNoticeToasts.has(row.id) || row.createdAt > previous.at
+      || (row.createdAt === previous.at && !previous.ids.has(row.id))
+    ));
+    this.pendingNoticeToasts = new Set(pending.map(row => row.id));
+    if (this.state.toast) return;
+    const next = pending[0];
+    if (next) this.pendingNoticeToasts.delete(next.id);
+    return next;
+  }
 
   /** Resolve existing destinations under the current account before switching view. */
   openOrganizationNotice = async (row: MemberNotice, showPanel?: () => void) => {

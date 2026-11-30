@@ -56,6 +56,8 @@ Override the `ipollowork-suite` row's `config` in the profile patch. Fields are 
 
 Edit `catalog/index.json` to curate the DSH format-1 market. Design (including PPT) and Video appear first in the default catalog under Creative. `catalog/bundled-releases.json` pins their bundled archives and the exact GitHub Release that supplies each archive when the file is absent. Custom `catalogPath` indexes retain their declared native npm/Git sources.
 
+The same product bundles can be offered in DSH's native Discover tab. Build and preview the [native market snapshot](../../docs/native-plugin-market.md) before publishing it. Both catalogs display the feature requirements maintained in `catalog/plugin-requirements.json`.
+
 The default market also reads `ipollowork-plugin-releases.json` from the `plugin-market` release in the iPolloWork GitHub repository. It offers the newest compatible release of each bundled plugin. When the feed is unavailable, the bundled catalog stays usable. Installing or updating a remote release downloads its exact archive on demand. The Host verifies its SHA-256 and stores it in the retained DSH home cache before passing a local `file:` target to DSH.
 
 The market compares versions against DSH's installed inventory. For an older archive installation, **Update** confirms both versions and invokes DSH's installer with the expected name and version. The existing enable selection carries over. Git installs pinned to the same repository directory use DSH's native Git update dialog. Registry installs are managed in the installed plugin's native details. The Enterprise tab reports whether an enterprise catalog is connected.

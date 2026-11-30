@@ -53,7 +53,6 @@
     </div>
     <button id="back" type="button" hidden>返回登录页</button>
     <button id="reload" type="button" hidden>重新加载</button>
-    <button id="direct-toolbar" type="button" hidden>直连重试</button>
   </header>
   <main id="feedback">
     <div class="feedback">
@@ -61,34 +60,31 @@
       <p id="message" role="status">正在加载平台登录页…</p>
       <div class="actions">
         <button id="retry" type="button" hidden>重试</button>
-        <button id="direct" type="button" hidden>直连重试</button>
       </div>
     </div>
   </main>
   <script>
     const elements = Object.fromEntries(
-      ['leave', 'platform', 'context', 'back', 'reload', 'feedback', 'spinner', 'message', 'retry', 'direct', 'direct-toolbar']
+      ['leave', 'platform', 'context', 'back', 'reload', 'feedback', 'spinner', 'message', 'retry']
         .map(id => [id, document.getElementById(id)])
     )
-    for (const [id, action] of [['leave', 'leave'], ['back', 'back'], ['reload', 'retry'], ['retry', 'retry'], ['direct', 'direct'], ['direct-toolbar', 'direct']]) {
+    for (const [id, action] of [['leave', 'leave'], ['back', 'back'], ['reload', 'retry'], ['retry', 'retry']]) {
       elements[id].addEventListener('click', () => {
         history.replaceState(null, '', location.href.split('#')[0])
         location.hash = action
       })
     }
-    globalThis.renderSocialLogin = ({ label, hostname, authorization, notice, message, retry, directRetry }) => {
+    globalThis.renderSocialLogin = ({ label, hostname, authorization, notice, message, retry }) => {
       document.title = label
       elements.platform.textContent = label
       elements.context.textContent = notice || hostname
       elements.context.title = notice || hostname
       elements.back.hidden = !authorization
       elements.reload.hidden = Boolean(message || authorization)
-      elements['direct-toolbar'].hidden = Boolean(message || authorization || !directRetry)
       elements.feedback.hidden = !message
       elements.message.textContent = message || ''
       elements.spinner.hidden = retry
       elements.retry.hidden = !retry
-      elements.direct.hidden = !retry || !directRetry || authorization
     }
   </script>
 </body>

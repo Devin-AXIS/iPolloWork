@@ -213,10 +213,11 @@ export default function createWorkbench(runtime) {
       },
       'observe-browser-session': async (input, context) => {
         if (!context.sessionId) throw new Error('请先打开一个会话');
+        await ensureStarted();
         const token = (await readFile(resolve(dataDir, 'api-token'), 'utf8')).trim();
         const response = await fetch(`${origin}/api/executor/browser-session`, {
           method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ ...input, sessionId: context.sessionId }), signal: AbortSignal.timeout(5000),
+          body: JSON.stringify({ ...input, sessionId: context.sessionId, desktopObservation: context.trusted === true }), signal: AbortSignal.timeout(5000),
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || '自动连接账号失败');

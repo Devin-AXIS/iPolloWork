@@ -1,0 +1,5 @@
+node_modules/
+dist/
+*.tgz
+!legacy/lib/
+!legacy/lib/**

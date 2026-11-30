@@ -6,6 +6,7 @@ on:
         description: Existing Latest release whose verified payloads need website aliases
         required: true
 permissions:
+  id-token: write
   contents: write
 concurrency:
   group: ipollo-publish
@@ -13,7 +14,8 @@ concurrency:
 jobs:
   repair:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    environment: release-mirror
+    timeout-minutes: 90
     env:
       GH_TOKEN: ${{ github.token }}
       RELEASE_TAG: ${{ inputs.release_tag }}
@@ -22,6 +24,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24.22.3'
+      - name: Obtain temporary OSS credentials through GitHub OIDC
+        uses: aliyun/configure-aliyun-credentials-action@1e5248c8d5d93a8781ac344a68e19a43341e79e6
+        with:
+          role-to-assume: acs:ram::1369978658055461:role/ipollowork-release-oss
+          oidc-provider-arn: acs:ram::1369978658055461:oidc-provider/github-actions-ipollowork
+          audience: sts.aliyuncs.com
+          role-session-expiration: 3600
+          role-session-name: ipollowork-release-${{ github.run_id }}
       - name: Verify the current public release and original payloads
         run: |
           set -euo pipefail
@@ -36,3 +46,12 @@ jobs:
           gh release upload "$RELEASE_TAG" "release-assets/ipollowork-win-x64-$version.exe" release-assets/ipollowork-*-latest.* release-assets/IPOLLO-SHA256SUMS.txt --clobber
       - name: Verify the actual public download URLs
         run: node integrations/tooling/release-publication.mjs verify release.json "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/" release-assets
+      - name: Install CI-only OSS transport
+        working-directory: integrations/tooling/oss
+        run: npm ci --ignore-scripts --registry=https://registry.npmjs.org
+      - name: Refresh both OSS mirrors after repairing aliases
+        run: |
+          release_api=$(gh release view "$RELEASE_TAG" --json apiUrl --jq .apiUrl)
+          gh api "$release_api" > mirror-release.json
+          node integrations/tooling/release-oss.mjs stage mirror-release.json release-assets
+          node integrations/tooling/release-oss.mjs activate mirror-release.json release-assets

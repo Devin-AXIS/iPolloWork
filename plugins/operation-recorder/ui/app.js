@@ -13,6 +13,7 @@
   let saveTimer;
   let pendingSave = Promise.resolve();
   let hostMessageSupported = false;
+  let hostBackgroundTasks = false;
   let bridgeId = 0;
   const bridgePending = new Map();
 
@@ -54,6 +55,7 @@
       try {
         const host = await bridgeRequest('ui/initialize', { protocolVersion: '2025-11-21', appInfo: { name: 'iPolloWork 操作录制', version: '0.3.0' }, appCapabilities: { availableDisplayModes: ['inline', 'fullscreen'] } }, 2500);
         hostMessageSupported = Boolean(host?.hostCapabilities?.message);
+        hostBackgroundTasks = Boolean(host?.hostCapabilities?.experimental?.['ai.ipollo/background-workbench-task']);
         applyHostTheme(host?.hostContext);
         window.parent.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/initialized', params: {} }, '*');
         $('ask-ai').hidden = !hostMessageSupported;
@@ -584,9 +586,12 @@
       renderOutput(saved);
     }
     const prompt = await refinementPrompt();
-    const result = await bridgeRequest('ui/message', { role: 'user', content: [{ type: 'text', text: prompt }] });
+    const result = await bridgeRequest('ui/message', {
+      role: 'user', content: [{ type: 'text', text: hostBackgroundTasks ? '请把这段录制整理成可复用的 Skill。' : prompt }],
+      ...(hostBackgroundTasks ? { details: prompt } : {}),
+    }, 15000);
     if (result?.isError) throw new Error('当前 AI 会话未接受请求，请使用「复制给 AI 提炼」。');
-    message('已打开 iPolloWork 会话并填入提炼草稿，请检查后发送。');
+    message(result?.background ? 'AI 正在后台整理录制，进度可以在工作台查看。' : '已发送到 AI 对话。');
   }));
 
   async function poll() {

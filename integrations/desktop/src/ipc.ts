@@ -103,6 +103,7 @@ export interface DshDesktopProductApi {
   readonly browser: DesktopBrowserBridge
   readonly socialLogin: (request: SocialLoginRequest) => Promise<SocialLoginResult>
   readonly socialLoginQrEntry: true
+  readonly socialLoginNativeChannels: boolean
   readonly organizationBrowser: true
   readonly organizationPackageSaveAs: true
   readonly fileDrag: DesktopFileDrag

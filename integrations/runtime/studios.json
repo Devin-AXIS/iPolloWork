@@ -3,15 +3,15 @@
   "sourceRevision": "85660cb3c5198de86efd5e4fa4ad9bd19cf4ea54",
   "dshVersion": "0.2.3-alpha.2",
   "patchFile": "studio-alpha2.patch",
-  "patchSha256": "40af17c87bc95042aeb4fe2d116e1ae76ef88ff4624c70625a40b1fef24cde12",
+  "patchSha256": "6b06abf6e45dbce10015581e7a2e6c6748e60dec78ecce2765510db224d19f68",
   "packages": [
     {
       "name": "deepseek-idesign",
-      "version": "1.0.0-beta.39-ipollo.4"
+      "version": "1.0.0"
     },
     {
       "name": "deepseek-ivideo",
-      "version": "1.0.0-beta.27-ipollo.3"
+      "version": "1.0.0"
     }
   ]
 }

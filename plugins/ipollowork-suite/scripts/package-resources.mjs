@@ -5,8 +5,13 @@ import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 const output = resolve(process.argv[2] ?? '../../dist/resources')
 const releases = JSON.parse(await readFile('catalog/bundled-releases.json', 'utf8'))
+const resourceKinds = new Map([
+  ['deepseek-idesign', 'design'],
+  ['deepseek-ivideo', 'video'],
+  ['@local/doctor-workbench', 'doctor-workbench'],
+])
 for (const release of releases.plugins) {
-  const kind = release.name === 'deepseek-idesign' ? 'design' : release.name === 'deepseek-ivideo' ? 'video' : release.name.startsWith('@ipollo/dsh-') ? release.name.slice('@ipollo/dsh-'.length) : undefined
+  const kind = release.name.startsWith('@ipollo/dsh-') ? release.name.slice('@ipollo/dsh-'.length) : resourceKinds.get(release.name)
   if (!kind) throw Error('Unsupported bundled resource')
   const source = join('catalog/packages', release.file)
   if (createHash('sha256').update(await readFile(source)).digest('hex') !== release.sha256) throw Error('Resource checksum mismatch')

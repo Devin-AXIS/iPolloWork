@@ -8,6 +8,7 @@ import { mkdtemp, rm, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createService } from "../src/app.js";
+import { SERVICE_SCHEMA_VERSION } from "../src/database.js";
 import { testConfig as loadConfig } from "./database.js";
 import { audienceAllows, resolveShareAudience } from "../src/share-audience.js";
 
@@ -311,7 +312,7 @@ test("PostgreSQL restart preserves project share records and fork permissions", 
           "SELECT MAX(version) AS version FROM service_schema",
         )
       )?.version,
-      23,
+      SERVICE_SCHEMA_VERSION,
     );
   } finally {
     await service.close();

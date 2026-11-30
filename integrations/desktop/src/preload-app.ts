@@ -39,6 +39,7 @@ function createProductApi(): DshDesktopProductApi {
     browser: createDesktopBrowserBridge(),
     socialLogin: request => ipcRenderer.invoke(DESKTOP_IPC.socialLogin, request) as ReturnType<DshDesktopProductApi['socialLogin']>,
     socialLoginQrEntry: true,
+    socialLoginNativeChannels: process.platform === 'win32' || process.platform === 'darwin',
     organizationBrowser: true,
     organizationPackageSaveAs: true,
     fileDrag: {

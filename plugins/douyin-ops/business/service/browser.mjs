@@ -54,14 +54,17 @@ export class BrowserOperations {
       .find(item => item.role === 'heading' && /\blevel=1\b/.test(item.detail))?.text;
     const identityLabel = entries[identityIndex]?.text.replace(/^抖音号\s*[：:]\s*/, '');
     const webIdentity = identityLabel || (entries[identityIndex + 1]?.role === 'StaticText' ? entries[identityIndex + 1].text : '');
-    const ownsPage = entries.some(item => item.role === 'button' && ['编辑资料', '批量管理'].includes(item.text))
-      && entries.some(item => item.role === 'tab' && ['私密作品', '观看历史'].includes(item.text));
+    const privateWorks = entries.some(item => item.role === 'tab' && item.text === '私密作品');
+    const watchHistory = entries.some(item => item.role === 'tab' && item.text === '观看历史');
+    const managementButton = entries.some(item => item.role === 'button' && ['编辑资料', '批量管理'].includes(item.text));
+    // The current own-profile layout exposes Batch Manage as text and both private tabs as controls.
+    const ownsPage = (privateWorks && watchHistory) || (managementButton && (privateWorks || watchHistory));
     if (identityIndex < 0 || !nickname || !/^[\w.-]{1,200}$/.test(webIdentity) || !ownsPage) return { connected: false, reason: 'identity_not_visible' };
     if (account.webIdentity && account.webIdentity !== webIdentity) return { connected: false, reason: 'account_mismatch' };
     if (this.store.list('account', null, 50).some(item => item.id !== account.id && item.webIdentity === webIdentity)) return { connected: false, reason: 'duplicate' };
     return this.verify({ accountId: account.id, actualProfileId: `douyin-ops:${account.browserProfileId}`,
       actualAccount: webIdentity, nickname, profileUrl: account.profileUrl || url.origin + url.pathname.replace(/\/$/, ''),
-      evidence: `本人主页显示昵称 ${nickname}、抖音号 ${webIdentity}，并存在个人管理与私密作品或观看历史入口。` });
+      evidence: `本人主页显示昵称 ${nickname}、抖音号 ${webIdentity}，并存在仅本人可用的管理或私密页签。` });
   }
   verify(input) {
     const account = this.ops.account(input.accountId);

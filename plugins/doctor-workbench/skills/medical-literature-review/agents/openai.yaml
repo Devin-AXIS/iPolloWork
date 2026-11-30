@@ -1,0 +1,4 @@
+interface:
+  display_name: "医学文献检索与解读"
+  short_description: "检索公开医学文献，核对 PMID 和 DOI，并整理实际取得资料的证据与局限"
+  default_prompt: "使用 $medical-literature-review 检索我指定的医学主题，核对文献出处，生成标明摘要或全文阅读层级的证据表。"

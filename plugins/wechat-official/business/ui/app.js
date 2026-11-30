@@ -44,11 +44,15 @@
       ...(kind === 'reply' ? { openId: $('#message-open-id').value.trim(), content: $('#message-content').value } : {}),
       ...(kind === 'menu' ? { menu: $('#menu-json').value } : {}),
       instruction: '根据当前内容准备建议。缺少主题时简短询问用户；不发布、不发送消息、不覆盖菜单。' };
-    const updated = await hostRequest('ui/update-model-context', { content: [], structuredContent: context });
-    if (updated?.isError) throw new Error('上下文未送达，请重试。');
-    const sent = await hostRequest('ui/message', { role: 'user', content: [{ type: 'text', text: `公众号：${labels[kind]}。` }] });
+    const modelContext = { content: [], structuredContent: context };
+    const background = host.hostCapabilities?.experimental?.['ai.ipollo/background-workbench-task'];
+    if (!background) {
+      const updated = await hostRequest('ui/update-model-context', modelContext);
+      if (updated?.isError) throw new Error('上下文未送达，请重试。');
+    }
+    const sent = await hostRequest('ui/message', { role: 'user', content: [{ type: 'text', text: `帮我${labels[kind]}。` }], ...(background ? { modelContext } : {}) });
     if (sent?.isError) throw new Error('当前对话未接收任务，请稍后重试。');
-    notify('已发送到 AI 对话。');
+    notify(sent?.background ? 'AI 已接收任务，可在工作台查看进度。' : '已发送到 AI 对话。');
   }
 
   async function request(path, options = {}) {
