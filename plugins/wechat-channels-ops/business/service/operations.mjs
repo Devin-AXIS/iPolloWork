@@ -42,7 +42,7 @@ export class Operations {
   }
   connectAccount(input) {
     const prior = input.accountId ? record(this.store, 'account', input.accountId)
-      : this.store.list('account', null, 50).find(item => item.autoNamed && !item.channelId);
+      : this.store.list('account', null, 50).find(item => item.autoNamed && !item.channelId && item.status !== 'conflict');
     if (!prior && this.store.count('account') >= 50) fail('最多管理 50 个账号');
     const account = this.store.put('account', { ...prior, id: prior?.id || randomUUID(),
       browserProfileId: prior?.browserProfileId || randomUUID(), name: prior?.name || '等待扫码连接',
@@ -58,6 +58,7 @@ export class Operations {
     const browserProfileId = text(input.browserProfileId, '浏览器环境', 36);
     const account = this.store.list('account', null, 50).find(item => item.browserProfileId === browserProfileId);
     if (!account) return { connected: false };
+    if (account.nativeChannels && !context.nativeChannels) return { connected: false, accountId: account.id };
     if (url.pathname === '/login.html' || url.pathname.startsWith('/platform/login')) {
       if (account.status === 'verified') this.store.put('account', { ...account, status: 'expired', verifiedAt: null,
         verifiedSessionId: null, connectionError: '视频号登录已失效，请重新扫码登录', updatedAt: now() });
@@ -93,11 +94,13 @@ export class Operations {
     const observedName = text(actualName, '页面账号名称', 100);
     const saved = this.store.put('account', { ...account, name: account.autoNamed ? observedName : account.name,
       autoNamed: false, channelId: actualChannelId, observedName, status: 'verified', verifiedAt: now(),
-      verifiedSessionId: context.sessionId, connectionError: '', updatedAt: now() });
+      verifiedSessionId: context.sessionId, connectionError: '', updatedAt: now(),
+      ...(context.nativeChannels && { nativeChannels: true }) });
     return { connected: true, accountId: saved.id };
   }
   verifyAccount(input, context) {
     const account = record(this.store, 'account', input.accountId);
+    if (account.nativeChannels) fail('请在运营台打开该账号的内置视频号后台');
     if (input.profileId !== `wechat-channels-ops:${account.browserProfileId}`) fail('浏览器环境不属于当前账号');
     const channelId = text(input.actualChannelId, '页面视频号 ID', 100);
     if (account.channelId && account.channelId !== channelId) fail('页面视频号与预期账号不一致');
@@ -185,6 +188,7 @@ export class Operations {
       }
       case 'browser-target': {
         const account = record(this.store, 'account', input.accountId);
+        if (account.nativeChannels) fail('请在运营台打开该账号的内置视频号后台');
         return { url: 'https://channels.weixin.qq.com/platform/', browserProfileId: account.browserProfileId,
           profileId: `wechat-channels-ops:${account.browserProfileId}`, accountId: account.id };
       }

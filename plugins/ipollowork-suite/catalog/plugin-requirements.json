@@ -1,0 +1,34 @@
+{
+  "@ipollo/dsh-media-studio": {
+    "zh": "本地素材、工作区文件和任务记录可在 DSH 中使用。云端图片、视频、语音生成和任务恢复需要 iPolloWork 服务中心、账号及模型权限。",
+    "en": "Local assets, workspace files, and job history work in DSH. Cloud image, video, and speech generation and job recovery require the iPolloWork Service Center, sign-in, and model access."
+  },
+  "@ipollo/dsh-short-video-studio": {
+    "zh": "分镜、剧本、角色和素材可在 DSH 工作区管理。云端生成需要 iPolloWork 服务中心、账号及模型权限。交接剪辑需要安装 Video 工作台。",
+    "en": "Storyboards, scripts, characters, and assets work in a DSH workspace. Cloud generation requires the iPolloWork Service Center, sign-in, and model access. Editor handoff requires Video Studio."
+  },
+  "@ipollo/dsh-decision-intelligence": {
+    "zh": "图谱可保存在 DSH 工作区并下载。云端应用数据和在线分享需要 iPolloWork 账号，在线分享还需要网页发布权限。",
+    "en": "Save atlases to a DSH workspace and download them locally. Cloud App Data and online sharing require an iPolloWork account, and sharing requires web publishing access."
+  },
+  "@ipollo/dsh-douyin-ops": {
+    "zh": "本地运营和 DSH 会话可独立使用。平台操作需要抖音授权，桌面扫码和自动账号识别需要 iPolloWork 桌面。",
+    "en": "Local operations and DSH conversations work independently. Platform actions need Douyin authorization. Desktop QR sign-in and automatic account recognition require iPolloWork Desktop."
+  },
+  "@ipollo/dsh-wechat-channels-ops": {
+    "zh": "本地草稿和 DSH 会话可独立使用。桌面扫码和自动账号识别需要 iPolloWork 桌面。",
+    "en": "Local drafts and DSH conversations work independently. Desktop QR sign-in and automatic account recognition require iPolloWork Desktop."
+  },
+  "@ipollo/dsh-xiaohongshu-ops": {
+    "zh": "本地草稿和 DSH 会话可独立使用。桌面扫码和自动账号识别需要 iPolloWork 桌面。",
+    "en": "Local drafts and DSH conversations work independently. Desktop QR sign-in and automatic account recognition require iPolloWork Desktop."
+  },
+  "@ipollo/dsh-wechat-official": {
+    "zh": "本地工作台可独立启动。读取或管理公众号内容需要配置微信公众号平台凭据。",
+    "en": "The local workbench starts independently. Reading and managing account content requires WeChat Official Account platform credentials."
+  },
+  "@ipollo/dsh-figma": {
+    "zh": "Skill 和会话入口可在 DSH 使用。设计文件读写需要 Figma 桌面应用登录并启用官方 MCP。",
+    "en": "Skills and conversation handoff work in DSH. Reading or writing design files requires a signed-in Figma Desktop app with its official MCP server enabled."
+  }
+}

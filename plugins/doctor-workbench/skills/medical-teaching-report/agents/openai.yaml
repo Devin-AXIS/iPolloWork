@@ -1,0 +1,4 @@
+interface:
+  display_name: "医学教学与汇报总结"
+  short_description: "把论文、指南和工作材料整理为有来源的教学提纲、汇报内容与可编辑成果"
+  default_prompt: "使用 $medical-teaching-report 根据我提供的资料制作 5 分钟医学教学汇报，附逐页讲稿、来源和待审核项。"

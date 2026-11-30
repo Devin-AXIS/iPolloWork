@@ -38,15 +38,19 @@
     return hostPromise
   }
   const hasDesktopLogin = host => host.hostCapabilities?.experimental?.['ai.ipollo/desktop-account-login'] === true
-  async function signInAccount(id, host) {
-    if (!hasDesktopLogin(host)) throw new Error('请在支持账号登录的 iPolloWork 桌面版中打开运营台')
-    const { browserProfileId } = await request(`/api/accounts/${id}/browser-profile`, { method: 'POST' })
+  async function signInProfile(browserProfileId) {
     const { status } = await hostRequest('ui/account-login', { browserProfileId })
     if (status === 'connected' || status === 'closed') return status
     throw new Error({
+      duplicate: '这个小红书账号已添加，请在账号列表中选择它',
       mismatch: '登录的小红书号与已添加的账号不同，请切换回原账号',
       expired: '暂未识别到登录，请重新扫码并停留在创作服务平台首页',
     }[status] || '登录窗口暂不可用，请关闭其他登录窗口后重试')
+  }
+  async function signInAccount(id, host) {
+    if (!hasDesktopLogin(host)) throw new Error('请在支持账号登录的 iPolloWork 桌面版中打开运营台')
+    const { browserProfileId } = await request(`/api/accounts/${id}/browser-profile`, { method: 'POST' })
+    return signInProfile(browserProfileId)
   }
   document.querySelectorAll('[data-account-login]').forEach(link => link.addEventListener('click', async event => {
     event.preventDefault()
@@ -167,9 +171,32 @@
     else if (!open && accountPanel.open) accountPanel.close()
     if (open) document.querySelector('#account-name')?.focus()
   }
-  document.querySelectorAll('[data-open-account-form]').forEach((button) => button.addEventListener('click', event => {
+  function accountLocation(id) {
+    const url = new URL(location.href)
+    url.searchParams.set('account', id)
+    for (const key of ['connect', 'draft', 'search']) url.searchParams.delete(key)
+    return url.href
+  }
+  document.querySelectorAll('[data-open-account-form]').forEach(button => button.addEventListener('click', async event => {
     event.preventDefault()
-    setAccountPanel(true)
+    if (!window.ipolloPortedHost) { setAccountPanel(true); return }
+    if (loginPending) return
+    loginPending = true
+    const restore = busy(button, '正在打开登录…')
+    try {
+      const host = await getHost()
+      if (!hasDesktopLogin(host)) { setAccountPanel(true); return }
+      const sessionId = host.hostContext?.['ai.ipollo/workspace']?.sessionId
+      if (!sessionId) throw new Error('请重新打开运营台后扫码')
+      const { browserProfileId } = await request('/api/accounts/scan', { method: 'POST', body: JSON.stringify({ sessionId }) })
+      if (await signInProfile(browserProfileId) === 'closed') {
+        toast('登录窗口已关闭，可以再次点击添加账号')
+        return
+      }
+      const { accountId } = await request(`/api/accounts/scan/${encodeURIComponent(browserProfileId)}`)
+      window.location.href = accountLocation(accountId)
+    } catch (error) { toast(error.message, true) }
+    finally { loginPending = false; restore() }
   }))
   document.querySelector('[data-close-account-form]')?.addEventListener('click', () => {
     setAccountPanel(false)
@@ -192,22 +219,18 @@
         contentColumns: lines(form.get('contentColumns')), bannedTopics: lines(form.get('bannedTopics')), dailyLimit: Number(form.get('dailyLimit')),
       }) })
       setAccountPanel(false)
-      const url = new URL(location.href)
-      url.searchParams.set('account', result.account.id)
-      url.searchParams.delete('connect')
-      url.searchParams.delete('draft')
-      url.searchParams.delete('search')
+      const url = accountLocation(result.account.id)
       loginPending = true
       try {
         if (window.ipolloPortedHost) await signInAccount(result.account.id, await getHost())
       } catch (error) {
         toast(error.message, true)
         // Keep the saved account selectable with a single login action.
-        window.history.replaceState(null, '', url.href)
+        window.history.replaceState(null, '', url)
         window.setTimeout(() => window.location.reload(), 2500)
         return
       } finally { loginPending = false }
-      window.location.href = url.href
+      window.location.href = url
     } catch (error) { toast(error.message, true); restore() }
   })
 
@@ -448,17 +471,21 @@
     }
     try {
       previousState = (await request('/api/state')).state
-      const context = await hostRequest('ui/update-model-context', { content: [], structuredContent: { extensionId: 'xiaohongshu-ops', instructions: prompt } })
-      if (context?.isError) throw new Error('任务上下文未送达，请重试')
+      const modelContext = { content: [], structuredContent: { extensionId: 'xiaohongshu-ops', instructions: prompt } }
+      const background = host.hostCapabilities?.experimental?.['ai.ipollo/background-workbench-task']
+      if (!background) {
+        const context = await hostRequest('ui/update-model-context', modelContext)
+        if (context?.isError) throw new Error('任务上下文未送达，请重试')
+      }
       const labels = { draft: '重新生成文案', image: '生成图片素材', video: '生成视频素材', publish: '发布当前帖子', search: '搜索帖子', 'resume-search': '继续搜索帖子', select: '筛选帖子并拟评论', polish: '润色选中评论', comment: '发送选中评论', 'auto-comment': '搜索并评论' }
-      const result = await hostRequest('ui/message', { role: 'user', content: [{ type: 'text', text: '小红书：' + labels[kind] + '。' }] })
+      const result = await hostRequest('ui/message', { role: 'user', content: [{ type: 'text', text: '帮我' + labels[kind] + '。' }], ...(background ? { modelContext } : {}) })
       if (result?.isError) throw new Error('当前会话未接收任务，请在会话空闲后重试')
     } catch (error) {
       if (['search', 'resume-search', 'auto-comment'].includes(kind)) await studioApi('set-search-error', { searchId: pageData.search.id, error: error.message })
       throw error
     }
-    feedback(kind === 'draft' ? '正在按当前预设和创作要求重新生成标题、描述和话题，结果会自动回到这里。' : '已交给当前会话执行，结果会自动回到这里。')
-    toast('已交给主软件 AI 执行')
+    feedback(kind === 'draft' ? '正在按当前预设和创作要求重新生成标题、描述和话题，结果会自动回到这里。' : 'AI 已接收任务，进度可以在工作台查看。')
+    toast('AI 已接收任务')
     if (['search', 'resume-search', 'auto-comment'].includes(kind)) location.reload()
   }
   document.querySelectorAll('[data-studio-action]').forEach(button => button.addEventListener('click', () => runStudio(button, () => askStudio(button.dataset.studioAction))))

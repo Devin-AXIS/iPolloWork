@@ -19,6 +19,7 @@ import { bundleAuthorization } from './credentials.ts'
 import { manifestSchema, socialLoginPlugins, type ActionContext, type BusinessRuntime, type BusinessService, type BundleState } from './contracts.ts'
 import { capabilityActions } from './media.ts'
 import { frameStyle } from './frame-style.ts'
+import { workbenchAiRoute } from './workbench-ai.ts'
 
 function frameSetup(nonce = '', prefix = ''): string {
   const safeNonce = /^[A-Za-z0-9+/=_-]*$/.test(nonce) ? nonce : ''
@@ -30,7 +31,8 @@ const callSchema = z.object({ workspace: z.string().min(1), sessionId: z.string(
 const socialObservation = z.object({
   type: z.literal('ipollo-social-login'), requestId: z.number().int().positive(),
   input: z.object({ plugin: z.string(), workspace: z.string().min(1), sessionId: z.string().min(1),
-    browserProfileId: z.uuid(), url: z.string().max(2000), tree: z.string().min(1).max(25_000) }).strict(),
+    browserProfileId: z.uuid(), url: z.string().max(2000), tree: z.string().min(1).max(25_000),
+    nativeChannels: z.literal(true).optional() }).strict(),
 })
 const mime: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' }
 const json = (res: ServerResponse, status: number, value: unknown) => { res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(value)) }
@@ -49,6 +51,7 @@ export async function packageFile(root: string, path: string): Promise<string> {
 /** Native DSH lifecycle around business services; no old host or Agent loop is loaded. */
 export async function applyBundle(ctx: Context, raw: unknown, root: string): Promise<void> {
   const manifest = manifestSchema.parse(raw), base = '/ipollo-ported/' + manifest.id
+  const aiTask = workbenchAiRoute(ctx, manifest.id, manifest.name)
   const authorization = bundleAuthorization(ctx.credentials, manifest.id)
   const lifetime = new AbortController()
   const services = new Map<string, Promise<BusinessService>>()
@@ -101,7 +104,7 @@ export async function applyBundle(ctx: Context, raw: unknown, root: string): Pro
     const receive = (message: unknown): void => {
       const parsed = socialObservation.safeParse(message)
       if (!parsed.success || parsed.data.input.plugin !== manifest.id) return
-      const { requestId, input: { workspace: id, sessionId, browserProfileId, url, tree } } = parsed.data
+      const { requestId, input: { workspace: id, sessionId, browserProfileId, url, tree, nativeChannels } } = parsed.data
       const reply = (result: 'waiting' | 'connected' | 'mismatch' | 'duplicate', error?: string): void => {
         if (process.connected) process.send?.({ type: 'ipollo-social-login', requestId, result, error }, () => {})
       }
@@ -110,7 +113,8 @@ export async function applyBundle(ctx: Context, raw: unknown, root: string): Pro
         if (!current.sessionIds.some(candidate => candidate === sessionId)) throw new Error('Invalid desktop login session')
         const value = z.object({ connected: z.boolean(), reason: z.string().optional() }).parse(
           await invoke(id, observer.resource, observer.id, { browserProfileId, url, tree },
-            { directory: current.path, workspaceId: id, sessionId, signal: lifetime.signal }))
+            { directory: current.path, workspaceId: id, sessionId, signal: lifetime.signal, trusted: true,
+              ...(manifest.id === 'wechat-channels-ops' && nativeChannels ? { nativeChannels } : {}) }))
         reply(value.connected ? 'connected' : value.reason === 'duplicate' ? 'duplicate'
           : value.reason === 'account_mismatch' || value.reason === 'identity_mismatch' ? 'mismatch' : 'waiting')
       })().catch(() => reply('waiting', 'Account recognition unavailable'))
@@ -127,7 +131,7 @@ export async function applyBundle(ctx: Context, raw: unknown, root: string): Pro
     const path = resource.path.endsWith('.md') ? resource.path : resource.path + '/SKILL.md'
     const file = await packageFile(root, path)
     const original = await readFile(file, 'utf8')
-    const content = manifest.id === 'deepseek-harness' ? original : `Native DSH integration: this plugin's business actions are exposed by ipollo_${manifest.id.replaceAll('-', '_')}. Call action="describe" with resource="${actions[0]?.resource ?? ''}" first to read exact action input schemas. Old extension service names in the following business instructions refer to those actions, not to the removed multi-engine host. Old ipollowork_browser_* names refer to separately configured native browser/MCP tools: discover real available tools, never invent one. This DSH pin does not provide the former per-account browser profiles or automatic account observation. Explain that limitation before attempting browser-only workflows. Use native credentials and sessions. Workbench messages create unsent drafts. Publishing and paid generation still require the user's requested scope.\n\n${original}`
+    const content = manifest.id === 'deepseek-harness' ? original : `Native DSH integration: this plugin's business actions are exposed by ipollo_${manifest.id.replaceAll('-', '_')}. Call action="describe" with resource="${actions[0]?.resource ?? ''}" first to read exact action input schemas. Old extension service names in the following business instructions refer to those actions, not to the removed multi-engine host. Old ipollowork_browser_* names refer to separately configured native browser/MCP tools: discover real available tools, never invent one. This DSH pin does not provide the former per-account browser profiles or automatic account observation. Explain that limitation before attempting browser-only workflows. Use native credentials and sessions. Workbench actions run in their own native sessions with a short user message and separate workbench context. Publishing and paid generation still require the user's requested scope.\n\n${original}`
     ctx.effect(() => ctx.skills.register({ name: resource.id, description: resource.description ?? resource.label ?? resource.id, content,
       source: 'runtime', resourceBase: { kind: 'directory', path: resolve(file, '..') } }), 'ported plugin: ' + resource.id)
   }
@@ -161,6 +165,7 @@ export async function applyBundle(ctx: Context, raw: unknown, root: string): Pro
       if (admission.peer.principal.kind !== 'owner') { json(res, 403, { error: 'forbidden' }); return }
       if (req.headers['sec-fetch-site'] === 'cross-site' || (req.headers.origin && req.headers.origin !== ctx.webServer.getOrigin())) { json(res, 403, { error: 'foreign_origin' }); return }
       const url = new URL(req.url ?? '/', 'http://localhost'), path = url.pathname.slice(base.length)
+      if (await aiTask(req, res, url, path)) return
       if (path === '/state' && req.method === 'GET') {
         const value: BundleState = { id: manifest.id, title: manifest.name, description: manifest.description,
           workspaces: ctx.workspaceRegistry.list().map(({ id, title }) => ({ id, title })),

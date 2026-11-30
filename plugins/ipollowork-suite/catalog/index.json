@@ -57,8 +57,8 @@
       },
       "versions": [
         {
-          "version": "1.0.0-beta.39-ipollo.4",
-          "publishTimestamp": 1795598560,
+          "version": "1.0.0",
+          "publishTimestamp": 1796020390,
           "source": {
             "type": "npm"
           },
@@ -95,8 +95,8 @@
       },
       "versions": [
         {
-          "version": "1.0.0-beta.27-ipollo.3",
-          "publishTimestamp": 1795599823,
+          "version": "1.0.0",
+          "publishTimestamp": 1796020390,
           "source": {
             "type": "npm"
           },
@@ -157,8 +157,8 @@
       },
       "versions": [
         {
-          "version": "0.1.6",
-          "publishTimestamp": 1795382400,
+          "version": "1.0.0",
+          "publishTimestamp": 1796020390,
           "source": {
             "type": "npm"
           },
@@ -191,8 +191,8 @@
       },
       "versions": [
         {
-          "version": "0.1.8",
-          "publishTimestamp": 1795382400,
+          "version": "1.0.0",
+          "publishTimestamp": 1796020390,
           "source": {
             "type": "npm"
           },
@@ -225,8 +225,8 @@
       },
       "versions": [
         {
-          "version": "0.1.6",
-          "publishTimestamp": 1795382400,
+          "version": "1.0.0",
+          "publishTimestamp": 1796020390,
           "source": {
             "type": "npm"
           },
@@ -259,8 +259,8 @@
       },
       "versions": [
         {
-          "version": "0.1.6",
-          "publishTimestamp": 1795382400,
+          "version": "1.0.0",
+          "publishTimestamp": 1796020390,
           "source": {
             "type": "npm"
           },
@@ -293,8 +293,8 @@
       },
       "versions": [
         {
-          "version": "0.1.7",
-          "publishTimestamp": 1795382400,
+          "version": "1.0.0",
+          "publishTimestamp": 1796020390,
           "source": {
             "type": "npm"
           },
@@ -327,8 +327,8 @@
       },
       "versions": [
         {
-          "version": "0.1.6",
-          "publishTimestamp": 1795382400,
+          "version": "1.0.0",
+          "publishTimestamp": 1796020390,
           "source": {
             "type": "npm"
           },
@@ -361,8 +361,8 @@
       },
       "versions": [
         {
-          "version": "0.1.4",
-          "publishTimestamp": 1795605741,
+          "version": "1.0.0",
+          "publishTimestamp": 1796020390,
           "source": {
             "type": "npm"
           },
@@ -395,8 +395,8 @@
       },
       "versions": [
         {
-          "version": "0.1.6",
-          "publishTimestamp": 1795382400,
+          "version": "1.0.0",
+          "publishTimestamp": 1796020390,
           "source": {
             "type": "npm"
           },
@@ -429,8 +429,8 @@
       },
       "versions": [
         {
-          "version": "0.1.9",
-          "publishTimestamp": 1795382400,
+          "version": "1.0.0",
+          "publishTimestamp": 1796020390,
           "source": {
             "type": "npm"
           },
@@ -463,8 +463,8 @@
       },
       "versions": [
         {
-          "version": "0.1.6",
-          "publishTimestamp": 1795382400,
+          "version": "1.0.0",
+          "publishTimestamp": 1796020390,
           "source": {
             "type": "npm"
           },
@@ -497,8 +497,8 @@
       },
       "versions": [
         {
-          "version": "0.2.4",
-          "publishTimestamp": 1795605741,
+          "version": "1.0.0",
+          "publishTimestamp": 1796020390,
           "source": {
             "type": "npm"
           },
@@ -531,8 +531,8 @@
       },
       "versions": [
         {
-          "version": "0.1.6",
-          "publishTimestamp": 1795382400,
+          "version": "1.0.0",
+          "publishTimestamp": 1796020390,
           "source": {
             "type": "npm"
           },
@@ -565,8 +565,8 @@
       },
       "versions": [
         {
-          "version": "0.1.7",
-          "publishTimestamp": 1795382400,
+          "version": "1.0.0",
+          "publishTimestamp": 1796020390,
           "source": {
             "type": "npm"
           },
@@ -599,8 +599,8 @@
       },
       "versions": [
         {
-          "version": "0.1.6",
-          "publishTimestamp": 1795382400,
+          "version": "1.0.0",
+          "publishTimestamp": 1796020390,
           "source": {
             "type": "npm"
           },
@@ -633,8 +633,8 @@
       },
       "versions": [
         {
-          "version": "0.1.10",
-          "publishTimestamp": 1795382400,
+          "version": "1.0.0",
+          "publishTimestamp": 1796020390,
           "source": {
             "type": "npm"
           },
@@ -667,8 +667,8 @@
       },
       "versions": [
         {
-          "version": "0.1.9",
-          "publishTimestamp": 1795382400,
+          "version": "1.0.0",
+          "publishTimestamp": 1796020390,
           "source": {
             "type": "npm"
           },
@@ -701,8 +701,8 @@
       },
       "versions": [
         {
-          "version": "0.1.10",
-          "publishTimestamp": 1795382400,
+          "version": "1.0.0",
+          "publishTimestamp": 1796020390,
           "source": {
             "type": "npm"
           },
@@ -732,14 +732,14 @@
       },
       "versions": [
         {
-          "version": "0.1.3",
+          "version": "1.0.0",
           "source": {
             "type": "npm"
           },
           "engines": {
             "dsh": "0.2.3-alpha.2"
           },
-          "publishTimestamp": 1795517986
+          "publishTimestamp": 1796020390
         }
       ],
       "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTEiIGZpbGw9IiNlMmVmZmYiLz48c3ZnIHg9IjExIiB5PSIxMSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB3aWR0aD0iMjYiIGhlaWdodD0iMjYiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjM2M2MjllIiBzdHJva2Utd2lkdGg9IjEuNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTUgMkg2YTIgMiAwIDAgMC0yIDJ2MTZhMiAyIDAgMCAwIDIgMmgxMmEyIDIgMCAwIDAgMi0yVjdaIj48L3BhdGg+PHBhdGggZD0iTTE0IDJ2NGEyIDIgMCAwIDAgMiAyaDQiPjwvcGF0aD48cGF0aCBkPSJNMTAgOUg4Ij48L3BhdGg+PHBhdGggZD0iTTE2IDEzSDgiPjwvcGF0aD48cGF0aCBkPSJNMTYgMTdIOCI+PC9wYXRoPjwvc3ZnPjwvc3ZnPgo="
@@ -763,14 +763,14 @@
       },
       "versions": [
         {
-          "version": "0.2.4",
+          "version": "1.0.0",
           "source": {
             "type": "npm"
           },
           "engines": {
             "dsh": "0.2.3-alpha.2"
           },
-          "publishTimestamp": 1795669557
+          "publishTimestamp": 1796020390
         }
       ],
       "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTEiIGZpbGw9IiNlNGY0ZTkiLz48c3ZnIHg9IjExIiB5PSIxMSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB3aWR0aD0iMjYiIGhlaWdodD0iMjYiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjc3NTU0IiBzdHJva2Utd2lkdGg9IjEuNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNOSAzSDVhMiAyIDAgMCAwLTIgMnY0bTYtNmgxMGEyIDIgMCAwIDEgMiAydjRNOSAzdjE4bTAgMGgxMGEyIDIgMCAwIDAgMi0yVjlNOSAyMUg1YTIgMiAwIDAgMS0yLTJWOW0wIDBoMTgiPjwvcGF0aD48L3N2Zz48L3N2Zz4K"
@@ -794,14 +794,14 @@
       },
       "versions": [
         {
-          "version": "0.1.1",
+          "version": "1.0.0",
           "source": {
             "type": "npm"
           },
           "engines": {
             "dsh": "0.2.3-alpha.2"
           },
-          "publishTimestamp": 1795687815
+          "publishTimestamp": 1796020390
         }
       ],
       "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTEiIGZpbGw9IiNlZmVhZmEiLz48c3ZnIHg9IjExIiB5PSIxMSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB3aWR0aD0iMjYiIGhlaWdodD0iMjYiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNzI1OWE3IiBzdHJva2Utd2lkdGg9IjEuNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTUgMkg2YTIgMiAwIDAgMC0yIDJ2MTZhMiAyIDAgMCAwIDIgMmgxMmEyIDIgMCAwIDAgMi0yVjdaIj48L3BhdGg+PHBhdGggZD0iTTE0IDJ2NGEyIDIgMCAwIDAgMiAyaDQiPjwvcGF0aD48cGF0aCBkPSJNMTIgMTh2LTYiPjwvcGF0aD48cGF0aCBkPSJtOSAxNSAzIDMgMy0zIj48L3BhdGg+PC9zdmc+PC9zdmc+Cg=="
@@ -815,7 +815,7 @@
       "author": "iPolloWork",
       "description": {
         "zh": "整理产业关系、关键指标和证据，生成可展开的决策图谱。",
-        "en": "Research a decision in a DSH workspace, explore its evidence and publish a read-only atlas."
+        "en": "Explore industry relationships, key metrics, and evidence in a decision atlas."
       },
       "homepage": "https://github.com/Devin-AXIS/ipollo-decision-intelligence",
       "metadata": {
@@ -829,8 +829,8 @@
       "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTEiIGZpbGw9IiNlZGYwZjUiLz48c3ZnIHg9IjExIiB5PSIxMSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB3aWR0aD0iMjYiIGhlaWdodD0iMjYiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNGM2MDdiIiBzdHJva2Utd2lkdGg9IjEuNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTIgMTZ2NSI+PC9wYXRoPjxwYXRoIGQ9Ik0xNiAxNHY3Ij48L3BhdGg+PHBhdGggZD0iTTIwIDEwdjExIj48L3BhdGg+PHBhdGggZD0ibTIyIDMtOC42NDYgOC42NDZhLjUuNSAwIDAgMS0uNzA4IDBMOS4zNTQgOC4zNTRhLjUuNSAwIDAgMC0uNzA3IDBMMiAxNSI+PC9wYXRoPjxwYXRoIGQ9Ik00IDE4djMiPjwvcGF0aD48cGF0aCBkPSJNOCAxNHY3Ij48L3BhdGg+PC9zdmc+PC9zdmc+Cg==",
       "versions": [
         {
-          "version": "1.0.4",
-          "publishTimestamp": 1795382400,
+          "version": "1.0.0",
+          "publishTimestamp": 1796020390,
           "source": {
             "type": "npm"
           },
@@ -839,6 +839,39 @@
           }
         }
       ]
+    },
+    {
+      "name": "@local/doctor-workbench",
+      "title": {
+        "en": "Doctor workbench",
+        "zh": "医生工作台"
+      },
+      "author": "iPolloWork",
+      "description": {
+        "en": "Native medical conversations with streaming, literature evidence, clinical briefs, teaching slides, medication checks and patient education. Reuse sources within one session and inspect results in the native sidebar. Retains complete case teaching and versions. Authorized public/synthetic material only; professional review required.",
+        "zh": "原生医生对话与医学工作空间：流式问答、文献证据表、循证简报、教学课件、用药核查和患者沟通。同一会话复用来源，右侧查看依据与成果。保留病例教学完整流程及历史版本。仅用于获准的公开或虚构资料，结果需医务人员复核。"
+      },
+      "metadata": {
+        "category": "productivity",
+        "keywords": [
+          "medical",
+          "literature",
+          "research"
+        ]
+      },
+      "versions": [
+        {
+          "version": "1.0.0",
+          "publishTimestamp": 1796020390,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": "0.2.3-alpha.2"
+          }
+        }
+      ],
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCI+CiAgPHJlY3Qgd2lkdGg9IjEyOCIgaGVpZ2h0PSIxMjgiIHJ4PSIyNCIgZmlsbD0iIzBiNmU0ZiIvPgogIDxjaXJjbGUgY3g9IjUwIiBjeT0iNTAiIHI9IjI0IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iOSIvPgogIDxsaW5lIHgxPSI2NiIgeTE9IjY2IiB4Mj0iOTYiIHkyPSI5NiIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjEyIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8bGluZSB4MT0iNTAiIHkxPSIzNiIgeDI9IjUwIiB5Mj0iNjQiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLXdpZHRoPSI5IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8bGluZSB4MT0iMzYiIHkxPSI1MCIgeDI9IjY0IiB5Mj0iNTAiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLXdpZHRoPSI5IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8Y2lyY2xlIGN4PSIxMDUiIGN5PSIzMCIgcj0iOSIgZmlsbD0iI2ZmZDE2NiIvPgo8L3N2Zz4K"
     }
   ]
 }

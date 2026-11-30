@@ -19,6 +19,8 @@ const copy = {
   timeout: ['模型服务响应超时。请稍后重试，或切换模型。', 'The model service timed out. Try again later or choose another model.'],
   network: ['连接模型服务时网络中断。请检查网络连接后重试。', 'The connection to the model service was interrupted. Check your network and try again.'],
   service: ['模型服务暂时不可用。请稍后重试，或切换到其他可用模型。', 'The model service is temporarily unavailable. Try again later or choose another available model.'],
+  malformed: ['模型返回了无法解析的响应，本轮未完成。', 'The model returned a response that could not be parsed. This turn did not finish.'],
+  casePublishJson: ['模型提交病例教学成果时返回了无效的 JSON，本次提交未保存。', 'The model sent invalid JSON while submitting case teaching results. This submission was not saved.'],
   draining: ['模型网关正在重启。已完成的文件会保留，请稍后点击继续生成。', 'The model gateway is restarting. Saved files are retained; try continuing later.'],
   gatewayResponse: ['模型网关返回了异常响应。已完成的文件会保留，请稍后继续。', 'The model gateway returned an invalid response. Saved files are retained; try continuing later.'],
   gatewayConnection: ['连接 iPolloWork 模型网关失败。请稍后继续。', 'Could not connect to the iPolloWork model gateway. Try continuing later.'],
@@ -62,7 +64,7 @@ const category = new Map<string, keyof typeof copy>([
   ['IPW_MODEL_REQUEST_TOO_LARGE', 'input'], ['HTTP_413', 'input'],
   ['TIMEOUT', 'timeout'], ['HTTP_408', 'timeout'], ['HTTP_504', 'timeout'],
   ['TRANSPORT', 'network'], ['STREAM_CLOSED', 'network'],
-  ['SERVER', 'service'], ['EMPTY_RESPONSE', 'service'], ['MALFORMED_RESPONSE', 'service'],
+  ['SERVER', 'service'], ['EMPTY_RESPONSE', 'service'], ['MALFORMED_RESPONSE', 'malformed'],
   ['IPW_SERVICE_UNAVAILABLE', 'service'], ['IPW_MODEL_REGISTRATION_FAILED', 'service'],
   ['SERVICE_DRAINING', 'draining'], ['SERVICE_BUSY', 'gatewayBusy'], ['SERVICE_QUEUE_TIMEOUT', 'queueTimeout'],
   ['IPW_INVALID_RESPONSE', 'gatewayResponse'],
@@ -107,6 +109,7 @@ export function describeChatError(failure: { code?: string; message: string }, l
     ? diagnostic?.upstreamStatus : undefined
   let kind = code === 'MODEL_NOT_SELECTED' ? 'noModel' : category.get(code ?? '') ??
     (code && /^HTTP_5\d\d$/.test(code) ? 'service' : 'unknown')
+  if (kind === 'malformed' && failure.message.startsWith('Tool call "medical_case_publish":')) kind = 'casePublishJson'
   if (kind === 'upstreamRejected') {
     if (upstreamStatus === 401) kind = 'upstreamAuth'
     if (upstreamStatus === 403) kind = 'upstreamForbidden'

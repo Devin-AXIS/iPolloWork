@@ -41,7 +41,9 @@ export default function createWorkbench(runtime) {
         await ensureStarted();
         const response = await fetch(`${origin}/api/actions/${id}`, { method: 'POST',
           headers: { Authorization: `Bearer ${executorToken}`, 'Content-Type': 'application/json',
-            ...(context.sessionId ? { 'X-Session-Id': context.sessionId } : {}) },
+            ...(context.sessionId ? { 'X-Session-Id': context.sessionId } : {}),
+            ...(id === 'observe-browser-session' && context.trusted && context.nativeChannels
+              ? { 'X-Ipw-Channels-Native': '1' } : {}) },
           body: JSON.stringify(input ?? {}), signal: AbortSignal.timeout(60000) });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || '视频号操作失败');

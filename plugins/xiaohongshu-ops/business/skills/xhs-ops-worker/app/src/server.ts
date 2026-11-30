@@ -1,4 +1,4 @@
-import { randomBytes, timingSafeEqual } from 'node:crypto'
+import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import { createReadStream, existsSync, statSync } from 'node:fs'
 import { isAbsolute, relative, resolve } from 'node:path'
 import { Readable } from 'node:stream'
@@ -74,6 +74,8 @@ function hasApiToken(value: string | undefined): boolean {
   return supplied.length === expected.length && timingSafeEqual(supplied, expected)
 }
 
+const browserProfilePattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
 function validateSchedule(value: unknown): CampaignSchedule {
   if (!value || typeof value !== 'object') throw new Error('排期配置无效')
   const schedule = value as Record<string, unknown>
@@ -96,6 +98,7 @@ function state(service: OpsService): string {
 export function createApp(service: OpsService, options: { uiRuntime?: string; origin?: string } = {}): Hono {
   const app = new Hono()
   const studio = new StudioService(service)
+  const pendingScans = new Map<string, { browserProfileId: string; expiresAt: number }>()
   const nonce = randomBytes(24).toString('base64')
 
   app.use('*', secureHeaders({
@@ -268,7 +271,7 @@ export function createApp(service: OpsService, options: { uiRuntime?: string; or
       const handle = text(input.handle, '账号标识', 100).replace(/^@/, '')
       const profileUrl = xiaohongshuUrl(input.profileUrl)
       const browserProfileId = optionalText(input.browserProfileId, 36)
-      if (browserProfileId && !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(browserProfileId)) throw new Error('登录会话无效，请重新接入账号')
+      if (browserProfileId && !browserProfilePattern.test(browserProfileId)) throw new Error('登录会话无效，请重新接入账号')
       const account = service.db.createAccount({
         handle, displayName: text(input.displayName, '显示名称', 100), expectedProfileId: text(input.expectedProfileId, '公开主页 ID', 200), profileUrl, browserProfileId,
         workerThreadId: optionalText(input.workerThreadId, 200), position: text(input.position, '矩阵定位', 300), audience: text(input.audience, '目标受众', 300),
@@ -330,6 +333,26 @@ export function createApp(service: OpsService, options: { uiRuntime?: string; or
       return c.json({ browserProfileId: service.db.ensureBrowserProfile(id) })
     } catch (error) { return c.json({ error: errorMessage(error) }, 400) }
   })
+  app.post('/api/accounts/scan', async (c) => {
+    try {
+      const input = await c.req.json<Record<string, unknown>>()
+      const sessionId = text(input.sessionId, '会话 ID', 200)
+      const now = Date.now()
+      for (const [id, attempt] of pendingScans) {
+        if (attempt.expiresAt <= now) pendingScans.delete(id)
+      }
+      const browserProfileId = pendingScans.get(sessionId)?.browserProfileId ?? randomUUID()
+      pendingScans.set(sessionId, { browserProfileId, expiresAt: now + 10 * 60_000 })
+      return c.json({ browserProfileId })
+    } catch (error) { return c.json({ error: errorMessage(error) }, 400) }
+  })
+  app.get('/api/accounts/scan/:profile', (c) => {
+    const profile = c.req.param('profile')
+    const account = browserProfilePattern.test(profile) ? service.db.getAccountByBrowserProfile(profile) : null
+    c.header('Cache-Control', 'no-store')
+    if (!account?.enabled || account.sessionStatus !== 'healthy') return c.json({ error: '尚未识别到已登录的账号' }, 404)
+    return c.json({ accountId: account.id })
+  })
   app.post('/api/accounts/:id/session', async (c) => {
     try {
       const input = await c.req.json<Record<string, unknown>>()
@@ -352,7 +375,15 @@ export function createApp(service: OpsService, options: { uiRuntime?: string; or
     if (!hasApiToken(c.req.header('Authorization'))) return c.json({ error: '需要执行器授权' }, 401)
     try {
       const input = await c.req.json<Record<string, unknown>>()
-      return c.json(observeBrowserSession(service.db, text(input.sessionId, '会话 ID', 200), text(input.url, '页面地址', 2000), text(input.tree, '页面内容', 100_000), optionalText(input.browserProfileId, 36), optionalText(input.avatarUrl, 2048)))
+      const sessionId = text(input.sessionId, '会话 ID', 200)
+      const browserProfileId = optionalText(input.browserProfileId, 36)
+      const attempt = pendingScans.get(sessionId)
+      const allowNewAccount = input.desktopObservation === true && attempt !== undefined
+        && attempt.browserProfileId === browserProfileId && attempt.expiresAt > Date.now()
+      const result = observeBrowserSession(service.db, sessionId, text(input.url, '页面地址', 2000), text(input.tree, '页面内容', 100_000),
+        browserProfileId, optionalText(input.avatarUrl, 2048), allowNewAccount)
+      if (allowNewAccount && (result.connected || result.reason === 'duplicate')) pendingScans.delete(sessionId)
+      return c.json(result)
     } catch (error) { return c.json({ error: errorMessage(error) }, 409) }
   })
 

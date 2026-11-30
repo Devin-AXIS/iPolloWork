@@ -4,4 +4,6 @@ Native DSH bundle migrated from `douyin-ops` 0.2.22. Install its .tgz through iP
 
 In iPolloWork Desktop with account login support, choose Add by QR code. After scanning, the workbench checks the Douyin ID on the signed-in profile page and refreshes the account status. Use Check login to verify an existing account.
 
+AI actions run in the background using the workspace's native model setup. The workbench shows the latest task status. Select **View conversation** to see the result or handle a confirmation. The conversation opens with a short task description.
+
 Build with `npm run build`. Run `npm run check` and `npm run pack:check` before packaging. See the repository migration inventory for capability-specific verification and limitations.

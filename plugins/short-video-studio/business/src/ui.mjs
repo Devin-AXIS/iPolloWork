@@ -391,7 +391,15 @@ async function action(name, target) {
   if(key==='shot-up'||key==='shot-down'){await mutate(p=>{const i=p.shots.findIndex(s=>s.id===shotId),j=i+(key==='shot-up'?-1:1);if(j>=0&&j<p.shots.length)[p.shots[i],p.shots[j]]=[p.shots[j],p.shots[i]]});return;}
   if(key==='shot-node'){await mutate(p=>{const s=p.shots.find(s=>s.id===shotId),n=addNode(p,'image');n.title=s.title;n.prompt=s.prompt;state.selection=n.id});state.tab='canvas';render();return;}
   if(key==='split-script'){if(p.shots.length&&!await dialog('替换分镜？','现有分镜会被剧本段落替换，可撤销。'))return;await mutate(p=>{p.shots=p.script.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean).map((text,i)=>({id:uuid('s'),title:`镜头 ${i+1}`,prompt:text,narration:'',duration:4}))});state.tab='shots';render();return;}
-  if(key==='ask-script'){await bridge.request('ui/message',{role:'user',content:[{type:'text',text:'请读取短片工作台当前项目，完善剧本并规划分镜，保留我的创意。先规划，不要自动付费生成素材。'}]});return;}
+  if(key==='ask-script'){
+    const message='帮我完善这支短片的剧本和分镜。';
+    const details='请读取短片工作台当前项目，完善剧本并规划分镜，保留我的创意。先规划，不要自动付费生成素材。';
+    const background=bridge.supportsBackgroundTasks();
+    const response=await bridge.request('ui/message',{role:'user',content:[{type:'text',text:background?message:details}],...(background?{details,modelContext:{structuredContent:{projectId:p.id,revision:p.revision}}}: {})});
+    if(response?.isError)throw new Error('剧本任务未送达，请稍后重试。');
+    if(response?.background)notify('AI 已接收任务，可在工作台查看进度。');
+    return;
+  }
   if(key==='add-role'){await mutate(p=>p.roles.push({id:uuid('r'),name:'新角色',description:''}));return;}
   if(key==='role-delete'){await mutate(p=>p.roles=p.roles.filter(r=>r.id!==roleId));return;}
   if(key==='role-node'){await mutate(p=>{const r=p.roles.find(r=>r.id===roleId),n=addNode(p,'image');n.title=r.name;n.prompt=`角色设定图：${r.description}`;n.settings={referenceId:r.assetId||''};state.selection=n.id});state.tab='canvas';render();return;}
@@ -404,9 +412,14 @@ async function action(name, target) {
   if(key==='handoff'){
     const result=await operation('handoff');
     const path=result.absolutePath||`${state.context['ai.ipollo/workspace']?.workspaceRoot||''}/${result.path}`;
-    if (!await dialog('分轨工程已保存',`${result.clipCount} 个独立片段，原声、配乐、字幕保持可编辑。\n${result.path}\n点击确定，在左侧对话提供打开入口。`)) return;
-    const response=await bridge.request('ui/message',{role:'user',content:[{type:'text',text:`短片工作台已生成原生多轨工程：${path}。请直接给我这个 index.html 文件的可点击本地链接，在现有视频工具打开继续剪辑。不要重新生成、不要扁平化、不要覆盖它。`}]});
-    if(response?.isError)notify(`工程已保存，请让左侧 AI 打开：${result.path}`);return;
+    if (!await dialog('分轨工程已保存',`${result.clipCount} 个独立片段，原声、配乐、字幕保持可编辑。\n${result.path}\n点击确定，让 AI 提供继续剪辑的入口。`)) return;
+    const message='给我一个可以继续剪辑这支短片的入口。';
+    const details=`短片工作台已生成原生多轨工程：${path}。请直接给我这个 index.html 文件的可点击本地链接，在现有视频工具打开继续剪辑。不要重新生成、不要扁平化、不要覆盖它。`;
+    const background=bridge.supportsBackgroundTasks();
+    const response=await bridge.request('ui/message',{role:'user',content:[{type:'text',text:background?message:details}],...(background?{details}: {})});
+    if(response?.isError)notify(`工程已保存，可从工作台重试：${result.path}`);
+    else if(response?.background)notify('AI 正在准备剪辑入口，可在工作台查看进度。');
+    return;
   }
   if(key.startsWith('preview')){const assetId=key==='preview-node'?node.assetId:key==='preview-shot'?p.shots.find(s=>s.id===target.dataset.id)?.assetId:target.dataset.id;if(!assetId)throw new Error('还没有素材');notify('正在读取素材…');if(await previews.load(p.id,assetId))render();return;}
   if(key==='undo'||key==='redo'){const from=key==='undo'?state.undo:state.redo,to=key==='undo'?state.redo:state.undo,old=from.pop();if(!old)return;to.push(structuredClone(state.project));const result=await bridge.call('project-save',{project:{...old,revision:state.project.revision}});state.project=result.project;render();return;}

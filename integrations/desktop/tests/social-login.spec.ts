@@ -1,17 +1,19 @@
 import { EventEmitter } from 'node:events'
 import type { BrowserWindow, HandlerDetails, WebContentsViewConstructorOptions, WindowOpenHandlerResponse } from 'electron'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { DesktopSocialLogin, type SocialLoginRequest } from '../src/social-login.ts'
+import { DesktopSocialLogin, socialLoginTree, type SocialLoginRequest } from '../src/social-login.ts'
 
 const native = vi.hoisted(() => ({
   window: vi.fn(),
   partition: vi.fn(),
+  openExternal: vi.fn<(url: string) => Promise<void>>(),
   view: vi.fn<(options: WebContentsViewConstructorOptions) => object>(),
 }))
 vi.mock('electron', () => ({
   BrowserWindow: function () { return native.window() },
   WebContentsView: function (options: WebContentsViewConstructorOptions) { return native.view(options) },
   session: { fromPartition: native.partition },
+  shell: { openExternal: native.openExternal },
 }))
 
 function makeContents() {
@@ -66,11 +68,11 @@ let social: DesktopSocialLogin
 beforeEach(() => {
   vi.clearAllMocks()
   vi.useFakeTimers()
+  native.openExternal.mockReset().mockResolvedValue(undefined)
   native.partition.mockReturnValue(Object.assign(new EventEmitter(), {
     setPermissionCheckHandler: vi.fn(), setPermissionRequestHandler: vi.fn(), setDevicePermissionHandler: vi.fn(),
     setDisplayMediaRequestHandler: vi.fn(), webRequest: { onBeforeRequest: vi.fn() },
-    resolveProxy: vi.fn().mockResolvedValue('DIRECT'), setProxy: vi.fn().mockResolvedValue(undefined),
-    closeAllConnections: vi.fn().mockResolvedValue(undefined),
+    flushStorageData: vi.fn(), cookies: { flushStore: vi.fn().mockResolvedValue(undefined) },
   }))
   owner = makeOwner()
   browser = makeView()
@@ -84,8 +86,13 @@ afterEach(() => { owner.emit('closed'); vi.useRealTimers() })
 const start = (plugin: SocialLoginRequest['plugin']) =>
   social.open(owner as unknown as BrowserWindow, { ...source, plugin }, async () => 'waiting')
 
-function action(name: 'retry' | 'direct' | 'back' | 'leave') {
+function action(name: 'retry' | 'back' | 'leave') {
   toolbar.webContents.emit('did-navigate-in-page', {}, 'file:///test/renderer/social-login-loading.html#' + name, true)
+}
+
+async function leave() {
+  action('leave')
+  await vi.advanceTimersByTimeAsync(4500)
 }
 
 function openAuthorization(url: string, withForm = false) {
@@ -105,9 +112,25 @@ function chromeUpdate() { return toolbar.webContents.executeJavaScript.mock.last
 
 const platforms: ReadonlyArray<[SocialLoginRequest['plugin'], string, string]> = [
   ['douyin-ops', 'https://www.douyin.com/user/self', 'https://login.douyin.com/authorize'],
-  ['wechat-channels-ops', 'https://channels.weixin.qq.com/platform/', 'https://open.weixin.qq.com/authorize'],
   ['xiaohongshu-ops', 'https://creator.xiaohongshu.com/new/home', 'https://creator.xiaohongshu.com/login'],
 ]
+
+it('forwards a visible Xiaohongshu creator identity with a separately rendered ID', () => {
+  const nodes = [
+    { role: { value: 'heading' }, name: { value: '创作服务平台' } },
+    { role: { value: 'StaticText' }, name: { value: '创作服务平台' } },
+    { role: { value: 'button' }, name: { value: '示例创作者' } },
+    { role: { value: 'StaticText' }, name: { value: '示例创作者' } },
+    { role: { value: 'StaticText' }, name: { value: '小红书号' } },
+    { role: { value: 'StaticText' }, name: { value: '：' } },
+    { role: { value: 'StaticText' }, name: { value: 'creator-1' } },
+    { role: { value: 'StaticText' }, name: { value: '粉丝数' } },
+  ]
+  const tree = socialLoginTree(nodes, 'xiaohongshu-ops')
+  expect(tree).toContain('StaticText "示例创作者"')
+  expect(tree).toContain('StaticText "小红书号"\nStaticText "："\nStaticText "creator-1"')
+  expect(tree).not.toContain('粉丝数')
+})
 
 it.each(platforms)('opens %s and its authorization inside the owner with one account partition', async (plugin, entry, authorization) => {
   const pending = start(plugin)
@@ -122,7 +145,7 @@ it.each(platforms)('opens %s and its authorization inside the owner with one acc
   expect(owner.contentView.addChildView).toHaveBeenCalledWith(child)
   expect(native.window).not.toHaveBeenCalled()
   expect(browser.webContents.loadURL.mock.calls).toEqual([[entry]])
-  action('leave')
+  await leave()
   expect(await pending).toBe('closed')
   expect(owner.contentView.removeChildView).toHaveBeenCalledWith(child)
 })
@@ -143,7 +166,7 @@ it('reuses the active authorization and restores the login page after a blocked 
   expect(child.webContents.isDestroyed()).toBe(true)
   expect(browser.setVisible).toHaveBeenLastCalledWith(true)
   expect(chromeUpdate()).toContain('重新点击登录')
-  action('leave')
+  await leave()
   expect(await pending).toBe('closed')
 })
 
@@ -154,7 +177,7 @@ it('restores the same login page when the user returns from platform authorizati
   expect(child.webContents.isDestroyed()).toBe(true)
   expect(browser.setVisible).toHaveBeenLastCalledWith(true)
   expect(browser.webContents.loadURL).toHaveBeenCalledOnce()
-  action('leave')
+  await leave()
   expect(await pending).toBe('closed')
 })
 
@@ -174,6 +197,46 @@ it('checks completed authorization even while the opener has no identity', async
   expect(owner.webContents.focus).toHaveBeenCalled()
 })
 
+it.each([
+  ['douyin-ops', 'https://www.douyin.com/user/test', '抖音号：fixture'],
+  ['xiaohongshu-ops', 'https://creator.xiaohongshu.com/new/home', '小红书号：fixture'],
+] satisfies [SocialLoginRequest['plugin'], string, string][])('waits for %s to finish redirecting after Return to Workbench', async (plugin, url, marker) => {
+  const profile = native.partition.getMockImplementation()!()
+  const flush = Promise.withResolvers<void>()
+  profile.cookies.flushStore.mockReturnValue(flush.promise)
+  const observe = vi.fn().mockResolvedValue('connected')
+  const pending = social.open(owner as unknown as BrowserWindow, { ...source, plugin }, observe)
+  const returned = vi.fn()
+  void pending.then(returned)
+  const loading = vi.spyOn(browser.webContents, 'isLoadingMainFrame').mockReturnValue(true)
+  action('leave')
+  await vi.advanceTimersByTimeAsync(1500)
+  expect(browser.webContents.isDestroyed()).toBe(false)
+  expect(observe).not.toHaveBeenCalled()
+  await browser.webContents.loadURL(url)
+  loading.mockReturnValue(false)
+  browser.webContents.debugger.sendCommand.mockResolvedValue({ nodes: [
+    { role: { value: 'StaticText' }, name: { value: marker } },
+  ] })
+  await vi.advanceTimersByTimeAsync(1500)
+  expect(observe).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ url }), expect.any(AbortSignal))
+  expect(profile.flushStorageData).toHaveBeenCalledOnce()
+  expect(profile.cookies.flushStore).toHaveBeenCalledOnce()
+  expect(returned).not.toHaveBeenCalled()
+  flush.resolve()
+  expect(await pending).toBe('connected')
+})
+
+it('closes a cancelled login after the final verification window', async () => {
+  const pending = start('douyin-ops')
+  action('leave')
+  await vi.advanceTimersByTimeAsync(4499)
+  expect(browser.webContents.isDestroyed()).toBe(false)
+  await vi.advanceTimersByTimeAsync(1)
+  expect(await pending).toBe('closed')
+  expect(vi.getTimerCount()).toBe(0)
+})
+
 it('reports a document failure and retries in the same login view', async () => {
   const pending = start('douyin-ops')
   browser.webContents.emit('did-fail-load', {}, -105, '', 'https://www.douyin.com/user/self', true)
@@ -185,7 +248,7 @@ it('reports a document failure and retries in the same login view', async () => 
   expect(preventDefault).toHaveBeenCalledOnce()
   expect(browser.webContents.loadURL).toHaveBeenCalledTimes(2)
   expect(native.view).toHaveBeenCalledTimes(2)
-  action('leave')
+  await leave()
   expect(await pending).toBe('closed')
 })
 
@@ -224,7 +287,7 @@ it('shows retry after twelve seconds and keeps the toolbar when platform content
   await Promise.resolve()
   expect(toolbar.setBounds).toHaveBeenLastCalledWith(expect.objectContaining({ height: 52 }))
   expect(owner.contentView.removeChildView).not.toHaveBeenCalled()
-  action('leave')
+  await leave()
   expect(await pending).toBe('closed')
 })
 
@@ -237,89 +300,47 @@ it('tries the official Xiaohongshu login route if the creator home stays blank',
     ['https://creator.xiaohongshu.com/new/home'], ['https://creator.xiaohongshu.com/login'],
   ])
   expect(native.view).toHaveBeenCalledTimes(2)
-  action('leave')
+  await leave()
   expect(await pending).toBe('closed')
 })
 
-it('recovers a pending WeChat account from its existing session before returning to the workbench', async () => {
-  const observe = vi.fn().mockResolvedValue('connected')
-  const pending = social.open(owner as unknown as BrowserWindow, { ...source, plugin: 'wechat-channels-ops' }, observe)
-  expect(browser.webContents.loadURL).toHaveBeenCalledExactlyOnceWith('https://channels.weixin.qq.com/platform/')
-  await browser.webContents.loadURL('https://channels.weixin.qq.com/platform/home/?ignored=1')
-  browser.webContents.debugger.sendCommand.mockResolvedValue({ nodes: [
-    { role: { value: 'button' }, name: { value: '视频号 ID' } },
-    ...['视频号 ID', '：', 'sph_test', '帐号名称：', '样例视频号', '不相关内容'].map(value => ({
-      role: { value: 'StaticText' }, name: { value },
-    })),
-  ] })
-  action('leave')
-  expect(await pending).toBe('connected')
-  expect(observe).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
-    url: 'https://channels.weixin.qq.com/platform/home/',
-    tree: 'StaticText "视频号 ID"\nStaticText "："\nStaticText "sph_test"\nStaticText "帐号名称："\nStaticText "样例视频号"',
-  }), expect.any(AbortSignal))
-})
-
-it('starts at the official QR page when the user adds a WeChat account', async () => {
-  const pending = social.open(owner as unknown as BrowserWindow, {
-    ...source, plugin: 'wechat-channels-ops', startAtQr: true,
-  }, async () => 'waiting')
-  expect(browser.webContents.loadURL).toHaveBeenCalledExactlyOnceWith('https://channels.weixin.qq.com/login.html')
-  action('leave')
-  expect(await pending).toBe('closed')
-})
-
-it('opens the WeChat QR login even if the blank management page is still loading', async () => {
-  browser.webContents.mainFrame.executeJavaScript.mockReturnValue(new Promise(() => {}))
-  vi.spyOn(browser.webContents, 'isLoadingMainFrame').mockReturnValue(true)
-  const pending = start('wechat-channels-ops')
+it.each([true, false])('tracks Xiaohongshu content across navigation (same document: %s)', async isSameDocument => {
+  const content = Promise.withResolvers<boolean>()
+  browser.webContents.mainFrame.executeJavaScript.mockReturnValueOnce(content.promise)
+  const pending = start('xiaohongshu-ops')
   browser.webContents.emit('dom-ready')
-  await vi.advanceTimersByTimeAsync(12_000)
-  expect(browser.webContents.loadURL.mock.calls).toEqual([
-    ['https://channels.weixin.qq.com/platform/'], ['https://channels.weixin.qq.com/login.html'],
-  ])
-  action('leave')
-  expect(await pending).toBe('closed')
-})
-
-it('falls back once to the WeChat QR page if opening the management page fails', async () => {
-  const pending = start('wechat-channels-ops')
-  const failed = (address: string) => browser.webContents.emit('did-fail-load', {}, -100, '', address, true)
-  failed('https://channels.weixin.qq.com/platform/')
-  failed('https://channels.weixin.qq.com/platform/')
-  expect(browser.webContents.loadURL.mock.calls).toEqual([
-    ['https://channels.weixin.qq.com/platform/'], ['https://channels.weixin.qq.com/login.html'],
-  ])
-  failed('https://channels.weixin.qq.com/login.html')
+  browser.webContents.emit('did-start-navigation', { isMainFrame: true, isSameDocument })
+  content.resolve(true)
   await Promise.resolve()
-  expect(chromeUpdate()).toContain('暂时无法加载')
-  expect(chromeUpdate()).toContain('"directRetry":false')
-  action('leave')
+
+  if (!isSameDocument) {
+    expect(chromeUpdate()).toContain('正在加载小红书账号登录页面')
+    browser.webContents.emit('dom-ready')
+    await Promise.resolve()
+  }
+  expect(toolbar.setBounds).toHaveBeenLastCalledWith(expect.objectContaining({ height: 52 }))
+  await vi.advanceTimersByTimeAsync(12_000)
+  expect(browser.webContents.loadURL).toHaveBeenCalledOnce()
+  await leave()
   expect(await pending).toBe('closed')
 })
 
-it('offers an explicit WeChat-only direct retry and restores the proxy when the login ends', async () => {
-  const profile = native.partition.getMockImplementation()!()
-  profile.resolveProxy.mockResolvedValue('PROXY 127.0.0.1:7890')
-  const pending = start('wechat-channels-ops')
-  action('direct')
-  expect(profile.setProxy).not.toHaveBeenCalled()
-  await vi.advanceTimersByTimeAsync(24_000)
-  expect(chromeUpdate()).toContain('"directRetry":true')
-  action('direct')
-  await vi.advanceTimersByTimeAsync(0)
-  expect(profile.setProxy).toHaveBeenCalledExactlyOnceWith({
-    mode: 'fixed_servers', proxyRules: 'http://127.0.0.1:7890',
-    proxyBypassRules: 'https://channels.weixin.qq.com:443,https://open.weixin.qq.com:443,https://res.wx.qq.com:443',
-  })
-  expect(profile.closeAllConnections).toHaveBeenCalledOnce()
-  expect(browser.webContents.loadURL).toHaveBeenCalledTimes(3)
-  expect(browser.webContents.loadURL).toHaveBeenLastCalledWith('https://channels.weixin.qq.com/login.html')
-  expect(native.view).toHaveBeenCalledTimes(2)
-  action('leave')
-  expect(await pending).toBe('closed')
-  expect(profile.setProxy).toHaveBeenLastCalledWith({ mode: 'system' })
-  expect(profile.closeAllConnections).toHaveBeenCalledTimes(2)
+it.each([undefined, true] as const)('opens WeChat Channels in the system browser with legacy QR flag %s', async (startAtQr) => {
+  const observe = vi.fn()
+  const result = await social.open(owner as unknown as BrowserWindow, {
+    ...source, plugin: 'wechat-channels-ops', ...(startAtQr && { startAtQr }),
+  }, observe)
+  expect(result).toBe('external')
+  expect(native.openExternal).toHaveBeenCalledExactlyOnceWith('https://channels.weixin.qq.com/platform/')
+  expect(native.view).not.toHaveBeenCalled()
+  expect(native.partition).not.toHaveBeenCalled()
+  expect(observe).not.toHaveBeenCalled()
+})
+
+it('reports unavailable when the system browser fails to open', async () => {
+  native.openExternal.mockRejectedValueOnce(new Error('browser unavailable'))
+  expect(await start('wechat-channels-ops')).toBe('unavailable')
+  expect(native.view).not.toHaveBeenCalled()
 })
 
 it('releases the embedded views when the application reloads', async () => {

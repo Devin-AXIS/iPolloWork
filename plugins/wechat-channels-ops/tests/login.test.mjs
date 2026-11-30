@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Operations } from '../business/service/operations.mjs';
 import { Store } from '../business/service/store.mjs';
+import createWorkbench from '../business/service/workbench.mjs';
 
 test('a connected WeChat session replaces the pending account with its visible identity', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'ipw-channels-login-'));
@@ -32,6 +33,40 @@ test('a connected WeChat session replaces the pending account with its visible i
     assert.equal((await observe(homepage, 'heading "样例视频号"\nStaticText "视频号ID：sph_fixture"')).connected, true);
   } finally {
     store.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('the native Channels login survives a store reopen and ignores observations from the old browser', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'ipw-channels-native-login-'));
+  const runtime = { storage: { dataDir: directory }, workspace: { root: directory } };
+  let workbench = createWorkbench(runtime);
+  const action = (name, input, context) => workbench.actions[name](input, context);
+  const saved = async () => (await action('list-accounts')).accounts[0];
+  const desktop = { trusted: true, sessionId: 'fixture-session', nativeChannels: true };
+  try {
+    const { account } = await action('connect-account');
+    const { browserProfileId } = account;
+    const url = 'https://channels.weixin.qq.com/platform/';
+    const tree = 'StaticText "视频号名称：样例视频号"\nStaticText "视频号ID：sph_fixture"';
+    assert.deepEqual(await action('observe-browser-session', { url, tree, browserProfileId }, desktop),
+      { connected: true, accountId: account.id });
+    await workbench.dispose();
+    workbench = createWorkbench(runtime);
+    assert.equal((await saved()).nativeChannels, true);
+    assert.equal((await saved()).status, 'verified');
+    assert.equal((await saved()).browserProfileId, browserProfileId);
+    const loginPage = { url: 'https://channels.weixin.qq.com/login.html', tree: 'heading "微信扫码登录"', browserProfileId };
+    await action('observe-browser-session', loginPage, { trusted: true, sessionId: 'different-browser' });
+    assert.equal((await saved()).status, 'verified');
+    await action('observe-browser-session', loginPage, desktop);
+    assert.equal((await saved()).status, 'expired');
+    assert.equal((await saved()).channelId, 'sph_fixture');
+    const retry = await action('connect-account', { accountId: account.id });
+    assert.equal(retry.browserProfileId, browserProfileId);
+    assert.equal((await action('observe-browser-session', { url, tree, browserProfileId }, desktop)).connected, true);
+  } finally {
+    await workbench.dispose();
     await rm(directory, { recursive: true, force: true });
   }
 });

@@ -27,6 +27,31 @@ function credentialFixture() {
   return { records, provider }
 }
 
+test('media workspaces can read files and past jobs without the iPolloWork service', async () => {
+  const path = await mkdtemp(join(tmpdir(), 'ipw-ported-local-media-'))
+  const ctx = { get: () => undefined } as unknown as Context
+  const workspace = { id: 'fixture', path }
+  const signal = AbortSignal.timeout(2000)
+  const invoke = (action: string, input: Record<string, unknown> = {}) =>
+    capabilityActions(ctx, workspace, 'video-generation/' + action, input, signal)
+  try {
+    assert.deepEqual(await invoke('jobs'), { ok: true, result: { jobs: [] } })
+    const ledger = join(path, '.ipollowork/plugins/media-studio/jobs')
+    const job = { id: 'e63d2910-4474-4aeb-aad1-46c6a110052a', status: 'succeeded' }
+    await mkdir(ledger, { recursive: true })
+    await writeFile(join(ledger, job.id + '.json'), JSON.stringify(job))
+    assert.deepEqual(await invoke('jobs'), { ok: true, result: { jobs: [job] } })
+    await writeFile(join(path, 'clip.mp4'), 'media fixture')
+    const file = await invoke('read', { path: 'clip.mp4' })
+    assert.deepEqual(file, { ok: true, result: {
+      path: 'clip.mp4', sourcePath: 'clip.mp4', mimeType: 'video/mp4',
+      dataUrl: 'data:video/mp4;base64,bWVkaWEgZml4dHVyZQ==', bytes: 13,
+    } })
+    assert.equal((await invoke('read', { path: '../outside' })).ok, false)
+    assert.match((await invoke('submit')).message ?? '', /iPolloWork 服务中心/)
+  } finally { await rm(path, { recursive: true, force: true }) }
+})
+
 test('pending image generation uses the same receipt and saves a finished image after one submission', async () => {
   const path = await mkdtemp(join(tmpdir(), 'ipw-ported-image-'))
   const id = 'e63d2910-4474-4aeb-aad1-46c6a110052a'

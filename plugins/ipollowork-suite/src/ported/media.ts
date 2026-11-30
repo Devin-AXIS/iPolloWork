@@ -1,8 +1,8 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { z } from 'zod'
 import { randomUUID, createHash } from 'node:crypto'
-import { lstat, realpath, mkdir, readFile, writeFile, rename } from 'node:fs/promises'
-import { join, dirname, relative, resolve, isAbsolute, extname, sep } from 'node:path'
+import { lstat, realpath, mkdir, readFile, readdir, writeFile, rename } from 'node:fs/promises'
+import { join, relative, resolve, isAbsolute, extname, sep } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import type { ServiceCenter } from '../shared/services.ts'
 import { downloadMedia } from './download.ts'
@@ -20,10 +20,9 @@ export async function workspaceFile(root: string, path: string, create = false):
   let current = base
   for (let index = 0; index < parts.length; index++) {
     current = join(current, parts[index]!)
-    const info = await lstat(current).catch((error: NodeJS.ErrnoException) => { if (error.code !== 'ENOENT') throw error; return undefined })
+    const info = await lstat(current).catch((error: NodeJS.ErrnoException) => { if (error.code !== 'ENOENT' || !create) throw error; return undefined })
     if (info?.isSymbolicLink()) throw new Error('Linked files are not supported')
     if (!info && create && index < parts.length - 1) await mkdir(current)
-    else if (!info && !create) throw new Error('File does not exist')
   }
   const rest = relative(base, current)
   if (!rest || isAbsolute(rest) || rest === '..' || rest.startsWith('..' + sep)) throw new Error('Invalid workspace path')
@@ -34,30 +33,41 @@ const mimeOf = (path: string) => ({ '.png': 'image/png', '.jpg': 'image/jpeg', '
 
 /** Translate the old media service verbs to account-authorized native capabilities. */
 export async function capabilityActions(ctx: Context, workspace: { id: string; path: string }, name: string, input: Record<string, unknown>, signal: AbortSignal): Promise<{ ok: boolean; result?: unknown; message?: string }> {
-  const center = ctx.get('ipolloServices')
-  if (!center?.capability) return { ok: false, message: '请启用 iPolloWork 服务中心并登录，再选择可用模型' }
-  const call = center.capability.bind(center)
   const kind = name.startsWith('video-generation/') ? 'video' : name.startsWith('media/') ? 'speech' : 'image'
-  const list = async () => {
-    const values = catalog.parse(await call('/api/v1/capabilities?kind=' + kind, undefined, signal))
-    return (await Promise.all(values.items.slice(0, 20).map(async item => ({ item, details: detail.parse(await call('/api/v1/capabilities/' + encodeURIComponent(item.id), undefined, signal)) })))).flatMap(({ item, details }) => details.models.map(model => ({ ...model, capability: item.id, provider: item.title,
-      operations: kind === 'video' ? model.inputModalities?.includes('image') ? ['text', 'first'] : ['text'] : ['generate', ...(model.inputModalities?.includes('image') ? ['edit'] : [])],
-      ...(kind === 'image' ? { label: model.name, available: true, parameters: {},
-        capabilities: { generate: true, edit: model.inputModalities?.includes('image') ?? false } } : {}),
-      ratios: ['adaptive'], durations: [5, 10], resolutions: ['720p', '1080p'], configured: true })))
-  }
   const operation = name.split('/')[1]
+  const ledgerDir = '.ipollowork/plugins/media-studio/jobs'
   try {
+    if (operation === 'jobs') {
+      const names = await workspaceFile(workspace.path, ledgerDir).then(dir => readdir(dir)).catch((error: NodeJS.ErrnoException) => {
+        if (error.code === 'ENOENT') return []
+        throw error
+      })
+      const jobs = await Promise.all(names.filter(file => /^[a-f0-9-]{36}\.json$/.test(file)).slice(-100).map(async file => {
+        const path = await workspaceFile(workspace.path, `${ledgerDir}/${file}`)
+        return object.parse(JSON.parse(await readFile(path, 'utf8')))
+      }))
+      return { ok: true, result: { jobs } }
+    }
+    if (operation === 'read') {
+      const path = text(input, 'path', text(input, 'sourcePath')), file = await workspaceFile(workspace.path, path)
+      if ((await lstat(file)).size > 256 * 1024 * 1024) throw new Error('文件超过 256 MB')
+      const data = await readFile(file)
+      return { ok: true, result: { path, sourcePath: path, mimeType: mimeOf(path), dataUrl: `data:${mimeOf(path)};base64,${data.toString('base64')}`, bytes: data.length } }
+    }
+    const center = ctx.get('ipolloServices')
+    if (!center?.capability) return { ok: false, message: '云端生成和任务恢复需要启用 iPolloWork 服务中心、登录并获得模型访问权限。' }
+    const call = center.capability.bind(center)
+    const list = async () => {
+      const values = catalog.parse(await call('/api/v1/capabilities?kind=' + kind, undefined, signal))
+      return (await Promise.all(values.items.slice(0, 20).map(async item => ({ item, details: detail.parse(await call('/api/v1/capabilities/' + encodeURIComponent(item.id), undefined, signal)) })))).flatMap(({ item, details }) => details.models.map(model => ({ ...model, capability: item.id, provider: item.title,
+        operations: kind === 'video' ? model.inputModalities?.includes('image') ? ['text', 'first'] : ['text'] : ['generate', ...(model.inputModalities?.includes('image') ? ['edit'] : [])],
+        ...(kind === 'image' ? { label: model.name, available: true, parameters: {},
+          capabilities: { generate: true, edit: model.inputModalities?.includes('image') ?? false } } : {}),
+        ratios: ['adaptive'], durations: [5, 10], resolutions: ['720p', '1080p'], configured: true })))
+    }
     if (operation === 'status') {
       const models = await list()
       return { ok: true, result: { configured: models.length > 0, ready: models.length > 0, models, ratios: ['adaptive'], output: { configured: models.length > 0 } } }
-    }
-    const ledgerDir = '.ipollowork/plugins/media-studio/jobs'
-    const loadJobs = async () => {
-      const { readdir } = await import('node:fs/promises')
-      const dir = await workspaceFile(workspace.path, ledgerDir + '/placeholder', true)
-      const names = await readdir(dirname(dir))
-      return Promise.all(names.filter(item => /^[a-f0-9-]{36}\.json$/.test(item)).slice(-100).map(async file => object.parse(JSON.parse(await readFile(join(dirname(dir), file), 'utf8')))))
     }
     const saveJob = async (job: Record<string, unknown>) => {
       const id = z.uuid().parse(job.id)
@@ -65,13 +75,6 @@ export async function capabilityActions(ctx: Context, workspace: { id: string; p
       const temporary = file + '.' + randomUUID() + '.tmp'
       await writeFile(temporary, JSON.stringify(job)); await rename(temporary, file)
       return job
-    }
-    if (operation === 'jobs') return { ok: true, result: { jobs: await loadJobs() } }
-    if (operation === 'read') {
-      const path = text(input, 'path', text(input, 'sourcePath')), file = await workspaceFile(workspace.path, path)
-      const data = await readFile(file)
-      if (data.byteLength > 256 * 1024 * 1024) throw new Error('文件超过 256 MB')
-      return { ok: true, result: { path, sourcePath: path, mimeType: mimeOf(path), dataUrl: `data:${mimeOf(path)};base64,${data.toString('base64')}`, bytes: data.length } }
     }
     const saveOutput = async (raw: unknown, outputKind = kind, outputId?: string): Promise<Record<string, unknown>> => {
       const value = object.parse(raw)

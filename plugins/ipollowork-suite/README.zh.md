@@ -56,6 +56,8 @@ Suite 0.1.46 携带原多引擎插件集合的独立原生包。24 个旧身份�
 
 编辑 `catalog/index.json` 维护 DSH format 1 市场。默认目录的创作分类首先显示 Design（包含 PPT）和 Video。`catalog/bundled-releases.json` 锁定内置归档，以及本地缺少归档时对应的 GitHub Release。自定义 `catalogPath` 索引沿用声明的原生 npm/Git 来源。
 
+同一组产品插件可以在 DSH 原生「发现」页安装。发布前先构建和预览[原生市场快照](../../docs/native-plugin-market.zh.md)。两种市场都展示 `catalog/plugin-requirements.json` 维护的功能依赖。
+
 默认市场还会读取 iPolloWork 仓库的 `plugin-market` Release 中的 `ipollowork-plugin-releases.json`，为每个内置插件选择兼容的最新版本。清单不可用时仍使用内置目录。选中远程版本安装或更新时，Host 按需下载锁定的归档，校验 SHA-256 后写入 DSH home 的持久缓存，再把本地 `file:` 交给 DSH 安装。
 
 市场以 DSH 的已安装清单比较版本。旧版归档安装在确认两个版本号后可点「更新」。DSH 按预期包名和版本安装，并保留此前的启用状态。固定在同一仓库目录的 Git 安装复用 DSH 原生 Git 更新窗口。npm 安装可在插件原生详情管理。企业标签页会显示组织目录的连接状态。

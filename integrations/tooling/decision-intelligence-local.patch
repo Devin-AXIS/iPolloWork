@@ -1,0 +1,235 @@
+diff --git a/src/host.ts b/src/host.ts
+index 90389bf..61a155b 100644
+--- a/src/host.ts
++++ b/src/host.ts
+@@ -11,6 +11,7 @@ import type {IpolloData} from './services.ts';
+ import type {ServiceCenter} from './services.ts';
+ import {publishReport} from './publish.ts';
+ import {openStore,readReport,saveSessionReport} from './store.ts';
++import {isLocalReport,listLocalReports,readLocalReport,saveLocalReport} from './local-store.ts';
+ import {renderReport} from './report.ts';
+
+ export const name='ipollo-decision-intelligence';
+@@ -34,9 +35,13 @@ export async function apply(ctx:Host) {
+   const [template,editor,script,skill]=await Promise.all(['../viewer/report.html','../viewer/editor.html','./editor.js','../skills/decision-intelligence/SKILL.md'].map(path=>readFile(new URL(path,import.meta.url),'utf8')));
+   const lifetime=new AbortController();
+   ctx.effect(()=>()=>lifetime.abort());
+-  const store=(workspace:string)=>{
+-    if(!data) throw new HttpError(503,'请先启用 iPolloWork 套件中的应用数据插件并登录。');
+-    return openStore(data,workspace);
++  const store=async(workspace:string)=>{
++    if(!data)return undefined;
++    try{return await openStore(data,workspace)}
++    catch(error){
++      if((error as {code?:string})?.code!=='IPW_SIGN_IN_REQUIRED')throw error;
++      return undefined;
++    }
+   };
+   ctx.effect(()=>ctx.skills.register({name:'decision-intelligence',description:'研究决策问题或 PPT，建立可追溯的产业关系、驱动因素和指标图谱。',content:skill,source:'runtime',resourceBase:{kind:'directory',path:fileURLToPath(new URL('../skills/decision-intelligence/',import.meta.url))}}));
+   ctx.effect(()=>ctx.tools.register(defineTool({
+@@ -49,7 +54,9 @@ export async function apply(ctx:Host) {
+       const ws=session && ctx.workspaceRegistry.list().find(w=>w.path===session.header.cwd&&w.sessionIds.includes(session.id));
+       if(!session||!ws||ctx.workspaceRegistry.archivedSessionIds.includes(session.id)||ctx.sandboxPolicy.resolve({session}).mode==='read-only')throw Error('此会话没有保存权限');
+       const app=await store(ws.id);
+-      const id=await saveSessionReport(app,session.id,args.report);
++      const id=app
++        ? await saveSessionReport(app,session.id,args.report)
++        : await saveLocalReport(ws.path,session.id,args.report);
+       return {id,title:'iPollo 决策情报',location:'当前工作区 → 右侧「决策情报」'};
+     }
+   })));
+@@ -65,18 +72,26 @@ export async function apply(ctx:Host) {
+       const session=url.searchParams.get('session');
+       const ws=session && ctx.workspaceRegistry.list().find(w=>w.sessionIds.some(id=>id===session));
+       if(!ws)throw new HttpError(404,'当前对话没有关联工作区');
+-      const app=await store(ws.id), id=url.searchParams.get('id')||'';
++      const id=url.searchParams.get('id')||'';
++      const report=async()=>{
++        if(isLocalReport(id))return readLocalReport(ws.path,id);
++        const app=await store(ws.id);
++        if(!app)throw new HttpError(503,'云端报告需要启用 iPolloWork 应用数据并登录。');
++        return readReport(app,id);
++      };
+       if(action==='GET /reports'){
+-        const rows=await app.collection('reports').all({where:{state:'ready'},sort:'-createdAt',fields:['title']});
++        const [local,app]=await Promise.all([listLocalReports(ws.path),store(ws.id)]);
++        const cloud=await app?.collection('reports').all({where:{state:'ready'},sort:'-createdAt',fields:['title']})??[];
++        const rows=[...local,...cloud].sort((a,b)=>String(b.createdAt??'').localeCompare(String(a.createdAt??'')));
+         return reply(res,JSON.stringify(rows.map(row=>({id:row.id,title:row.title}))));
+       }
+-      if(action==='GET /view')return reply(res,renderReport(template,await readReport(app,id),url.searchParams.get('theme')||''),'text/html; charset=utf-8');
++      if(action==='GET /view')return reply(res,renderReport(template,await report(),url.searchParams.get('theme')||''),'text/html; charset=utf-8');
+       if(action==='POST /publish'){
+         const body=await input(req);
+         if(body.confirm!==id||!id)throw new HttpError(400,'请确认要公开的版本');
+         const binding=await services?.bind(lifetime.signal);
+-        if(!binding)throw new HttpError(503,'账号尚未启用网页发布，可下载独立网页发送。');
+-        const result=await publishReport(binding,app,ws.id,id,template);
++        if(!binding)throw new HttpError(503,'在线分享需要登录 iPolloWork 并获得网页发布权限。此报告可下载为独立网页。');
++        const result=await publishReport(binding,await report(),ws.id,id,template);
+         return reply(res,JSON.stringify({url:result.url}));
+       }
+       throw new HttpError(404,'未找到入口');
+@@ -86,4 +101,4 @@ export async function apply(ctx:Host) {
+       reply(res,JSON.stringify({error:message.slice(0,500)}),'application/json; charset=utf-8',e.status&&e.status>=400&&e.status<=599?e.status:400);
+     }
+   }}));
+-}
++}
+diff --git a/src/local-store.ts b/src/local-store.ts
+new file mode 100644
+index 0000000..dc1686d
+--- /dev/null
++++ b/src/local-store.ts
+@@ -0,0 +1,91 @@
++import {createHash,randomUUID} from 'node:crypto';
++import {lstat,mkdir,readFile,readdir,realpath,rename,rm,writeFile} from 'node:fs/promises';
++import {join} from 'node:path';
++import {parseReport} from './report.ts';
++
++const directoryParts=['.ipollowork','decision-intelligence','reports'];
++const idPattern=/^local-[a-f0-9]{64}$/;
++const maxReportLength=1_200_000;
++const maxReportBytes=maxReportLength*3;
++
++export function isLocalReport(id:string):boolean {
++  return idPattern.test(id);
++}
++
++async function directory(root:string,create=false):Promise<string|undefined> {
++  let current=await realpath(root);
++  for(const part of directoryParts) {
++    current=join(current,part);
++    if(create)await mkdir(current).catch((error:NodeJS.ErrnoException)=>{
++      if(error.code!=='EEXIST')throw error;
++    });
++    const entry=await lstat(current).catch((error:NodeJS.ErrnoException)=>{
++      if(error.code!=='ENOENT')throw error;
++      return undefined;
++    });
++    if(!entry)return undefined;
++    if(!entry.isDirectory()||entry.isSymbolicLink()||await realpath(current)!==current)
++      throw Error('报告目录必须位于当前工作区内');
++  }
++  return current;
++}
++
++async function reportFile(folder:string,id:string) {
++  if(!isLocalReport(id))throw Error('报告编号无效');
++  const path=join(folder,id+'.json');
++  const info=await lstat(path);
++  if(!info.isFile()||info.isSymbolicLink()||info.size>maxReportBytes)
++    throw Error('工作区报告文件无效');
++  return {path,createdAt:info.mtime.toISOString()};
++}
++
++async function readPayload(path:string) {
++  const payload=await readFile(path,'utf8');
++  if(payload.length>maxReportLength)throw Error('图谱过大，请缩减嵌入图片');
++  return JSON.parse(payload) as unknown;
++}
++
++export async function saveLocalReport(root:string,session:string,raw:unknown):Promise<string> {
++  const payload=JSON.stringify(parseReport(raw));
++  if(payload.length>maxReportLength)throw Error('图谱过大，请缩减嵌入图片');
++  const id='local-'+createHash('sha256').update(session).update('\0').update(payload).digest('hex');
++  const folder=await directory(root,true);
++  if(!folder)throw Error('报告目录不可用');
++  const existing=await reportFile(folder,id).catch((error:NodeJS.ErrnoException)=>{
++    if(error.code!=='ENOENT')throw error;
++    return undefined;
++  });
++  if(existing)return id;
++  const temporary=join(folder,randomUUID()+'.tmp');
++  try {
++    await writeFile(temporary,payload,{flag:'wx',mode:0o600});
++    await rename(temporary,join(folder,id+'.json'));
++  }finally{await rm(temporary,{force:true})}
++  return id;
++}
++
++export async function readLocalReport(root:string,id:string) {
++  const folder=await directory(root);
++  if(!folder)throw Error('未找到工作区报告');
++  return parseReport(await readPayload((await reportFile(folder,id)).path));
++}
++
++export async function listLocalReports(root:string) {
++  const folder=await directory(root);
++  if(!folder)return [];
++  const files=await readdir(folder,{withFileTypes:true});
++  const candidates=[];
++  for(const file of files) {
++    const id=file.name.slice(0,-5);
++    if(file.isFile()&&file.name.endsWith('.json')&&isLocalReport(id))
++      candidates.push({id,...await reportFile(folder,id)});
++  }
++  candidates.sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
++  return Promise.all(candidates.slice(0,100).map(async({id,path,createdAt})=>{
++    const payload=await readPayload(path);
++    if(!payload||typeof payload!=='object'||!('title' in payload)||typeof payload.title!=='string')
++      throw Error('工作区报告缺少标题');
++    return {id,title:payload.title,createdAt};
++  }));
++}
++
+diff --git a/src/publish.ts b/src/publish.ts
+index 4b684c9..c94a9a1 100644
+--- a/src/publish.ts
++++ b/src/publish.ts
+@@ -1,14 +1,12 @@
+-import type {DataApp} from './services.ts';
+ import type {ServiceBinding} from './services.ts';
+-import {readReport} from './store.ts';
+-import {renderReport} from './report.ts';
++import {renderReport,type Report} from './report.ts';
+
+ /** Only the selected, validated report enters the single-file visitor snapshot. */
+-export async function publishReport(binding:ServiceBinding,app:DataApp,workspaceId:string,id:string,template:string) {
++export async function publishReport(binding:ServiceBinding,report:Report,workspaceId:string,id:string,template:string) {
+   if(!binding.publish||!await binding.publicationStatus?.()) throw Error('账号尚未启用网页发布，可下载独立网页发送。');
+-  const bytes=new TextEncoder().encode(renderReport(template,await readReport(app,id)));
++  const bytes=new TextEncoder().encode(renderReport(template,report));
+   const entry='decision-'+id+'/index.html';
+   const result=await binding.publish({workspaceId,entry,files:[{path:entry,bytes:bytes.length,open:()=>new Blob([bytes]).stream()}]});
+   if(!/^https?:\/\//.test(result.url))throw Error('发布服务未返回访问地址');
+   return result;
+-}
++}
+diff --git a/tests/local-store.test.ts b/tests/local-store.test.ts
+new file mode 100644
+index 0000000..c7dd3cb
+--- /dev/null
++++ b/tests/local-store.test.ts
+@@ -0,0 +1,31 @@
++import assert from 'node:assert/strict'
++import { mkdir, mkdtemp, rm, symlink } from 'node:fs/promises'
++import { tmpdir } from 'node:os'
++import { join } from 'node:path'
++import test from 'node:test'
++import { isLocalReport, listLocalReports, readLocalReport, saveLocalReport } from '../src/local-store.ts'
++
++const report = { version: 1, key: 'fixture', title: 'Workspace decision', question: 'Compare two local options',
++  tree: { id: 'root', label: 'Fixture' }, sources: {}, links: [] }
++
++test('local reports are workspace-scoped and repeated saves reuse their revision', async () => {
++  const parent = await mkdtemp(join(tmpdir(), 'ipollo-decision-local-'))
++  const first = join(parent, 'first')
++  const second = join(parent, 'second')
++  try {
++    await Promise.all([mkdir(first), mkdir(second)])
++    assert.deepEqual(await listLocalReports(first), [])
++    const id = await saveLocalReport(first, 'session', report)
++    assert(isLocalReport(id))
++    assert.equal(await saveLocalReport(first, 'session', report), id)
++    assert.equal((await readLocalReport(first, id)).title, report.title)
++    const revision = await saveLocalReport(first, 'session', { ...report, title: 'Second revision' })
++    assert.notEqual(revision, id)
++    assert.deepEqual(new Set((await listLocalReports(first)).map(row => row.id)), new Set([id, revision]))
++    await assert.rejects(readLocalReport(second, id))
++    await assert.rejects(readLocalReport(first, '../other'))
++    await symlink(first, join(second, '.ipollowork'), process.platform === 'win32' ? 'junction' : 'dir')
++    await assert.rejects(saveLocalReport(second, 'session', report), /当前工作区/)
++  } finally { await rm(parent, { recursive: true, force: true }) }
++})
++

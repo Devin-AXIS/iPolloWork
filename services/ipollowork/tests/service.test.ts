@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import Stripe from "stripe";
 import { createService } from "../src/app.js";
+import { SERVICE_SCHEMA_VERSION } from "../src/database.js";
 import { testConfig as loadConfig } from "./database.js";
 import {
   ledgerEntry,
@@ -291,7 +292,7 @@ test("standalone service: identity, enterprise isolation, files and payments", a
               "SELECT MAX(version) AS user_version FROM service_schema",
             )
           )?.user_version,
-          23,
+          SERVICE_SCHEMA_VERSION,
         );
       },
     );

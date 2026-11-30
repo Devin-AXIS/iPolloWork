@@ -12,6 +12,59 @@ const generator: ContentGenerator = {
   async generateReplies() { return new Map() },
 }
 
+test('scan adds an account only after the matching desktop login returns its visible identity', async () => {
+  const db = new OpsDatabase(':memory:')
+  try {
+    const app = createApp(new OpsService(db, generator))
+    const origin = { Origin: config.origin, 'Content-Type': 'application/json' }
+    const reserve = async (sessionId: string) => {
+      const response = await app.request('/api/accounts/scan', { method: 'POST', headers: origin, body: JSON.stringify({ sessionId }) })
+      assert.equal(response.status, 200)
+      return (await response.json() as { browserProfileId: string }).browserProfileId
+    }
+    const homepage = 'https://creator.xiaohongshu.com/new/home/'
+    const tree = 'StaticText "创作服务平台"\nStaticText "创作者"\nStaticText "小红书号"\nStaticText "："\nStaticText "creator-1"'
+    const observe = async (options: { sessionId?: string; profile?: string; url?: string; tree?: string; desktop?: boolean; authorized?: boolean } = {}) => {
+      const headers = options.authorized === false ? origin : { ...origin, Authorization: 'Bearer ' + config.apiToken }
+      return app.request('/api/executor/browser-session', { method: 'POST', headers, body: JSON.stringify({
+        sessionId: options.sessionId ?? 'scan-1', browserProfileId: options.profile ?? first,
+        url: options.url ?? homepage, tree: options.tree ?? tree, desktopObservation: options.desktop ?? true,
+      }) })
+    }
+    const first = await reserve('scan-1')
+    assert.equal(await reserve('scan-1'), first)
+    const other = await reserve('scan-2')
+    assert.notEqual(other, first)
+    assert.equal((await observe({ authorized: false })).status, 401)
+    assert.equal((await observe({ url: 'https://creator.xiaohongshu.com/login' })).status, 200)
+    assert.deepEqual(await (await observe({ desktop: false })).json(), { connected: false })
+    assert.deepEqual(await (await observe({ profile: other })).json(), { connected: false })
+    assert.deepEqual(await (await observe({ tree: tree.replace('StaticText "创作者"\n', '') })).json(), { connected: false })
+    assert.equal(db.listAccounts().length, 0)
+    assert.equal((await app.request('/api/accounts/scan/' + first)).status, 404)
+
+    const connected = await (await observe()).json() as { connected: boolean; accountId: number }
+    assert.equal(connected.connected, true)
+    const account = db.getAccount(connected.accountId)!
+    assert.equal(account.displayName, '创作者')
+    assert.equal(account.expectedProfileId, 'creator-1')
+    assert.equal(account.browserProfileId, first)
+    assert.equal(account.sessionStatus, 'healthy')
+    assert.deepEqual(await (await app.request('/api/accounts/scan/' + first)).json(), { accountId: account.id })
+    assert.deepEqual(await (await observe()).json(), connected)
+
+    assert.deepEqual(await (await observe({ sessionId: 'scan-2', profile: other })).json(), { connected: false, reason: 'duplicate' })
+    assert.deepEqual(db.getAccount(account.id), account)
+    const second = await reserve('scan-2')
+    assert.notEqual(second, other)
+    const result = await (await observe({ sessionId: 'scan-2', profile: second, tree: tree.replace('creator-1', 'creator-2') })).json() as { connected: boolean; accountId: number }
+    assert.equal(result.connected, true)
+    assert.equal(db.getAccount(result.accountId)?.handle, '创作者')
+    assert.deepEqual(db.getAccount(account.id), account)
+    assert.equal(db.listAccounts().length, 2)
+  } finally { db.close() }
+})
+
 test('new account browser profiles are saved and never invalidate a different signed-in account', async () => {
   const db = new OpsDatabase(':memory:')
   try {

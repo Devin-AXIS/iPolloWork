@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, useSyncExternalStore, type Componen
 import { Button, Input } from '@deepseek-ai/dsh-client-ui-primitives'
 import { pluginGlyph } from './icons.ts'
 import { socialLoginPlugins, type BundleState } from './contracts.ts'
+import { workbenchAiStatus, type WorkbenchAiTask } from './workbench-ai-client.ts'
 
 interface NativeClient {
   effect(effect: () => void | (() => void), label?: string): unknown;
@@ -10,7 +11,7 @@ interface NativeClient {
   locale: { getSnapshot(): { active: string }; subscribe(callback: () => void): () => void };
   theme: { getTheme(): { active: { colorScheme: string } } };
   on(name: string, callback: () => void): () => void;
-  uiWorkspace: { startSession(workspace: string, input: { prompt: string; whenDraftExists: 'append' }): void; connectWorkspace(workspace: string): Promise<string> };
+  uiWorkspace: { openSession(sessionId: string): void; connectWorkspace(workspace: string): Promise<string> };
 }
 interface DisplayManifest { id: string; name: string; description: string; localization?: { translations?: Record<string, { name?: string; description?: string }> } }
 const workbenchLinkOrigins: Readonly<Record<string, readonly string[]>> = {
@@ -19,18 +20,24 @@ const workbenchLinkOrigins: Readonly<Record<string, readonly string[]>> = {
   'xiaohongshu-ops': ['https://www.xiaohongshu.com', 'https://creator.xiaohongshu.com'],
 }
 type DesktopSocialLoginArgs = { plugin: string; workspace: string; sessionId: string; browserProfileId: string }
-type DesktopSocialLogin = (args: DesktopSocialLoginArgs & { startAtQr?: true }) => Promise<string>
+type DesktopSocialLogin = (args: DesktopSocialLoginArgs & { startAtQr?: true; keepOpen?: true }) => Promise<string>
+const desktopLoginBridge = () => (window as Window & { dshDesktop?: {
+  socialLogin?: DesktopSocialLogin; socialLoginQrEntry?: true; socialLoginNativeChannels?: boolean
+} }).dshDesktop
 function desktopSocialLogin(plugin: string) {
-  const desktop = (window as Window & { dshDesktop?: { socialLogin?: DesktopSocialLogin; socialLoginQrEntry?: true } }).dshDesktop
+  const desktop = desktopLoginBridge()
   const open = desktop?.socialLogin
   if (!socialLoginPlugins.has(plugin) || typeof open !== 'function') return undefined
-  return (args: DesktopSocialLoginArgs, startAtQr = false) => open(
-    desktop?.socialLoginQrEntry && startAtQr ? { ...args, startAtQr: true } : args,
-  )
+  return (args: DesktopSocialLoginArgs, startAtQr = false, keepOpen = false) => open({
+    ...args, ...(desktop?.socialLoginQrEntry && startAtQr && { startAtQr: true }),
+    ...(desktop?.socialLoginNativeChannels && keepOpen && { keepOpen: true }),
+  })
 }
 const styles = `
 .ipw-ported{height:100%;min-width:0;display:flex;flex-direction:column;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-base);font:var(--dsw-font-body,13px/1.5 system-ui)}
 .ipw-ported header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:16px;padding-top:max(16px,var(--dsh-frame-top-clearance,0px));border-bottom:1px solid var(--dsw-alias-border-l1)}
+.ipw-ported .ipw-ported-ai-task{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;min-width:0;flex-basis:100%;color:var(--dsw-alias-label-secondary)}
+.ipw-ported-ai-task span{min-width:0;overflow-wrap:anywhere}
 .ipw-ported h1{font-size:16px;font-weight:500;margin:0;margin-inline-end:auto}.ipw-ported label{display:flex;align-items:center;gap:8px;min-width:0}
 .ipw-ported-workspace-empty{margin-inline-start:auto;color:var(--dsw-alias-label-secondary)}
 .ipw-ported select{max-width:220px;min-width:0;color:inherit;background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l1);border-radius:8px;padding:6px;font:inherit}
@@ -62,7 +69,10 @@ function Panel({ ctx, manifest }: { ctx: NativeClient; manifest: DisplayManifest
   const [method, setMethod] = useState(''), [account, setAccount] = useState('default'), [values, setValues] = useState<Record<string, string>>({})
   const frame = useRef<HTMLIFrameElement>(null), generation = useRef(0), lifetime = useRef<AbortController | null>(null)
   const [theme, setTheme] = useState(() => ctx.theme.getTheme().active.colorScheme)
-  const context = useRef('')
+  const context = useRef<{ generation: number; value: unknown } | null>(null)
+  const [task, setTask] = useState<{ workspace: string; receipt: WorkbenchAiTask }>()
+  const activeTask = task?.workspace === workspace ? task.receipt : undefined
+  const taskPath = '/ai-task?workspace=' + encodeURIComponent(workspace)
   const activeDocument = useRef<Document | null>(null)
   useEffect(() => () => { const runtime: unknown = Reflect.get(window, '__ipolloPortedUi'); if (activeDocument.current && runtime && typeof runtime === 'object' && 'disposeDocument' in runtime && typeof runtime.disposeDocument === 'function') runtime.disposeDocument(activeDocument.current); activeDocument.current = null }, [src])
   const session = useRef<{ workspace: string; id: string } | null>(null)
@@ -81,6 +91,20 @@ function Panel({ ctx, manifest }: { ctx: NativeClient; manifest: DisplayManifest
     return () => { abort.abort(); generation.current++; lifetime.current = null }
   }, [manifest.id])
   useEffect(() => ctx.on('theme/change', () => setTheme(ctx.theme.getTheme().active.colorScheme)), [ctx])
+  useEffect(() => {
+    if (!workspace) return
+    const abort = new AbortController()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const poll = async () => {
+      const receipt = await request<WorkbenchAiTask | null>(base, taskPath, abort.signal).catch(() => undefined)
+      if (abort.signal.aborted) return
+      if (receipt) setTask({ workspace, receipt })
+      if (receipt && !['completed', 'stopped', 'failed'].includes(receipt.state)) timer = setTimeout(() => void poll(), 1800)
+      else if (receipt === undefined && activeTask) timer = setTimeout(() => void poll(), 3000)
+    }
+    void poll()
+    return () => { abort.abort(); clearTimeout(timer) }
+  }, [base, taskPath, workspace, activeTask?.sessionId])
   const syncTheme = () => {
     activeDocument.current = frame.current?.contentDocument ?? null
     try {
@@ -118,13 +142,51 @@ function Panel({ ctx, manifest }: { ctx: NativeClient; manifest: DisplayManifest
       const target = frame.current?.contentWindow, version = generation.current
       const respond = (result: unknown, error = false) => { if (version === generation.current) target?.postMessage({ jsonrpc: '2.0', id: value.id, ...(error ? { error: { code: -32602, message: String(result) } } : { result }) }, window.location.origin) }
       try {
-        if (value.method === 'ui/initialize') { const sessionId = await sessionFor(); respond({ protocolVersion: '2025-11-21', hostInfo: { name: 'iPolloWork', version: '1' }, hostCapabilities: { message: true, tools: {}, experimental: { 'ai.ipollo/desktop-account-login': Boolean(desktopSocialLogin(manifest.id)) } }, hostContext: { theme, locale: language, workspaceId: workspace, 'ai.ipollo/workspace': { workspaceId: workspace, sessionId } } }); return }
-        if (value.method === 'ui/update-model-context') { context.current = JSON.stringify(value.params ?? {}).slice(0, 32_000); respond({}); return }
+        if (value.method === 'ui/initialize') {
+          const sessionId = await sessionFor()
+          respond({ protocolVersion: '2025-11-21', hostInfo: { name: 'iPolloWork', version: '1' }, hostCapabilities: {
+            message: true, tools: {}, experimental: {
+              'ai.ipollo/desktop-account-login': Boolean(desktopSocialLogin(manifest.id)),
+              'ai.ipollo/channels-native-login': manifest.id === 'wechat-channels-ops' && desktopLoginBridge()?.socialLoginNativeChannels === true,
+              'ai.ipollo/background-workbench-task': true,
+            },
+          }, hostContext: { theme, locale: language, workspaceId: workspace, 'ai.ipollo/workspace': { workspaceId: workspace, sessionId } } })
+          return
+        }
+        if (value.method === 'ui/update-model-context') {
+          context.current = { generation: version, value: value.params ?? {} }
+          respond({})
+          return
+        }
         if (value.method === 'ui/message') {
           const parts = value.params?.content
-          const text = Array.isArray(parts) ? parts.flatMap(part => part && typeof part === 'object' && part.type === 'text' && typeof part.text === 'string' ? [part.text] : []).join('\n') : ''
-          if (!workspace || !text || text.length > 65_536) throw new Error(t('消息内容无效', 'Invalid message'))
-          ctx.uiWorkspace.startSession(workspace, { prompt: text + (context.current ? '\n\n' + context.current : ''), whenDraftExists: 'append' }); respond({ isError: false }); return
+          const original = Array.isArray(parts) ? parts.flatMap(part => part && typeof part === 'object' && part.type === 'text' && typeof part.text === 'string' ? [part.text] : []).join('\n').trim() : ''
+          if (!workspace || value.params?.role !== 'user' || !original || original.length > 65_536) throw new Error(t('消息内容无效', 'Invalid message'))
+          const short = original.replace(/\s+/g, ' ')
+          const text = short.length <= 160 && !/^[{\[]/.test(short) ? short
+            : t(`请帮我处理${title}里刚才选中的任务。`, `Please handle the task I selected in ${title}.`)
+          const attached = value.params?.modelContext ?? (context.current?.generation === version ? context.current.value : undefined)
+          const details = value.params?.details
+          const receipt = await request<WorkbenchAiTask>(base, taskPath, signal(), {
+            text, context: details !== undefined || text !== short ? { workbench: attached, request: details ?? original } : attached,
+          })
+          if (version === generation.current) setTask({ workspace, receipt })
+          respond({ isError: false, sessionId: receipt.sessionId, background: true }); return
+        }
+        if (manifest.id === 'wechat-channels-ops' && value.method.startsWith('ui/channels-authorization')) {
+          const endpoint = '/ipollowork-suite'
+          const path = '/wechat-channels'
+          if (value.method === 'ui/channels-authorization') {
+            respond(await request(endpoint, path, signal())); return
+          }
+          if (value.method === 'ui/channels-authorization-start') {
+            respond(await request(endpoint, path + '/authorizations', signal(), {})); return
+          }
+          const id = value.params?.attemptId
+          if (value.method === 'ui/channels-authorization-progress' && typeof id === 'string' && /^[a-f\d-]{36}$/i.test(id)) {
+            respond(await request(endpoint, path + '/authorizations/' + id, signal())); return
+          }
+          throw new Error(t('视频号授权请求无效', 'Invalid WeChat Channels authorization request'))
         }
         if (value.method === 'ui/open-link') {
           const href = value.params?.url
@@ -145,7 +207,13 @@ function Panel({ ctx, manifest }: { ctx: NativeClient; manifest: DisplayManifest
           const sessionId = await sessionFor()
           if (version !== generation.current) return
           const startAtQr = manifest.id === 'wechat-channels-ops' && value.params?.startAtQr === true
-          respond({ status: await openLogin({ plugin: manifest.id, workspace, sessionId, browserProfileId }, startAtQr) })
+          const keepOpen = manifest.id === 'wechat-channels-ops' && value.params?.keepOpen === true
+          const status = await openLogin({ plugin: manifest.id, workspace, sessionId, browserProfileId }, startAtQr, keepOpen)
+          if (status === 'external' && manifest.id === 'wechat-channels-ops') {
+            respond(t('已在系统浏览器打开视频号助手。登录状态保存在系统浏览器。', 'WeChat Channels opened in the system browser, which keeps its sign-in state.'), true)
+            return
+          }
+          respond({ status })
           return
         }
         if (value.method === 'tools/call') {
@@ -170,7 +238,7 @@ function Panel({ ctx, manifest }: { ctx: NativeClient; manifest: DisplayManifest
         const value = await request<{ url: string }>(base, '/call', signal(), { workspace, resource: action.resource, action: action.id, input: {} })
         if (generation.current === version) setSrc(value.url)
       } else if (view) setSrc(`${base}/view?workspace=${encodeURIComponent(workspace)}&id=${encodeURIComponent(view)}`)
-      else ctx.uiWorkspace.startSession(workspace, { prompt: `${t('使用', 'Use')} ${title} ${t('帮助我完成当前任务', 'to help with my current task')}`, whenDraftExists: 'append' })
+      else ctx.uiWorkspace.openSession(await sessionFor())
     } catch (cause) { if (generation.current === version) setError(cause instanceof Error ? cause.message : t('无法打开工作台', 'Could not open workbench')) }
     finally { if (generation.current === version) setBusy(false) }
   }
@@ -188,9 +256,13 @@ function Panel({ ctx, manifest }: { ctx: NativeClient; manifest: DisplayManifest
         <label>{t('工作区', 'Workspace')}<select aria-label={t('工作区', 'Workspace')} value={workspace} disabled={busy} onChange={event => { generation.current++; setWorkspace(event.target.value); setSrc(''); setBusy(false) }}>
           {state.workspaces.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
         </select></label>
-        {state.views.length > 1 && <select aria-label={t('工作台', 'Workbench')} value={view} disabled={busy} onChange={event => { setView(event.target.value); setSrc('') }}>{state.views.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select>}
-        <Button variant="primary" size="sm" disabled={busy || !workspace} onClick={() => void open()}>{busy ? t('正在打开…', 'Opening…') : t('打开', 'Open')}</Button>
+        {state.views.length > 1 && <select aria-label={t('工作台', 'Workbench')} value={view} disabled={busy} onChange={event => { generation.current++; setView(event.target.value); setSrc('') }}>{state.views.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select>}
+        <Button variant="primary" size="sm" disabled={busy || !workspace} onClick={() => void open()}>{busy ? t('正在打开…', 'Opening…') : state.views.length || state.actions.some(item => /^(open-workbench|open-studio)$/.test(item.id)) ? t('打开', 'Open') : t('打开对话', 'Open conversation')}</Button>
       </>}
+      {activeTask && <div className="ipw-ported-ai-task">
+        <span role="status">{t(...workbenchAiStatus[activeTask.state])} · {activeTask.text}</span>
+        <Button variant="ghost" size="sm" onClick={() => ctx.uiWorkspace.openSession(activeTask.sessionId)}>{t('查看会话', 'View conversation')}</Button>
+      </div>}
     </header>
     {error && <p role="alert">{error} <Button variant="ghost" onClick={() => { setError(''); void load().catch(cause => setError(String(cause.message))) }}>{t('重试', 'Retry')}</Button></p>}
     {src ? <iframe ref={frame} key={src} src={src} title={title} onLoad={syncTheme} sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-popups"/> : <div className="ipw-ported-content">
@@ -204,7 +276,7 @@ function Panel({ ctx, manifest }: { ctx: NativeClient; manifest: DisplayManifest
           <Button variant="primary" type="submit" disabled={busy}>{t('保存连接', 'Save connection')}</Button>
         </form>{Boolean(state.connections.length) && <p>{t('已连接', 'Connected')}: {state.connections.map(item => item.accountId).join(', ')}</p>}</>}
         {Boolean(state.skills.length) && <><h2>{t('可用技能', 'Available Skills')}</h2><ul>{state.skills.map(item => <li key={item.id}>{item.title}</li>)}</ul></>}
-        {state.workspaces.length > 0 && !state.views.length && !state.actions.some(item => /^(open-workbench|open-studio)$/.test(item.id)) && <p>{t('点击“打开”在原生会话中使用此插件', 'Select Open to use this plugin in a native conversation')}</p>}
+        {state.workspaces.length > 0 && !state.views.length && !state.actions.some(item => /^(open-workbench|open-studio)$/.test(item.id)) && <p>{t('点击“打开对话”后，可以在对话中使用此插件', 'Open a conversation to use this plugin')}</p>}
       </>}
     </div>}
   </section>

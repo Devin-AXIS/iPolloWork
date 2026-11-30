@@ -80,7 +80,8 @@ export async function startServer({ dataDir, workspaceRoot, port = 0, token = ra
       if (!executor && !equal(authorization, `Bearer ${token}`)) fail('请使用启动时提供的本地页面地址', 'unauthorized');
       if (request.method === 'GET' && url.pathname === '/api/state') return json(200, state());
       if (request.method === 'POST' && /^\/api\/actions\/[a-z-]+$/.test(url.pathname)) {
-        const context = executor ? { trusted: true, sessionId: request.headers['x-session-id'] } : {};
+        const context = executor ? { trusted: true, sessionId: request.headers['x-session-id'],
+          nativeChannels: request.headers['x-ipw-channels-native'] === '1' } : {};
         return json(200, await operations.action(url.pathname.split('/').pop(), await jsonBody(request), context));
       }
       if (request.method === 'POST' && url.pathname === '/api/media') {

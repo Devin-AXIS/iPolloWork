@@ -1,0 +1,4 @@
+interface:
+  display_name: "医生工作台 · 连续任务"
+  short_description: "一次需求串联文献检索、教学汇报和患者科普，共用证据并集中交付三份初稿"
+  default_prompt: "使用 $medical-workbench-workflow 围绕我给出的主题，连续完成资料检索、5 分钟教学提纲及患教稿，并集中交付带来源的成果。"

@@ -66,6 +66,7 @@ const SCHEMA = `
   CREATE TABLE IF NOT EXISTS accounts (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     handle TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    observed_name TEXT,
     display_name TEXT NOT NULL,
     expected_profile_id TEXT NOT NULL UNIQUE,
     profile_url TEXT NOT NULL,
@@ -242,7 +243,7 @@ function numbers(value: unknown): number[] {
 function accountFromRow(row: Row): AccountBinding {
   return {
     id: Number(row.id),
-    handle: String(row.handle),
+    handle: String(row.observed_name ?? row.handle),
     displayName: String(row.display_name),
     expectedProfileId: String(row.expected_profile_id),
     profileUrl: String(row.profile_url),
@@ -392,6 +393,9 @@ export class OpsDatabase {
       if (!columns.some(column => column.name === 'deleted_at')) {
         this.database.exec('ALTER TABLE accounts ADD COLUMN deleted_at TEXT')
       }
+      if (!columns.some(column => column.name === 'observed_name')) {
+        this.database.exec('ALTER TABLE accounts ADD COLUMN observed_name TEXT')
+      }
       this.database.exec('CREATE UNIQUE INDEX IF NOT EXISTS accounts_browser_profile_idx ON accounts(browser_profile_id)')
       this.seedBrand()
     } catch (error) { this.database.close(); throw error }
@@ -498,6 +502,11 @@ export class OpsDatabase {
     return row ? accountFromRow(row) : null
   }
 
+  getAccountByBrowserProfile(browserProfileId: string): AccountBinding | null {
+    const row = this.database.prepare('SELECT * FROM accounts WHERE browser_profile_id = ? AND deleted_at IS NULL').get(browserProfileId) as Row | undefined
+    return row ? accountFromRow(row) : null
+  }
+
   ensureBrowserProfile(id: number): string {
     const row = this.database.prepare(`UPDATE accounts SET browser_profile_id = COALESCE(browser_profile_id, ?)
       WHERE id = ? AND deleted_at IS NULL AND enabled = 1 RETURNING browser_profile_id`).get(randomUUID(), id) as Row | undefined
@@ -506,23 +515,23 @@ export class OpsDatabase {
   }
 
   createAccount(input: {
-    handle: string; displayName: string; expectedProfileId: string; profileUrl: string; avatarUrl?: string | null;
+    handle: string; displayName: string; expectedProfileId: string; profileUrl: string; avatarUrl?: string | null; observedName?: string;
     workerThreadId?: string | null; browserProfileId?: string | null; position: string; audience: string; noteTone: string; commentTone: string;
     contentColumns: string[]; bannedTopics: string[]; dailyLimit: number;
   }): AccountBinding {
     const timestamp = now()
     const result = this.database.prepare(`INSERT INTO accounts
-      (handle, display_name, expected_profile_id, profile_url, avatar_url, worker_thread_id, browser_profile_id, position, audience,
+      (handle, observed_name, display_name, expected_profile_id, profile_url, avatar_url, worker_thread_id, browser_profile_id, position, audience,
        note_tone, comment_tone, content_columns_json, banned_topics_json, daily_limit, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(expected_profile_id) DO UPDATE SET
-        handle = excluded.handle, display_name = excluded.display_name, profile_url = excluded.profile_url, avatar_url = excluded.avatar_url,
+        handle = excluded.handle, observed_name = excluded.observed_name, display_name = excluded.display_name, profile_url = excluded.profile_url, avatar_url = excluded.avatar_url,
         worker_thread_id = excluded.worker_thread_id, browser_profile_id = excluded.browser_profile_id,
         position = excluded.position, audience = excluded.audience, note_tone = excluded.note_tone, comment_tone = excluded.comment_tone,
         content_columns_json = excluded.content_columns_json, banned_topics_json = excluded.banned_topics_json, daily_limit = excluded.daily_limit,
         enabled = 1, session_status = 'setup', last_verified_at = NULL, last_error = NULL, deleted_at = NULL, updated_at = excluded.updated_at
       WHERE accounts.deleted_at IS NOT NULL RETURNING id`)
-      .get(input.handle, input.displayName, input.expectedProfileId, input.profileUrl, input.avatarUrl ?? null,
+      .get(input.handle, input.observedName ?? null, input.displayName, input.expectedProfileId, input.profileUrl, input.avatarUrl ?? null,
         input.workerThreadId ?? null, input.browserProfileId ?? null, input.position, input.audience, input.noteTone, input.commentTone,
         JSON.stringify(input.contentColumns), JSON.stringify(input.bannedTopics), input.dailyLimit, timestamp, timestamp)
     if (!result) throw new Error('此小红书账号已经接入')

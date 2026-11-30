@@ -52,7 +52,7 @@ function hostRequest(method, params) {
       timer = setTimeout(() => {
         requests.delete(id);
         reject(new Error("当前会话未响应，请重新打开运营台。"));
-      }, method === "ui/account-login" ? 310000 : 15000);
+      }, method === "ui/account-login" ? (params.keepOpen ? 2 * 60 * 60_000 : 11 * 60_000) : 15000);
     requests.set(id, { resolve, reject, timer });
     parent.postMessage({ jsonrpc: "2.0", id, method, params }, "*");
   });
@@ -212,19 +212,23 @@ async function run(key, task) {
 let aiQueue = Promise.resolve();
 function sendAI(text, context) {
   const delivery = aiQueue.then(async () => {
-    await getHost();
-    const updated = await hostRequest("ui/update-model-context", {
+    const host = await getHost();
+    const modelContext = {
       content: [],
       structuredContent: { extensionId: pluginId, ...context },
-    });
-    if (updated?.isError)
-      throw new Error("页面上下文未送达，请重新打开运营台。");
+    };
+    const background = host.hostCapabilities?.experimental?.["ai.ipollo/background-workbench-task"];
+    if (!background) {
+      const updated = await hostRequest("ui/update-model-context", modelContext);
+      if (updated?.isError) throw new Error("页面上下文未送达，请重新打开运营台。");
+    }
     const sent = await hostRequest("ui/message", {
       role: "user",
       content: [{ type: "text", text }],
+      ...(background ? { modelContext } : {}),
     });
     if (sent?.isError) throw new Error("当前 AI 会话未接收命令，任务已保留。");
-    notify("已发送到 AI 对话，结果会自动同步。");
+    notify(sent?.background ? "AI 已接收任务，可在工作台查看进度。" : "已发送到 AI 对话。");
   });
   aiQueue = delivery.catch(() => {});
   return delivery;
@@ -256,9 +260,9 @@ const statusLabels = {
   cancelled: "已取消",
   succeeded: "已完成",
   connected: "已连接",
-  verified: "已连接",
-  connecting: "等待登录",
-  unverified: "待登录",
+  verified: "曾核验",
+  connecting: "未授权",
+  unverified: "本地账号",
   expired: "登录已失效",
   mismatch: "账号不匹配",
   conflict: "账号已绑定",
@@ -398,37 +402,44 @@ async function openTarget(target) {
     browserProfileId: target.browserProfileId || account()?.browserProfileId,
   });
   if (result?.isError)
-    throw new Error("账号浏览器未打开，请从主软件重新打开运营台。");
+    throw new Error("无法打开浏览器，请从主软件重新打开运营台。");
   return result;
 }
-async function connect(id) {
+
+async function connectNativeChannels(item, keepOpen = false) {
   const host = await getHost();
-  if (window.ipolloPortedHost && !host.hostCapabilities?.experimental?.["ai.ipollo/desktop-account-login"])
-    throw new Error("请在支持账号登录的 iPolloWork 桌面版中打开运营台。");
-  const existing = model.data.accounts.find((item) => item.id === id);
-  const target = existing?.status === "verified"
-    ? await action("browser-target", { accountId: id })
-    : await action("connect-account", id ? { accountId: id } : {});
-  const accountId = target.account?.id ?? id;
-  if (model.accountId !== accountId) await selectAccount(accountId);
-  await refresh();
-  if (!window.ipolloPortedHost) {
-    await openTarget(target);
-    return;
-  }
-  notify("请在登录窗口用微信扫码，完成后会自动连接。");
-  const { status } = await hostRequest("ui/account-login", {
+  if (!host.hostCapabilities?.experimental?.["ai.ipollo/channels-native-login"])
+    throw new Error("请用支持内置视频号扫码登录的 iPolloWork 桌面版打开运营台。");
+  const target = keepOpen ? item
+    : (await action("connect-account", item ? { accountId: item.id } : {})).account;
+  const result = await hostRequest("ui/account-login", {
     browserProfileId: target.browserProfileId,
-    ...(!id && { startAtQr: true }),
+    ...(keepOpen && { keepOpen: true }),
   });
   await refresh();
-  if (status === "connected") notify("视频号账号已连接。");
-  else if (status === "closed") notify("登录窗口已关闭，可以重新扫码。");
-  else throw new Error({
-    duplicate: "这个视频号已添加，请切换账号后再试。",
-    mismatch: "登录账号与已绑定账号不同，请切换回原账号。",
-    expired: "暂未识别到登录，请重新扫码并停留在视频号助手首页。",
-  }[status] || "登录窗口暂不可用，请关闭其他登录窗口后重试。");
+  if (result?.status === "connected") {
+    if (!keepOpen) await selectAccount(target.id);
+    notify("视频号已登录，登录状态已保存。");
+    return;
+  }
+  const messages = {
+    closed: "已返回运营台。你可以从账号列表继续扫码。",
+    expired: "登录已失效或扫码窗口已超时，请重新扫码。",
+    mismatch: "扫码的视频号与该账号不一致。",
+    duplicate: "这个视频号已经绑定，请从账号列表打开。",
+    unavailable: "内置视频号窗口暂时不可用，请检查桌面版和系统版本。",
+  };
+  notify(messages[result?.status] || messages.unavailable, result?.status !== "closed");
+}
+function openAccountManagement() {
+  model.accountsOpen = true;
+  model.notice = null;
+  render();
+}
+function accountName(item) {
+  return item?.autoNamed && !item.channelId && item.name === "等待扫码连接"
+    ? "待授权账号"
+    : item?.name || "暂无账号";
 }
 const dispatchKey = (job, reconcile = false) =>
   reconcile ? `reconcile:${job.id}:${job.status}:${job.updatedAt}` : job.id;
@@ -437,8 +448,8 @@ async function executeJob(job, reconcile = false) {
   if (dispatchedJobs.has(key)) return;
   await sendAI(
     reconcile
-      ? "核对视频号任务的实际结果。"
-      : `${jobNames[job.type] || "执行视频号任务"}。`,
+      ? "帮我核对这条视频号任务的结果。"
+      : `帮我${jobNames[job.type] || "处理这条视频号任务"}。`,
     {
       action: reconcile ? "reconcile-job" : "execute-job",
       jobId: job.id,
@@ -448,6 +459,8 @@ async function executeJob(job, reconcile = false) {
   dispatchedJobs.add(key);
 }
 async function prepare(type, extra = {}) {
+  if (account()?.nativeChannels)
+    throw new Error("请从账号管理打开内置视频号后台完成此操作。");
   if (!hostReady) await getHost();
   const result = await action("prepare-job", {
     accountId: requireAccount(),
@@ -515,7 +528,7 @@ function Accounts() {
         h(
           ui.DialogDescription,
           null,
-          "用微信扫码，账号会自动连接。",
+          "在 iPolloWork 内扫码并确认，返回后会自动保存视频号的登录状态。",
         ),
       ),
       model.notice &&
@@ -525,14 +538,17 @@ function Accounts() {
           h(ui.AlertDescription, null, model.notice.message),
         ),
       h(
-        ui.Button,
-        {
-          id: "connect-account",
-          disabled: pending.size > 0,
-          onClick: () => run("connect", () => connect()),
-        },
-        h(ui.Icon, { name: "Plus" }),
-        pending.has("connect") ? "等待扫码…" : "扫码添加账号",
+        "div",
+        { className: "actions" },
+        h(
+          ui.Button,
+          {
+            id: "connect-account",
+            disabled: pending.size > 0,
+            onClick: () => run("connect", () => connectNativeChannels()),
+          },
+          pending.has("connect") ? "等待扫码确认…" : "扫码登录视频号",
+        ),
       ),
       h(
         "div",
@@ -547,7 +563,7 @@ function Accounts() {
               h(
                 "div",
                 null,
-                h("strong", null, item.name),
+                h("strong", null, accountName(item)),
                 h(
                   "p",
                   { className: "caption" },
@@ -557,7 +573,7 @@ function Accounts() {
               h(
                 ui.Badge,
                 { variant: statusVariant(item.status) },
-                statusLabels[item.status] || "待登录",
+                item.status === "verified" && item.nativeChannels ? "已登录" : statusLabels[item.status] || "未授权",
               ),
             ),
             h(
@@ -569,9 +585,9 @@ function Accounts() {
                   variant: "outline",
                   size: "sm",
                   disabled: pending.size > 0,
-                  onClick: () => run("connect", () => connect(item.id)),
+                  onClick: () => run("connect", () => connectNativeChannels(item, item.status === "verified" && item.nativeChannels === true)),
                 },
-                item.status === "verified" ? "检查登录" : "继续登录",
+                item.status === "verified" && item.nativeChannels ? "打开内置后台" : "扫码登录",
               ),
               h(
                 ui.Button,
@@ -588,6 +604,19 @@ function Accounts() {
             ),
           ),
         ),
+      ),
+      h(
+        ui.Button,
+        {
+          variant: "ghost",
+          disabled: pending.size > 0,
+          onClick: () => {
+            model.editing = { name: "" };
+            render();
+          },
+        },
+        h(ui.Icon, { name: "Plus" }),
+        "新建本地账号",
       ),
       editing &&
         h(
@@ -1441,13 +1470,13 @@ function App() {
           h(
             ui.SelectTrigger,
             { id: "account", "aria-label": "当前账号" },
-            h(ui.SelectValue, null, account()?.name || "暂无账号"),
+            h(ui.SelectValue, null, accountName(account())),
           ),
           h(
             ui.SelectContent,
             null,
             ...model.data.accounts.map((item) =>
-              h(ui.SelectItem, { key: item.id, value: item.id }, item.name),
+              h(ui.SelectItem, { key: item.id, value: item.id }, accountName(item)),
             ),
           ),
         ),
@@ -1456,11 +1485,7 @@ function App() {
           {
             id: "manage-account",
             variant: "outline",
-            onClick: () => {
-              model.accountsOpen = true;
-              model.notice = null;
-              render();
-            },
+            onClick: openAccountManagement,
           },
           h(ui.Icon, { name: "Settings" }),
           "账号管理",
@@ -1503,15 +1528,12 @@ function App() {
         { className: "panel empty notice" },
         h(ui.Icon, { name: "Plus", size: "l" }),
         h("h2", null, "连接视频号账号"),
-        h("p", null, "扫码登录后即可管理内容和运营任务。"),
+        h("p", null, "打开账号管理，扫码登录视频号。"),
         h(
           ui.Button,
           {
             id: "add-account",
-            onClick: () => {
-              model.accountsOpen = true;
-              render();
-            },
+            onClick: openAccountManagement,
           },
           "添加账号",
         ),

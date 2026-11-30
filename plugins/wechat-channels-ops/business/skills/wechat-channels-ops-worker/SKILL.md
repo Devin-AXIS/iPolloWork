@@ -20,10 +20,10 @@ description: 在 iPolloWork 当前会话中管理微信视频号本地草稿、�
 
 ## 账号连接
 
-1. 用户可直接在桌面工作台的账号管理弹窗点击「扫码添加账号」。connect-account 会预留账号专属 browserProfileId，桌面登录桥在该会话中打开官方扫码页；扫码进入视频号管理首页后，宿主调用 observe-browser-session，从可见名称和「视频号 ID」完成绑定。未完成扫码或缺少稳定 ID 和名称时保持等待核验。已有账号使用「继续登录」或「检查登录」复用会话。
+1. 用户在账号管理中选择「扫码登录视频号」，用微信扫码并确认。工作台从官方后台核验账号，并保留专属浏览器登录。若账户有 `nativeChannels: true`，发布和评论使用该账号的「打开内置后台」。工具浏览器无法复用此登录。「新建本地账号」可保存账号资料和准备离线草稿。
 2. list-accounts 选择用户指定账号。名称仅为本地标签，unverified/connecting 不是已登录。save-account 只用于编辑本地名称、定位、受众和风格，不得手工伪造已核验状态。
 3. browser-target 直接返回已登录后台 `/platform/`、browserProfileId 和 profileId，避免从站点根路径误落到登录页。使用宿主 ipollowork_browser_open_url，传 **profileId 完整值**（wechat-channels-ops:UUID），后续一直使用该环境及返回的 tabId。ui/open-link 使用单独的 browserProfileId 字段，由宿主加前缀。
-4. 用 ipollowork_browser_snapshot 检查视频号助手可见页面。若仍跳转到登录页，调用 observe-browser-session 记录会话失效；重试登录控件一次后仍需扫码时请用户完成。若页面持续显示「加载失败，点击重试」，说明视频号官方本地登录助手不可用，应提示用户先打开并登录桌面微信，再复用同一账号会话重试；不要换浏览器环境或重复建账号。不代替用户扫码，不读取 Cookie、Local Storage、隐藏接口或其他账号环境。登录后从页面读取实际账号名称和稳定视频号 ID，再调用 verify-account 回写；绑定后的 ID 不可替换。
+4. 用 ipollowork_browser_snapshot 检查视频号助手可见页面。若该浏览器环境显示登录页或平台拒绝嵌入式页面，应报告不可用并由用户在系统浏览器中处理。登录状态与该浏览器环境绑定。仅从已核验页面读取可见账号名称和稳定视频号 ID，再调用 verify-account 回写。绑定后的 ID 不可替换。
 
 ## 草稿与素材
 

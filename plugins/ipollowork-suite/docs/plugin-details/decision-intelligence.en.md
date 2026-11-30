@@ -8,4 +8,4 @@ Use a workspace conversation to investigate a decision or analyze a PowerPoint f
 2. In the right sidebar, select **Add tab → Decision Intelligence**. The map is saved in the current workspace and supports switching between revisions.
 3. Download the map as a standalone web page, or confirm publishing to create a guest link.
 
-An investigation needs a configured model and a writable workspace. Saving through App Data requires an iPolloWork account. Sharing online requires publishing access.
+An investigation needs a configured DSH model and a writable workspace. The plugin can save, open, and download reports from the local workspace. Existing cloud reports remain available through iPolloWork App Data when you sign in. Online sharing requires an iPolloWork account with web publishing access.

@@ -1,0 +1,3 @@
+- insert:
+    - id: doctor-workbench
+      name: '@local/doctor-workbench'

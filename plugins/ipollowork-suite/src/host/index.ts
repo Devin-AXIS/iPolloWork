@@ -28,6 +28,7 @@ import type {} from "@deepseek-ai/dsh-api-session-controller";
 import { Services } from "./services.ts";
 import type { ServiceCenter, ServiceChoice } from "../shared/services.ts";
 import { AccountService, publicAccountState } from "./account.ts";
+import { wechatChannelsRequest } from "./wechat-channels.ts";
 import { mountCapabilityTools } from "./capability-tools.ts";
 import {
   sharingStatus,
@@ -432,6 +433,11 @@ export function apply(ctx: HostContext, input: ConfigInput): void {
             }
             const url = new URL(request.url ?? "/", "http://localhost");
             const path = url.pathname.slice(API.length);
+            if (path === "/wechat-channels" || path.startsWith("/wechat-channels/")) {
+              if (admission.peer.principal?.kind !== "owner") throw new SuiteError("IPW_WECHAT_CHANNELS_FORBIDDEN", 403);
+              json(response, 200, await wechatChannelsRequest(account, config.accountOrigin, path, request.method, lifetime.signal));
+              return;
+            }
             if (path === '/mcp-connections' || path.startsWith('/mcp-connections/')) {
               const peer = admission.peer;
               if (!('principal' in peer) || !peer.principal || typeof peer.principal !== 'object'

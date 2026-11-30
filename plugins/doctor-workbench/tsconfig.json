@@ -1,0 +1,55 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "types": [
+      "node",
+      "react"
+    ],
+    "paths": {
+      "lucide-react": [
+        "./node_modules/lucide-react"
+      ],
+      "react": [
+        "./node_modules/@types/react"
+      ],
+      "react/*": [
+        "./node_modules/@types/react/*"
+      ],
+      "@deepseek-ai/dsh-client-ui-primitives": [
+        "../../.upstream/dsh/packages/client/ui-primitives/lib/types/index.d.ts"
+      ],
+      "@deepseek-ai/dsh-client-ui-slots": [
+        "../../.upstream/dsh/packages/client/ui-slots/lib/types/index.d.ts"
+      ],
+      "@deepseek-ai/dsh-client-ui-conversation/client": [
+        "../../.upstream/dsh/packages/client/ui-conversation/lib/types/client/index.d.ts"
+      ],
+      "@deepseek-ai/dsh-client-ui-session/client": [
+        "../../.upstream/dsh/packages/client/ui-session/lib/types/client/index.d.ts"
+      ],
+      "@deepseek-ai/dsh-api-session-controller/client": [
+        "../../.upstream/dsh/packages/api/session-controller/lib/types/client/index.d.ts"
+      ]
+    }
+  },
+  "include": [
+    "src",
+    "tests",
+    "../_shared/ui/controls.tsx",
+    "../_shared/ui/icons.ts"
+  ]
+}

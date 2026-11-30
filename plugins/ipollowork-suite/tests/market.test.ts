@@ -265,15 +265,15 @@ test('an older or incompatible service catalog cannot replace a newer reviewed b
   const name = '@ipollo/dsh-decision-intelligence', current = studioVersion(name)
   const entry = (version: string, dsh: string) => ({ name, title: 'Service catalog', metadata: { category: 'productivity' },
     versions: [{ version, publishTimestamp: 1, source: { type: 'npm' }, engines: { dsh } }] })
-  for (const dsh of [runtimeVersion, '0.2.2-rc.3']) {
+  const newer = semver.inc(current, 'patch')!
+  for (const [version, dsh] of [['0.0.1', runtimeVersion], [newer, '0.2.2-rc.3']] as const) {
     const state = await readMarket('catalog/index.json', { listBundles: async () => [] }, runtimeVersion, 'en', 1048576,
-      { curated: [entry('1.0.2', dsh)] })
+      { curated: [entry(version, dsh)] })
     const item = state.items.find(item => item.name === name)!
     assert.equal(item.version, current)
     assert.equal(item.compatible, true)
     assert(item.spec.startsWith('file:'))
   }
-  const newer = semver.inc(current, 'patch')!
   const state = await readMarket('catalog/index.json', { listBundles: async () => [] }, runtimeVersion, 'en', 1048576,
     { curated: [entry(newer, runtimeVersion)] })
   assert.equal(state.items.find(item => item.name === name)?.version, newer)

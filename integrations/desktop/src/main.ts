@@ -75,7 +75,9 @@ import { DesktopUpdateDialog, type UpdateDialogOptions } from './update-dialog.t
 import { readDesktopRuntime } from './runtime-tree.ts'
 import { DesktopBrowserGuests } from './browser-guests.ts'
 import { DesktopSocialLogin, socialLoginRequest, type SocialLoginObservation } from './social-login.ts'
+import { openNativeWechatChannels } from './native-wechat-channels.ts'
 import { EnterpriseDesktop } from './enterprise-browser.ts'
+import { DesktopWechatChannelsAuthorization } from './wechat-channels-authorization.ts'
 import { installDesktopShortcuts } from './keyboard.ts'
 import { DesktopUpdateOverlays } from './update-overlay.ts'
 import { DesktopQuitConfirmation } from './quit-confirmation.ts'
@@ -522,7 +524,13 @@ async function main(): Promise<void> {
   let hostUrl: string | undefined
   let hostCookie: string | undefined
   const browserGuests = new DesktopBrowserGuests(() => hostUrl)
-  const socialLogin = new DesktopSocialLogin()
+  const nativeChannelsDirectory = app.isPackaged
+    ? join(process.resourcesPath, 'runtime', 'wechat-channels-browser')
+    : join(app.getAppPath(), '.desktop-build', 'wechat-channels-browser')
+  const socialLogin = new DesktopSocialLogin((owner, input, observe) => openNativeWechatChannels(
+    nativeChannelsDirectory, join(app.getPath('userData'), 'wechat-channels-browser'), owner, input, observe,
+  ))
+  const wechatChannels = new DesktopWechatChannelsAuthorization()
   const enterpriseDesktop = new EnterpriseDesktop(join(app.getPath('userData'), 'organization-browser'), () => hostUrl, applicationIconPath)
   let injections: readonly unknown[] = []
   let welcomeBackend: DesktopWelcomeBackend | undefined
@@ -568,15 +576,26 @@ async function main(): Promise<void> {
   const backend = new DesktopBackendController((onFailure) => {
     const hostInspectPort = developmentHostInspectPort(development)
     const host = new DesktopHostProcess(resources.node, resources.dsh, activeProject,
-      hostInspectPort, { ...hostEnvironment, DSH_CLIENT_VERSION: desktopClientVersion(), IPOLLOWORK_DESKTOP_VERSION: app.getVersion(), IPOLLOWORK_DESKTOP_VAULT: '1' }, onFailure,
+      hostInspectPort, { ...hostEnvironment, DSH_CLIENT_VERSION: desktopClientVersion(), IPOLLOWORK_DESKTOP_VERSION: app.getVersion(),
+        IPOLLOWORK_DESKTOP_VAULT: '1', IPOLLOWORK_DESKTOP_WECHAT_CHANNELS: '1' }, onFailure,
       primaryRuntime,
       resources, (next) => { platformView.setSession(next) }, (record) => {
         operationJournal ??= new OperationJournal(join(app.getPath('userData'), 'plugin-operations'), {
           segmentBytes: 256 * 1024, recordBytes: 4096, queuedBytes: 64 * 1024,
         })
         operationJournal.enqueue(JSON.stringify(record))
-      }, message => message.operation === 'open' && (quitting || shuttingDown || isMandatory())
-        ? Promise.reject(new Error('Desktop organization browser is unavailable')) : enterpriseDesktop.handle(message))
+      }, async message => {
+        if ((message.operation === 'open' || message.operation === 'wechat-channels-open')
+          && (quitting || shuttingDown || isMandatory())) throw new Error('The desktop browser is unavailable')
+        if (message.operation === 'wechat-channels-open') {
+          const owner = currentMainWindow()
+          if (!owner) throw new Error('The workbench window is unavailable')
+          return wechatChannels.open(owner, message.value)
+        }
+        if (message.operation === 'wechat-channels-close') return wechatChannels.close(message.value)
+        if (message.operation === 'close' || message.operation === 'clear') wechatChannels.close()
+        return enterpriseDesktop.handle(message)
+      })
     return {
       start: async () => {
         const ready = await host.start()

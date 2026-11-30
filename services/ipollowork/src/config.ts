@@ -65,6 +65,10 @@ const environment = z.object({
   USAGE_LIMITS_ENABLED: z.enum(["true", "false"]).default("false"),
   USAGE_UTC_OFFSET_MINUTES: z.coerce.number().int().min(-720).max(840).default(480),
   MINIMUM_MARGIN_BPS: z.coerce.number().int().min(0).max(9000).default(3000),
+  WECHAT_CHANNELS_COMPONENT_APP_ID: z.string().regex(/^wx[a-f\d]{16}$/i).optional(),
+  WECHAT_CHANNELS_COMPONENT_APP_SECRET: z.string().regex(/^[a-f\d]{32}$/i).optional(),
+  WECHAT_CHANNELS_MESSAGE_TOKEN: z.string().regex(/^[A-Za-z0-9]{3,32}$/).optional(),
+  WECHAT_CHANNELS_ENCODING_AES_KEY: z.string().regex(/^[A-Za-z0-9]{43}$/).optional(),
   MEMBERSHIP_OPERATING_RESERVE_FEN: z.coerce
     .number()
     .int()
@@ -147,8 +151,16 @@ export interface Config {
   usageUtcOffsetMinutes: number;
   usageLimitsEnabled: boolean;
   minimumMarginBps: number;
+  wechatChannels?: WechatChannelsConfig;
   membershipOperatingReserveFen: number;
   appData?: AppDataConfig;
+}
+
+export interface WechatChannelsConfig {
+  appId: string;
+  appSecret: string;
+  messageToken: string;
+  encodingAesKey: string;
 }
 
 /** Resolve one deployment; the local secret persists across restarts. */
@@ -157,6 +169,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     Object.fromEntries(Object.entries(env).filter(([, v]) => v !== "")),
   );
   const origin = new URL(value.SERVICE_ORIGIN);
+  const wechatChannelsValues = [value.WECHAT_CHANNELS_COMPONENT_APP_ID, value.WECHAT_CHANNELS_COMPONENT_APP_SECRET,
+    value.WECHAT_CHANNELS_MESSAGE_TOKEN, value.WECHAT_CHANNELS_ENCODING_AES_KEY];
+  if (wechatChannelsValues.some(Boolean) && !wechatChannelsValues.every(Boolean))
+    throw new Error("Set all four WeChat Channels third-party platform settings together");
+  if (wechatChannelsValues.every(Boolean) && origin.protocol !== "https:")
+    throw new Error("WeChat Channels authorization requires an HTTPS SERVICE_ORIGIN");
   if (
     origin.pathname !== "/" ||
     origin.search ||
@@ -261,6 +279,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     usageUtcOffsetMinutes: value.USAGE_UTC_OFFSET_MINUTES,
     usageLimitsEnabled: value.USAGE_LIMITS_ENABLED === "true",
     minimumMarginBps: value.MINIMUM_MARGIN_BPS,
+    wechatChannels: value.WECHAT_CHANNELS_COMPONENT_APP_ID ? {
+      appId: value.WECHAT_CHANNELS_COMPONENT_APP_ID, appSecret: value.WECHAT_CHANNELS_COMPONENT_APP_SECRET!,
+      messageToken: value.WECHAT_CHANNELS_MESSAGE_TOKEN!, encodingAesKey: value.WECHAT_CHANNELS_ENCODING_AES_KEY!,
+    } : undefined,
     membershipOperatingReserveFen: value.MEMBERSHIP_OPERATING_RESERVE_FEN,
     appData: value.APP_DATA_DATABASE_URL
       ? {

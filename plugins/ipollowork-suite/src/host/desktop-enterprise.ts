@@ -5,6 +5,10 @@ export function hasEnterpriseDesktop(): boolean {
   return process.env.IPOLLOWORK_DESKTOP_VAULT === "1" && process.connected === true;
 }
 
+export function hasWechatChannelsDesktop(): boolean {
+  return hasEnterpriseDesktop() && process.env.IPOLLOWORK_DESKTOP_WECHAT_CHANNELS === "1";
+}
+
 const pending = new Map<string, (ok: boolean, value?: unknown) => void>();
 function receive(message: unknown) {
   if (typeof message !== "object" || message === null || !("type" in message)
@@ -16,12 +20,12 @@ function disconnected() {
 }
 
 /** This channel goes to the desktop parent. It is never served to the renderer. */
-export async function desktopEnterprise(operation: "seal" | "unseal" | "open" | "close" | "clear", value?: unknown): Promise<unknown> {
+export async function desktopEnterprise(operation: "seal" | "unseal" | "open" | "close" | "clear" | "wechat-channels-open" | "wechat-channels-close", value?: unknown): Promise<unknown> {
   if (!hasEnterpriseDesktop() || !process.send) throw new SuiteError("IPW_DESKTOP_REQUIRED", 503);
   const id = randomUUID();
   return new Promise((resolve, reject) => {
     const fail = () => finish(false);
-    const timeout = setTimeout(fail, 30_000);
+    const timeout = setTimeout(fail, operation.startsWith("wechat-channels-") ? 2500 : 30_000);
     timeout.unref();
     function finish(ok: boolean, result?: unknown) {
       clearTimeout(timeout);

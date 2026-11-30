@@ -1,7 +1,7 @@
 import { applyWorkspaceTheme } from './workspace-theme.mjs';
 
 export function createBridge(onContext, onTool, onTeardown) {
-  let nextId = 0, initialized = false;
+  let nextId = 0, initialized = false, backgroundTasks = false;
   const pending = new Map();
   function request(method, params = {}, signal) {
     const id = ++nextId;
@@ -39,10 +39,12 @@ export function createBridge(onContext, onTool, onTeardown) {
   });
   return {
     request,
+    supportsBackgroundTasks: () => backgroundTasks,
     async start() {
       theme({});
       if (parent === window) throw new Error('请从 iPolloWork 插件详情打开；本地预览请运行开发服务');
       const result = await request('ui/initialize', { protocolVersion: '2025-11-21', appInfo: { name: 'iPolloWork 短片工作台', version: '0.1.0' }, appCapabilities: { tools: {}, availableDisplayModes: ['inline', 'fullscreen'] } });
+      backgroundTasks = result.hostCapabilities?.experimental?.['ai.ipollo/background-workbench-task'] === true;
       theme(result.hostContext || {}); initialized = true;
       parent.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/initialized', params: {} }, '*');
       return result;
