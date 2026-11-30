@@ -8,6 +8,7 @@ on:
         description: Existing published numeric release to archive in both regions
         required: true
 permissions:
+  id-token: write
   contents: read
 # Serialize all website-pointer writers with normal release publication.
 concurrency:
@@ -22,22 +23,21 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
-      IPOLLO_OSS_ACCESS_KEY_ID: ${{ secrets.IPOLLO_OSS_ACCESS_KEY_ID }}
-      IPOLLO_OSS_ACCESS_KEY_SECRET: ${{ secrets.IPOLLO_OSS_ACCESS_KEY_SECRET }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Require dual-region OSS credentials
-        env:
-          OSS_ACCESS_KEY_ID: ${{ secrets.IPOLLO_OSS_ACCESS_KEY_ID }}
-          OSS_ACCESS_KEY_SECRET: ${{ secrets.IPOLLO_OSS_ACCESS_KEY_SECRET }}
-        run: |
-          test -n "$OSS_ACCESS_KEY_ID" || { echo "Configure IPOLLO_OSS_ACCESS_KEY_ID in Actions Secrets"; exit 1; }
-          test -n "$OSS_ACCESS_KEY_SECRET" || { echo "Configure IPOLLO_OSS_ACCESS_KEY_SECRET in Actions Secrets"; exit 1; }
       - uses: actions/setup-node@v4
         with:
           node-version: '24.22.3'
+      - name: Obtain temporary OSS credentials through GitHub OIDC
+        uses: aliyun/configure-aliyun-credentials-action@1e5248c8d5d93a8781ac344a68e19a43341e79e6
+        with:
+          role-to-assume: acs:ram::1369978658055461:role/ipollowork-release-oss
+          oidc-provider-arn: acs:ram::1369978658055461:oidc-provider/github-actions-ipollowork
+          audience: sts.aliyuncs.com
+          role-session-expiration: 3600
+          role-session-name: ipollowork-release-${{ github.run_id }}
       - name: Require a public stable release
         run: |
           release_api=$(gh release view "$RELEASE_TAG" --json apiUrl --jq .apiUrl)

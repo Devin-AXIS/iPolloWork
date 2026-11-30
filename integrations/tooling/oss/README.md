@@ -12,13 +12,16 @@ after the public release passes its existing update-feed checks.
 | `ipollo-official-site-sg` | `ap-southeast-1` | `https://ipollo.ai` |
 | `ipollo-official-site-cn` | `cn-beijing` | `https://work.ipollo.net` |
 
-Configure `IPOLLO_OSS_ACCESS_KEY_ID` and `IPOLLO_OSS_ACCESS_KEY_SECRET` as repository
-Actions secrets or secrets in the existing `release-mirror` environment. Use a RAM
-identity limited to `oss:GetObject`, `oss:PutObject`, `oss:DeleteObject`,
-`oss:AbortMultipartUpload`, and `oss:ListParts` on these two buckets' `downloads/*`
-and `data/desktop-downloads.json` objects. The buckets must retain their existing
-public-download policy. [ram-policy.json](ram-policy.json) provides the scoped
-policy. No credentials belong in this directory or the website.
+GitHub Actions uses the official Alibaba Cloud OIDC action, pinned to its reviewed
+commit, to obtain one-hour STS credentials. No long-term AccessKey is stored in
+GitHub. The identity provider is github-actions-ipollowork, with issuer
+https://token.actions.githubusercontent.com and audience sts.aliyuncs.com. The
+ipollowork-release-oss RAM role trusts only this repository's release-mirror
+environment. [role-trust-policy.json](role-trust-policy.json) defines that boundary.
+[ram-policy.json](ram-policy.json) limits access to the two download prefixes and
+website pointers. Preserve the existing environment protection rules and bucket
+public-download policy. Local operator use may provide the existing IPOLLO_OSS_*
+environment credentials instead; credentials never belong in source or the website.
 
 Assets are stored under `downloads/v<version>/<asset-set-sha256-prefix>/` with their
 original filenames. The 16-character revision covers every asset name, byte size,

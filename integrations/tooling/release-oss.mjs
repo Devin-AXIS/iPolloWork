@@ -80,12 +80,12 @@ export async function activateMirrors(pointer, stores, isLatest, fetchPublic = p
 }
 
 function ossStores() {
-  const accessKeyId = process.env.IPOLLO_OSS_ACCESS_KEY_ID
-  const accessKeySecret = process.env.IPOLLO_OSS_ACCESS_KEY_SECRET
-  if (!accessKeyId || !accessKeySecret) throw new Error('Configure IPOLLO_OSS_ACCESS_KEY_ID and IPOLLO_OSS_ACCESS_KEY_SECRET in GitHub Actions Secrets')
+  const accessKeyId = process.env.IPOLLO_OSS_ACCESS_KEY_ID || process.env.ALIBABA_CLOUD_ACCESS_KEY_ID
+  const accessKeySecret = process.env.IPOLLO_OSS_ACCESS_KEY_SECRET || process.env.ALIBABA_CLOUD_ACCESS_KEY_SECRET
+  if (!accessKeyId || !accessKeySecret) throw new Error('Obtain temporary OSS credentials using the configured GitHub OIDC role')
   const OSS = createRequire(new URL('./oss/package.json', import.meta.url))('ali-oss')
   return sites.map(site => {
-    const client = new OSS({ ...site, accessKeyId, accessKeySecret, stsToken: process.env.IPOLLO_OSS_SECURITY_TOKEN || undefined, secure: true, authorizationV4: true, timeout: 120000, retryMax: 3 })
+    const client = new OSS({ ...site, accessKeyId, accessKeySecret, stsToken: process.env.IPOLLO_OSS_SECURITY_TOKEN || process.env.ALIBABA_CLOUD_SECURITY_TOKEN || undefined, secure: true, authorizationV4: true, timeout: 120000, retryMax: 3 })
     return {
       site,
       async upload(key, file, headers) {

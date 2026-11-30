@@ -11,13 +11,14 @@
 | `ipollo-official-site-sg` | `ap-southeast-1` | `https://ipollo.ai` |
 | `ipollo-official-site-cn` | `cn-beijing` | `https://work.ipollo.net` |
 
-在仓库 Actions Secrets 或既有 `release-mirror` 环境中配置
-`IPOLLO_OSS_ACCESS_KEY_ID` 和 `IPOLLO_OSS_ACCESS_KEY_SECRET`。
-RAM 身份只需对上述两个 Bucket 的 `downloads/*` 和
-`data/desktop-downloads.json` 对象拥有 `oss:GetObject`、`oss:PutObject`、
-`oss:DeleteObject`、`oss:AbortMultipartUpload`、`oss:ListParts` 权限。
-Bucket 保留现有公开下载策略。[ram-policy.json](ram-policy.json) 提供对应的最小权限
-策略。不要把凭据放入源码或官网。
+GitHub Actions 使用锁定提交的阿里云官方 OIDC Action 换取有效期一小时的
+STS 临时凭据，不在 GitHub 保存长期 AccessKey。身份提供商为
+github-actions-ipollowork，颁发者为 https://token.actions.githubusercontent.com，
+受众为 sts.aliyuncs.com。ipollowork-release-oss 角色只信任本仓库的
+release-mirror 环境。[role-trust-policy.json](role-trust-policy.json) 定义信任边界，
+[ram-policy.json](ram-policy.json) 限制为两个 Bucket 的下载目录和清单。
+保留现有环境保护规则和 Bucket 公开下载策略。本地操作者也可通过既有的
+IPOLLO_OSS_* 环境变量提供凭据。不要把凭据放入源码或官网。
 
 附件保留原文件名，存放在 `downloads/v<版本>/<附件集合SHA256前16位>/`。
 修订号覆盖所有附件的名称、字节数和 SHA-256，同一版本重新打包后也会生成新的
