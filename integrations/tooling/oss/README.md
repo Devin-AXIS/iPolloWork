@@ -51,10 +51,10 @@ Select the current release tag rather than maintaining a pinned version in websi
 source. For a normal new release use `ipollo-publish.yml` as before. The website's
 single button selects Windows x64, Mac arm64/x64 or Linux x64 and opens the
 same-origin resolver. That resolver requests the live pointer on every click,
-checks the matching OSS object with HEAD and its byte size, and uses GitHub Latest
+checks the matching regional OSS endpoint with HEAD and its byte size, and uses GitHub Latest
 when the pointer/file is missing, invalid, syncing or timed out. A download already
 in progress cannot be automatically retried by static-page JavaScript; the resolver
-also offers a backup link. The installed application's update feed is unchanged.
+also offers a backup link. Both buckets allow only GET/HEAD CORS from their website origins; installer bodies are downloaded directly from OSS rather than relayed by the website server. The installed application's update feed is unchanged.
 
 CI installs this locked transport with `npm ci --ignore-scripts` in this directory.
 It is not a desktop runtime dependency. Keep old versioned directories available.

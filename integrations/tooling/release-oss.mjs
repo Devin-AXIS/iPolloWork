@@ -29,7 +29,8 @@ export function websiteManifest(manifest) {
 }
 
 async function publicResponse(site, key, method = 'GET') {
-  return fetch(`${site.origin}/${key}?verify=${Date.now()}`, { method, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(15 * 60 * 1000) })
+  const origin = key.startsWith('downloads/') ? `https://${site.bucket}.${site.region}.aliyuncs.com` : site.origin
+  return fetch(`${origin}/${key}?verify=${Date.now()}`, { method, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(15 * 60 * 1000) })
 }
 
 export async function stageMirrors(manifest, directory, stores, fetchPublic = publicResponse) {

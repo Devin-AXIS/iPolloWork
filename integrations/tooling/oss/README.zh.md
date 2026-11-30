@@ -42,8 +42,8 @@ gh workflow run release-mirror.yml --ref main -f release_tag=v1.0.23
 使用实际当前版本，不要在官网源码维护固定版本号。发布新版本继续使用
 `ipollo-publish.yml`。官网保留一个按钮，识别 Windows x64、Mac arm64/x64 和
 Linux x64，打开同站点下载解析页。每次点击都会重新获取实时清单，通过 HEAD 和
-字节数检查对应 OSS 文件。清单或文件缺失、无效、同步中或超时时使用 GitHub
-Latest。静态网页无法监控已开始的文件传输，解析页同时提供备用下载链接。
+字节数检查对应区域的 OSS 文件。清单或文件缺失、无效、同步中或超时时使用 GitHub
+Latest。静态网页无法监控已开始的文件传输，解析页同时提供备用下载链接。两个 Bucket 仅允许各自官网来源的 GET/HEAD 跨域读取，安装包直接从 OSS 下载，不经过官网服务器中转。
 软件内自动更新的地址保持既有配置。
 
 CI 在此目录通过 `npm ci --ignore-scripts` 安装锁定的传输依赖，不加入桌面端运行时。
