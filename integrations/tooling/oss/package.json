@@ -1,0 +1,8 @@
+{
+  "name": "@ipollo/release-oss-tooling",
+  "private": true,
+  "description": "CI-only OSS transport for verified release mirrors",
+  "dependencies": {
+    "ali-oss": "6.23.0"
+  }
+}

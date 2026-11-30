@@ -6,10 +6,6 @@ on:
       release_tag:
         description: Complete numeric draft release, for example v1.0.3
         required: true
-      mirror:
-        description: Also dispatch synchronization to configured mainland storage
-        type: boolean
-        default: false
       promote_preview:
         description: Promote an existing public preview after every platform has qualified
         type: boolean
@@ -26,14 +22,24 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    environment: release-mirror
+    timeout-minutes: 90
     env:
       GH_TOKEN: ${{ github.token }}
       RELEASE_TAG: ${{ inputs.release_tag }}
+      IPOLLO_OSS_ACCESS_KEY_ID: ${{ secrets.IPOLLO_OSS_ACCESS_KEY_ID }}
+      IPOLLO_OSS_ACCESS_KEY_SECRET: ${{ secrets.IPOLLO_OSS_ACCESS_KEY_SECRET }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Require dual-region OSS credentials
+        env:
+          OSS_ACCESS_KEY_ID: ${{ secrets.IPOLLO_OSS_ACCESS_KEY_ID }}
+          OSS_ACCESS_KEY_SECRET: ${{ secrets.IPOLLO_OSS_ACCESS_KEY_SECRET }}
+        run: |
+          test -n "$OSS_ACCESS_KEY_ID" || { echo "Configure IPOLLO_OSS_ACCESS_KEY_ID in Actions Secrets"; exit 1; }
+          test -n "$OSS_ACCESS_KEY_SECRET" || { echo "Configure IPOLLO_OSS_ACCESS_KEY_SECRET in Actions Secrets"; exit 1; }
       - uses: actions/setup-node@v4
         with:
           node-version: '24.22.3'
@@ -57,11 +63,21 @@ jobs:
           version="${RELEASE_TAG#v}"
           gh release upload "$RELEASE_TAG" release-assets/stable-mac.yml release-assets/stable.yml release-assets/IPOLLO-SHA256SUMS.txt \
             "release-assets/ipollowork-win-x64-$version.exe" release-assets/ipollowork-*-latest.* --clobber
+      - name: Install CI-only OSS transport
+        working-directory: integrations/tooling/oss
+        run: npm ci --ignore-scripts --registry=https://registry.npmjs.org
+      - name: Require verified copies in both website OSS buckets
+        run: |
+          release_api=$(gh release view "$RELEASE_TAG" --json apiUrl --jq .apiUrl)
+          gh api "$release_api" > mirror-release.json
+          node integrations/tooling/release-oss.mjs stage mirror-release.json release-assets
       - name: Publish Latest
         id: publish-latest
         run: gh release edit "$RELEASE_TAG" --draft=false --prerelease=false --latest
       - name: Verify public update feeds and every referenced download
         run: node integrations/tooling/release-publication.mjs verify release.json "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/" release-assets
+      - name: Activate verified website downloads in both regions
+        run: node integrations/tooling/release-oss.mjs activate mirror-release.json release-assets
       - name: Restore the previous Latest if public verification fails
         if: failure() && steps.publish-latest.outcome == 'success'
         run: |
@@ -69,6 +85,3 @@ jobs:
             previous=$(node -p 'JSON.parse(require("fs").readFileSync("previous-release.json", "utf8")).tag_name')
             gh release edit "$previous" --latest
           fi
-      - name: Synchronize exact release bytes to the mainland mirror
-        if: inputs.mirror
-        run: gh workflow run release-mirror.yml --ref main -f "release_tag=$RELEASE_TAG" -f publish_draft=false
