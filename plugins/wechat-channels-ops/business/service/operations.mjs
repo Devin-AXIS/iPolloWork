@@ -21,10 +21,26 @@ export class Operations {
     this.media = new Media(store, dataDir, workspaceRoot);
     this.jobs = new Jobs(store, this.media);
   }
-  state() {
-    return { accounts: this.store.list('account', null, 50), drafts: this.store.list('draft'),
-      assets: this.store.list('asset'), jobs: this.store.list('job'), videos: this.store.list('video'),
-      comments: this.store.list('comment'), localOnly: true, limit: 100 };
+  listAccounts() {
+    const accounts = this.store.list('account', null, 50);
+    const isEmptyScan = account => account.autoNamed && !account.channelId && !account.verifiedAt
+      && !account.positioning && !account.audience && !account.tone && !this.store.hasAccountRecords(account.id);
+    const emptyScans = accounts.filter(isEmptyScan);
+    const pending = emptyScans.find(account => account.status !== 'conflict');
+    const hidden = new Set(emptyScans.filter(account => account !== pending).map(account => account.id));
+    return accounts.filter(account => !hidden.has(account.id));
+  }
+  state(scope) {
+    const accounts = this.listAccounts();
+    const selected = scope && (scope.accountId ? accounts.find(account => account.id === scope.accountId) : accounts[0]);
+    const list = kind => scope && !selected ? [] : this.store.list(kind, selected?.id);
+    const videos = list('video');
+    const video = scope && (videos.find(item => item.id === scope.videoId)
+      ?? (videos.length === 1 ? videos[0] : undefined));
+    const comments = scope ? (video ? this.store.videoComments(selected.id, video.id, video.commentsSyncJobId) : [])
+      : this.store.list('comment');
+    return { accounts, drafts: list('draft'), assets: this.store.list('asset'), jobs: list('job'), videos, comments,
+      ...(scope && { selectedAccountId: selected?.id ?? '' }), localOnly: true, limit: 100 };
   }
   saveAccount(input) {
     const prior = input.id ? record(this.store, 'account', input.id) : null;
@@ -132,6 +148,8 @@ export class Operations {
   }
   async prepareJob(input, context = {}) {
     const account = record(this.store, 'account', input.accountId);
+    if (account.nativeChannels && !context.nativeAutomation)
+      fail('当前会话没有该账号的 AI 浏览器工具。请在支持视频号 AI 操作的 iPolloWork Windows 桌面端运行。', 'native_browser_unavailable');
     if (!['publish', 'sync-videos', 'sync-comments', 'reply'].includes(input.type)) fail('任务类型无效');
     const operationKey = text(input.operationKey, '操作标识', 700);
     let payload;
@@ -143,16 +161,28 @@ export class Operations {
       payload = { draftId: draft.id, revision: draft.revision, title: draft.title, description: draft.description,
         topics: draft.topics, assetId: draft.assetId, coverId: draft.coverId };
     } else if (input.type === 'reply') {
-      const comment = record(this.store, 'comment', input.commentId, account.id);
-      payload = { commentId: comment.id, videoId: comment.videoId, author: comment.author,
-        originalText: comment.body, body: text(input.body, '回复内容', 1000) };
+      const body = text(input.body, '回复内容', 1000);
+      if (input.commentId || !account.nativeChannels || !context.nativeAutomation) {
+        const comment = record(this.store, 'comment', input.commentId, account.id);
+        const remoteCommentId = text(comment.remoteId ?? '', '平台评论 ID', 200, false);
+        payload = { commentId: comment.id, videoId: comment.videoId, author: comment.author, originalText: comment.body, body,
+          ...(remoteCommentId && { remoteCommentId }) };
+      } else {
+        payload = { videoTitle: text(input.videoTitle, '目标作品标题或描述', 300),
+          author: text(input.targetAuthor, '评论作者', 200), originalText: text(input.targetComment, '原评论全文', 2000), body };
+      }
     } else {
       payload = input.type === 'sync-comments' ? { videoId: record(this.store, 'video', input.videoId, account.id).id } : {};
     }
     return this.store.transaction(() => {
       const existing = this.store.byOperation('job', account.id, operationKey);
       if (existing) {
-        if (existing.type !== input.type || JSON.stringify(existing.payload) !== JSON.stringify(payload)) fail('同一操作标识已绑定其他内容，请核对原任务', 'conflict');
+        const previous = JSON.stringify(existing.payload);
+        const { remoteCommentId, ...previousFormat } = payload;
+        const legacyReply = input.type === 'reply' && remoteCommentId && !Object.hasOwn(existing.payload, 'remoteCommentId')
+          && previous === JSON.stringify(previousFormat);
+        if (existing.type !== input.type || (previous !== JSON.stringify(payload) && !legacyReply))
+          fail('同一操作标识已绑定其他内容，请核对原任务', 'conflict');
         return { job: existing, reused: true };
       }
       const jobs = this.store.list('job', account.id, 1000);
@@ -161,7 +191,7 @@ export class Operations {
       if (duplicate) return { job: duplicate, reused: true };
       if (this.store.count('job') >= 1000) fail('任务数量已达本地上限');
       return { job: this.store.put('job', { id: randomUUID(), accountId: account.id, type: input.type,
-        operationKey, payload, status: 'prepared', sessionId: context.sessionId || null,
+        operationKey, payload, status: 'prepared', sessionId: account.nativeChannels ? null : context.sessionId || null,
         createdAt: now(), updatedAt: now(), evidence: '', resultUrl: '' }) };
     });
   }
@@ -170,8 +200,16 @@ export class Operations {
     const executorOnly = ['observe-browser-session', 'verify-account', 'claim-job', 'mark-submitting', 'report-job', 'reconcile-job'];
     if (executorOnly.includes(name) && (!context.trusted || !context.sessionId)) fail('此操作需要主软件会话执行', 'host_required');
     switch (name) {
-      case 'studio-state': return this.state();
-      case 'list-accounts': return { accounts: this.store.list('account', null, 50) };
+      case 'studio-state': {
+        if (input.accountId === undefined) {
+          if (input.videoId !== undefined) fail('指定作品前请先选择账号');
+          return this.state();
+        }
+        const accountId = record(this.store, 'account', input.accountId).id;
+        const videoId = input.videoId === undefined ? undefined : record(this.store, 'video', input.videoId, accountId).id;
+        return this.state({ accountId, videoId });
+      }
+      case 'list-accounts': return { accounts: this.listAccounts() };
       case 'save-account': return this.saveAccount(input);
       case 'connect-account': return this.connectAccount(input);
       case 'observe-browser-session': return this.observeBrowserSession(input, context);
@@ -180,6 +218,10 @@ export class Operations {
       case 'import-media': return { asset: await this.media.import(input.sourcePath) };
       case 'prepare-job': return this.prepareJob(input, context);
       case 'get-job': return { job: record(this.store, 'job', input.jobId) };
+      case 'retry-job': {
+        if (!context.workbenchOwner) fail('请在视频号运营台重新发起发布', 'forbidden');
+        return this.jobs.retry(input);
+      }
       case 'cancel-job': {
         const job = record(this.store, 'job', input.jobId);
         if (job.status !== 'prepared') fail('只能取消尚未执行的任务');

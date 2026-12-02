@@ -58,7 +58,9 @@ export async function startServer({ dataDir, workspaceRoot, port = 0, token = ra
       if (request.method === 'GET' && url.pathname === '/api/state') return json(200, operations.state());
       if (request.method === 'POST' && url.pathname === '/api/settings') return json(200, operations.saveSettings(await jsonBody(request)));
       if (request.method === 'POST' && /^\/api\/actions\/[a-z-]+$/.test(url.pathname)) {
-        return json(200, await operations.action(url.pathname.split('/').pop(), await jsonBody(request)));
+        return json(200, await operations.action(url.pathname.split('/').pop(), await jsonBody(request), {
+          profileBrowserAvailable: request.headers['x-ipollo-profile-browser'] !== 'unavailable',
+        }));
       }
       if (request.method === 'POST' && url.pathname === '/api/media') {
         if (uploads >= 2) fail('已有两个素材正在上传，请稍后重试', 'upload_busy');

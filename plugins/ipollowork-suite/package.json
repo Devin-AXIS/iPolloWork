@@ -86,9 +86,9 @@
     "catalog/packages/ipollo-dsh-media-studio-1.0.0-a9083b101627.tgz",
     "catalog/packages/ipollo-dsh-decision-intelligence-1.0.0-79103a2668ea.tgz",
     "catalog/packages/ipollo-dsh-wechat-official-1.0.0-6cb8b5017c27.tgz",
-    "catalog/packages/ipollo-dsh-douyin-ops-1.0.0-252e33edcba8.tgz",
-    "catalog/packages/ipollo-dsh-xiaohongshu-ops-1.0.0-dd681fbf6465.tgz",
-    "catalog/packages/ipollo-dsh-wechat-channels-ops-1.0.0-6d4b096f5fd6.tgz",
+    "catalog/packages/ipollo-dsh-douyin-ops-1.0.4-139187ada322.tgz",
+    "catalog/packages/ipollo-dsh-xiaohongshu-ops-1.0.6-b8c29fc95ae5.tgz",
+    "catalog/packages/ipollo-dsh-wechat-channels-ops-1.0.4-745e42b245f8.tgz",
     "catalog/packages/local-doctor-workbench-1.0.0-ed1641501400.tgz"
   ],
   "dsh": {

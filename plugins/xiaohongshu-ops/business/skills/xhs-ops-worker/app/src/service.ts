@@ -49,8 +49,12 @@ export class OpsService {
       destinationUrl: input.type === 'publish_note' ? config.xhs.creatorUrl : input.targetUrl,
       expectedHandle: account.handle, expectedProfileId: account.expectedProfileId, expectedProfileUrl: account.profileUrl,
       browserProfileId: account.browserProfileId ? `xiaohongshu-ops:${account.browserProfileId}` : null,
-      ...(input.type === 'publish_note' ? { title: input.title, body: input.body, topics: input.topics, mediaKind: input.mediaKind ?? 'image' } : { targetUrl: input.targetUrl, commentBody: input.body, targetCommentText: input.targetCommentText, targetAuthor: input.targetAuthor }),
-      evidence: { sessionExecution: true, inputHash: createHash('sha256').update(JSON.stringify(locked)).digest('hex') },
+      ...(input.type === 'publish_note' ? { title: input.title, body: input.body, topics: input.topics, mediaKind: input.mediaKind ?? 'image' } : {
+        targetUrl: input.targetUrl, commentBody: input.body, targetCommentText: input.targetCommentText, targetAuthor: input.targetAuthor,
+        ...(input.targetCommentId && { targetCommentId: input.targetCommentId }),
+      }),
+      evidence: { sessionExecution: true, inputHash: createHash('sha256').update(JSON.stringify(locked)).digest('hex'),
+        ...(input.inboxInteractionId && { inboxInteractionId: input.inboxInteractionId }) },
     })
     if (job.status === 'queued' && job.type === 'publish_note' && job.contentItemId && this.db.markContentGenerating(job.contentItemId)) {
       const content = this.db.getContent(job.contentItemId)
@@ -209,7 +213,8 @@ export class OpsService {
       ...(input.resultUrl !== undefined ? { resultUrl: input.resultUrl } : {}),
       ...(input.screenshotPath !== undefined ? { screenshotPath: input.screenshotPath } : {}),
     })
-    if (snapshot) this.db.savePlatformSnapshot(job.accountId, { ...snapshot, source: 'browser' })
+    if (snapshot) this.db.savePlatformSnapshot(job.accountId, { ...snapshot, source: 'browser',
+      articles: snapshot.articles.length ? snapshot.articles : this.db.getPlatformSnapshot(job.accountId)?.articles ?? [] })
     if (job.type === 'publish_note' && job.contentItemId && job.resultUrl) {
       const content = this.db.markContentPublished(job.contentItemId, job.resultUrl)
       const campaign = (content.campaignId ? this.db.getCampaign(content.campaignId) : null)

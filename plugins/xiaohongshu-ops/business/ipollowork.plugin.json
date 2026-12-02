@@ -57,6 +57,64 @@
           }
         },
         {
+          "id": "prepare-analytics-sync",
+          "title": "准备小红书数据同步",
+          "effect": "write",
+          "inputSchema": {
+            "type": "object",
+            "properties": { "accountId": { "type": "integer", "minimum": 1 } },
+            "required": ["accountId"],
+            "additionalProperties": false
+          }
+        },
+        {
+          "id": "save-inbox-comments",
+          "title": "保存小红书收到的评论",
+          "description": "仅供桌面账号浏览器保存已经核验身份的网页回执。",
+          "effect": "write",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "accountId": { "type": "integer", "minimum": 1 },
+              "actualAccount": { "type": "string", "minLength": 1, "maxLength": 100 },
+              "actualProfileId": { "type": "string", "minLength": 1, "maxLength": 200 },
+              "comments": {
+                "type": "array",
+                "maxItems": 200,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "remoteCommentId": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{1,200}$" },
+                    "remoteAuthor": { "type": "string", "minLength": 1, "maxLength": 200 },
+                    "body": { "type": "string", "minLength": 1, "maxLength": 2000 },
+                    "targetUrl": { "type": "string", "minLength": 1, "maxLength": 2000 }
+                  },
+                  "required": ["remoteCommentId", "remoteAuthor", "body", "targetUrl"],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": ["accountId", "actualAccount", "actualProfileId", "comments"],
+            "additionalProperties": false
+          }
+        },
+        {
+          "id": "prepare-inbox-reply",
+          "title": "准备回复小红书收到的评论",
+          "description": "从工作台已同步的评论记录锁定回复目标。使用记录 ID 和用户填写的正文，最终发送仍需宿主确认。",
+          "effect": "write",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "accountId": { "type": "integer", "minimum": 1 },
+              "interactionId": { "type": "string", "pattern": "^inbox_[a-f0-9]{64}$" },
+              "body": { "type": "string", "minLength": 1, "maxLength": 1000 }
+            },
+            "required": ["accountId", "interactionId", "body"],
+            "additionalProperties": false
+          }
+        },
+        {
           "id": "list-accounts",
           "title": "列出小红书账号",
           "description": "返回已接入账号的小红书号、独立浏览器 profileId 和内容要求。日程执行时先按用户指定的小红书号选定账号，不自行换号。",

@@ -67,7 +67,7 @@ export class Operations {
     // A process may have exited after an external submit but before its receipt.
     for (const job of store.list('job', null, 1000)) if (job.status === 'running') {
       const readOnly = isBrowserReadJob(job);
-      store.put('job', { ...job, status: readOnly ? 'pending' : 'uncertain', message: readOnly ? '读取期间服务重启，可继续交给 AI 重新读取。' : '服务在执行期间退出，请先到抖音核对结果。' });
+      store.put('job', { ...job, status: readOnly ? 'pending' : 'uncertain', message: readOnly ? '读取期间服务重启，可从任务记录继续读取。' : '服务在执行期间退出，请先到抖音核对结果。' });
       if (readOnly) store.setSecret(`browser-job:${job.id}`, null);
     }
   }
@@ -141,7 +141,7 @@ export class Operations {
     if (!existing && this.store.list('account', null, 50).length >= 50) fail('最多接入 50 个账号');
     const expiresIn = Number(tokens.expires_in), refreshExpiresIn = Number(tokens.refresh_expires_in);
     if (!(expiresIn > 0 && Number.isFinite(expiresIn)) || !(refreshExpiresIn > 0 && Number.isFinite(refreshExpiresIn))) fail('授权有效期无效');
-    const account = { id, openId, nickname: text(info.nickname, '账号昵称', 200),
+    const account = { ...existing, id, openId, nickname: text(info.nickname, '账号昵称', 200),
       browserProfileId: existing?.browserProfileId ?? randomUUID(), scopes: scopeSet(tokens.scope),
       expiresAt: Date.now() + expiresIn * 1000, refreshExpiresAt: Date.now() + refreshExpiresIn * 1000 };
     this.store.transaction(() => { this.store.setSecret(`account:${id}`, { accessToken, refreshToken: text(tokens.refresh_token, '刷新凭证', 4000) }); this.store.put('account', account); });
@@ -375,7 +375,7 @@ export class Operations {
       ...(account ? { browserProfileId: account.browserProfileId } : {}),
       usage: '仅导航，不会建立发布记录。发布必须先 save-draft → publish-draft → claim-browser-job，最后 finish-browser-job 回写。' };
   }
-  async action(name, input = {}) {
+  async action(name, input = {}, context = {}) {
     if (!input || typeof input !== 'object' || Array.isArray(input)) fail('参数必须为对象');
     if (name === 'connect-browser') return this.browser.connect(input);
     if (name === 'verify-browser-account') return this.browser.verify(input);
@@ -384,24 +384,30 @@ export class Operations {
     if (name === 'finish-browser-job') return this.browser.finish(input);
     if (name === 'cancel-read-job') return this.browser.cancelRead(input);
     if (routedActions.has(name)) {
+      const prepareBrowser = (reason, prior) => {
+        if (context.profileBrowserAvailable === false) {
+          throw Object.assign(new Error('当前会话缺少可操作所选抖音账号的浏览器。请在运营台打开平台网页继续。'), { code: 'browser_executor_unavailable' });
+        }
+        return this.browser.prepare(name, input, reason, prior);
+      };
       if (input.operationKey && input.accountId) {
         const existing = this.store.byOperation('job', input.accountId, input.operationKey);
-        if (existing?.transport === 'browser') return this.browser.prepare(name, input, existing.reason);
+        if (existing?.transport === 'browser') return prepareBrowser(existing.reason);
       }
       if (name !== 'search-videos' && input.accountId && this.account(input.accountId).connection === 'browser') {
-        return this.browser.prepare(name, input, '复用插件账号浏览器，无需开放平台配置；执行前核对当前登录身份。');
+        return prepareBrowser('复用插件账号浏览器，无需开放平台配置；执行前核对当前登录身份。');
       }
-      if (name === 'comment-video' || (name === 'reply-comment' && input.targetUrl && !input.ownVideo)) return this.browser.prepare(name, input, '第三方作品互动使用网页');
-      if (name === 'list-comments' && !input.ownVideo && (input.targetUrl || input.itemId?.startsWith('https://'))) return this.browser.prepare(name, input, '按作品链接读取网页评论');
-      if (name === 'video-data' && input.itemIds?.some(id => typeof id === 'string' && id.startsWith('https://'))) return this.browser.prepare(name, input, '按真实作品链接读取网页数据');
-      if (name === 'search-videos' && (!this.settings().secretConfigured || !input.deviceId)) return this.browser.prepare(name, input, '未配置搜索 API 或设备标识');
+      if (name === 'comment-video' || (name === 'reply-comment' && input.targetUrl && !input.ownVideo)) return prepareBrowser('第三方作品互动使用网页');
+      if (name === 'list-comments' && !input.ownVideo && (input.targetUrl || input.itemId?.startsWith('https://'))) return prepareBrowser('按作品链接读取网页评论');
+      if (name === 'video-data' && input.itemIds?.some(id => typeof id === 'string' && id.startsWith('https://'))) return prepareBrowser('按真实作品链接读取网页数据');
+      if (name === 'search-videos' && (!this.settings().secretConfigured || !input.deviceId)) return prepareBrowser('未配置搜索 API 或设备标识');
       try {
         const result = await this.apiAction(name, input);
-        if (result.job?.status === 'failed' && canUseBrowser({ code: result.job.errorCode })) return this.browser.prepare(name, input, 'API 明确拒绝权限，转网页处理', result.job);
+        if (result.job?.status === 'failed' && canUseBrowser({ code: result.job.errorCode })) return prepareBrowser('API 明确拒绝权限，转网页处理', result.job);
         return result;
       } catch (error) {
         if (!canUseBrowser(error)) throw error;
-        return this.browser.prepare(name, input, 'API 当前不可用，改用此账号的插件浏览器；无需为网页操作重新申请 API 权限。');
+        return prepareBrowser('API 当前不可用，改用此账号的插件浏览器；无需为网页操作重新申请 API 权限。');
       }
     }
     return this.apiAction(name, input);

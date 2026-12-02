@@ -274,17 +274,45 @@ Suite `src/host/service-models.ts` 保持原生模型的 `retryPolicy.maxRetries
 升级 DSH 固定版本时，使用独立桌面 profile，在没有会话的情况下从「业务网页」打开已配置的站点。以相同 profile 冷启动，验证获准的 HTTPS Cookie 恢复。切换账号、取消组织成员资格和主动退出，验证权限和隔离。检查插件 Host 的组织接口，以及凭据库中账号授权记录的加密状态。
 ### 移植工作台路由与模型任务
 
+[小红书工作台路由](../../plugins/xiaohongshu-ops/business/skills/xhs-ops-worker/app/src/server.ts)复用现有的移植工作台代理。升级固定版本时，在 iframe 中切换发布、作品、数据、评论、搜索和任务，在作品和任务页切换账号，并打开旧的评论搜索链接核对查询参数。验证关联草稿和已确认结果属于当前账号。
+
+[小红书发帖页](../../plugins/xiaohongshu-ops/business/skills/xhs-ops-worker/app/public/app.js)使用[工作台代理提供的 base URL](../../plugins/ipollowork-suite/src/ported/host.ts)识别草稿链接，切换草稿或账号前保存修改。工作区素材导入复用 `tools/call` 桥接和插件[限定工作区范围的 `import-media` 操作](../../plugins/xiaohongshu-ops/business/service/workbench.mjs)。升级固定版本时，在嵌入页修改后切换草稿，分别向图文和视频草稿导入工作区图片及 MP4，检查素材选择和发布按钮状态。
+
+[移植 Host](../../plugins/ipollowork-suite/src/ported/host.ts)通过 DSH 的 `tools.executable` 检查当前 Agent 和本轮准入的账号浏览器工具，再准备网页任务。升级 pin 后用无浏览器工具的标准会话验证发布与评论均不会建任务，并在同一会话验证抖音官方 API 可用时照常执行。[桌面账号浏览器](../desktop/src/social-login.ts)复用小红书原有账号分区，由用户在网页搜索和发布。复验搜索与创作平台的所选账号、取消未领取发布后原草稿可编辑并重新准备，以及已领取或结果不确定时拒绝取消。
+
+小红书[会话工具](../../plugins/ipollowork-suite/src/ported/xiaohongshu-browser.ts)通过 DSH 工具注册、会话准入、`tools.executable`、沙箱策略和一次性 `approval.request` 执行任务。[桌面执行器](../desktop/src/xiaohongshu-browser.ts)通过既有的私有 Host 通道复用登录时的账号分区。下次升级复验搜索回写、发布与评论的确认内容、拒绝错号、单次提交、回执不明确时进入待核对状态、工具取消和旧版桌面回退。确认工具只接收业务记录 ID，不能打开任意站点或从任意路径上传文件。
+
+复测图文发布时能替换按素材文件名自动填入的标题，并完整填写已确认的多行正文。创作页恢复了其他标题或正文时，应保留已恢复的内容，提示对应输入框并在点击发布前停止。
+
+抖音与视频号[会话工具](../../plugins/ipollowork-suite/src/ported/social-video-browser.ts)沿用相同的 DSH 工具、会话策略和一次性审批。[Windows 执行器](../desktop/src/social-video-browser.ts)通过私有 Host 通道使用抖音的 Chromium 账号分区或视频号 Windows WebView2 登录目录。视频号在发作品、回复之前先持久化提交状态。每次验收用两个独立账号验证错号拒绝，复验拒绝确认或回执不明确时无重复提交，并分别核对抖音网页评论、视频号指定作品的评论回复、上传封面、同版本 DSH 的旧版桌面回退和两个平台的真实页面控件。
+
+抖音执行器选取视频后，在创作者后台等待作品编辑页显示可编辑的文案输入框。复测上传后延迟跳到编辑页时能填写已确认的文案并只提交一次。编辑页未出现时，应显示准备失败且未提交。
+
 移植工作台和[操作录制](../../plugins/operation-recorder/src/host.ts)的 `ui/message` 复用[后台 AI 任务路由](../../plugins/ipollowork-suite/src/ported/workbench-ai.ts)。Host 通过 `sessionController.create` 创建工作区专属会话，通过 `Agent.inject` 和 DSH 通知来源传入模型上下文，再用 `sessionController.prompt` 提交可读的简短说明。页头通过 `sessionController.state` 和 `events` 显示进度，点击「查看会话」才调用 `uiWorkspace.openSession`。升级 DSH 时，用抖音和视频号安装包发起虚构草稿操作，核对页面留在工作台、模型收到正确账号和草稿、成果写回同一草稿，以及用户消息只显示短句。复测连续发起两项任务，以及停止和等待确认的状态。
 
 [移植 Host](../../plugins/ipollowork-suite/src/ported/host.ts) 通过 `workspaceRegistry` 验证工作区及会话归属。[移植客户端](../../plugins/ipollowork-suite/src/ported/client.tsx) 校验工作台消息来源，并用 `uiWorkspace.connectWorkspace` 解析当前会话。抖音和小红书使用可选的[产品桌面登录桥](../desktop/src/social-login.ts)，在现有主窗口嵌入按账号隔离的 Chromium 页面。Electron 主进程通过私有 Host 通道发送有限的可见身份信息，由业务服务核验并保存账号状态。公开网页链接仍使用系统浏览器。DSH 侧栏浏览器的公开打开接口仅接受网址，会话存储按工作区设置。授权页沿用原有的账号隔离存储，登录桥不向模型提供浏览器工具。
 
 升级 pin 后在真实 Electron 中安装抖音和小红书归档，复验显示二维码、扫码后回写、多个账号隔离、关闭后重试与拒绝错号。用缺少浏览器配置的旧小红书账号和缺少登录桥的旧桌面壳各检查一次。复测公开网页链接、视频号封面上传与预览和图片任务回执恢复。确认小红书归档包含对应平台依赖并能从新配置冷启动。
 
+对网页账号，复验抖音作品、指标、评论和搜索任务通过 `tools.executable` 选择原生浏览器，并经 `finish-browser-job` 回写。复验小红书数据同步在后台任务会话中创建验证任务，经 `complete-job` 保存累计指标。两者都需复用所选账号配置，页面缺少可核对数据时报告原因。
+
 平台授权页通过 Electron 的 `setWindowOpenHandler` 和 `createWindow` 将子 `WebContentsView` 接入同一个主窗口，保留原网页回调和表单提交。子页面使用当前账号的沙盒会话，顶层导航遵守平台域名名单。更新运行时后复验空白子页面跳转、表单 POST、原网页回调、阻止平台外跳转、只有一个主窗口，以及授权页返回登录页和运营台。
 
 授权页的[工具栏和反馈](../desktop/src/social-login-feedback.ts)独立于平台网页加载。只读检查发现已渲染文字或可见媒体后收起加载提示并保留工具栏。加载过慢或失败时，用户可在同一账号会话内重试。更新运行时后复验主文档延迟、空白页、可见内容与慢资源并存、连接失败、按钮和键盘重试，以及主窗口重载或关闭后的清理。
 
 视频号运营台的账号管理通过「扫码登录视频号」调用桌面账号登录桥。`integrations/desktop/src/native-wechat-channels.ts` 在 Windows 打开 WebView2，在 macOS 14 及以上打开 WKWebView，并按 `browserProfileId` 持久保存浏览器配置。窗口从官方后台读取可见账号身份，通过已有的受信任 Host 核验链路绑定账号。两个系统均需复验只有内置扫码登录入口、扫码返回显示「已登录」、重启软件后仍可打开后台，以及退出视频号后重新提示扫码。确认旧 Electron 浏览器的观察结果不会使内置会话失效。
+
+视频号、抖音和小红书运营台通过[所有者认证的 Host](../../plugins/ipollowork-suite/src/ported/host.ts)提供直接同步能力。[工作台桥接](../../plugins/ipollowork-suite/src/ported/client.tsx)通过 `uiWorkspace.connectWorkspace` 提供会话。Host 核对工作区归属和 `tools.executable`，在模型轮次之外用 `ctx.tools.execute` 同步视频号作品和评论、执行已保存的抖音网页读取任务，以及搜索小红书帖子和同步数据。升级 DSH 时用不可用的模型复验这些读取，确认结果属于所选账号和作品，外部工作区、其他账号任务及写操作请求会被拒绝。另行复验旧客户端兼容、发布和回复审批，以及 `ui/account-login` 与 `keepOpen`。视频号回复从所选作品进入官方评论页，并核对原评论下新出现的回复后记录成功。
+
+小红书作品指标从官方笔记管理的「已发布」选项读取。指标标识变更或缺失时应显示未知，仅取得账号指标时应显示部分同步。搜索只有在官方社区路径与关键词均匹配保存的搜索时才读取结果。
+
+视频号发布核对通过所有者认证的 `ui/native-reconcile`，调用现有原生工具的只读操作。桌面从已核验账号的官方作品页读取结果，只有已保存的作品 ID 或提交时间窗内唯一匹配的完整文案才能通过可信回执更新任务。升级 DSH 时复验有效匹配、列表不全、重复文案和账号不符。证据不足时保留原任务状态，核对控件只读平台。
+
+小红书评论页通过所有者认证的桌面工具同步收到的评论。桌面核对社区账号，从本人笔记的评论通知进入已识别的评论。服务按账号保存读取结果，回复任务绑定已同步的原评论和正文，再发起原生审批。升级 DSH 时复验对应通知、评论有歧义、重复同步、账号不符、审批拒绝及原评论下的平台回执。
+
+用从未发表的视频号复验官方视频管理页的明确空列表能写回同步成功。另用有作品的视频号复验作品编号和五项计数，并从对应作品进入官方评论页核对空列表。确认首页重复的发表入口可以打开编辑器，最终提交需要核验编辑器和取得审批。
+
+在 Windows 复验自动化助手核验账号或读取页面时不激活其窗口。手动扫码登录仍使用可交互的窗口。
 
 平台页面稳定后，账号核验失败最多自动重试两次。更新运行时后复验 Host 首次核验失败时，可以在同一窗口和已授权页面恢复核验。
 

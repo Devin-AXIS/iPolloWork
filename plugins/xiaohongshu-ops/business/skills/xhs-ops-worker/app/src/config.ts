@@ -22,9 +22,10 @@ function secretFromFile(name: string, bytes: number): string {
   return value
 }
 
-const host = process.env.XHS_OPS_HOST ?? '127.0.0.1'
-const port = Number.parseInt(process.env.XHS_OPS_PORT ?? '4790', 10)
-if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('XHS_OPS_PORT must be a valid port')
+const managedWorker = process.env.XHS_OPS_MANAGED_WORKER === '1'
+const host = managedWorker ? '127.0.0.1' : process.env.XHS_OPS_HOST ?? '127.0.0.1'
+const port = managedWorker ? 0 : Number.parseInt(process.env.XHS_OPS_PORT ?? '4790', 10)
+if (!Number.isInteger(port) || port < (managedWorker ? 0 : 1) || port > 65535) throw new Error('XHS_OPS_PORT must be a valid port')
 
 function pageUrl(name: string, fallback: string): string {
   const value = process.env[name]?.trim() || fallback
@@ -40,9 +41,10 @@ export const config = {
   evidenceDir: resolve(dataDir, 'evidence'),
   leaseDir: resolve(dataDir, 'leases'),
   databasePath: resolve(dataDir, 'xiaohongshu-ops.db'),
+  managedWorker,
   host,
   port,
-  origin: process.env.XHS_OPS_ORIGIN ?? `http://${host}:${port}`,
+  origin: (managedWorker ? undefined : process.env.XHS_OPS_ORIGIN) ?? `http://${host}:${port}`,
   timezone: process.env.XHS_OPS_TIMEZONE ?? 'Asia/Shanghai',
   wakeLockEnabled: process.env.XHS_OPS_WAKE_LOCK === '1',
   embedOrigins: process.env.XHS_OPS_EMBED_ORIGINS?.split(/\s+/).filter(Boolean) ?? [],
@@ -50,7 +52,7 @@ export const config = {
     creatorUrl: pageUrl('XHS_OPS_CREATOR_URL', 'https://creator.xiaohongshu.com/'),
     webUrl: pageUrl('XHS_OPS_WEB_URL', 'https://www.xiaohongshu.com/'),
   },
-  apiToken: process.env.XHS_OPS_API_TOKEN ?? secretFromFile('api-token', 32),
+  apiToken: (managedWorker ? undefined : process.env.XHS_OPS_API_TOKEN) ?? secretFromFile('api-token', 32),
   codex: {
     executable: process.env.XHS_OPS_CODEX_PATH ?? '',
     model: process.env.XHS_OPS_CODEX_MODEL ?? 'gpt-5.6-terra',

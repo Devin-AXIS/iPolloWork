@@ -17,7 +17,7 @@ import { observeBrowserSession, prepareSessionVerification } from './verificatio
 import { OpsDatabase } from './db.js'
 import { OpsService, startContentScheduler } from './service.js'
 import type { AccountSessionStatus, CampaignSchedule, CampaignStatus, DiscoveredComment, KnowledgeItem, SessionOperation } from './types.js'
-import { renderAnalytics, renderBrand, renderError, renderPublishing, renderComments, renderJobs } from './views.js'
+import { renderAnalytics, renderBrand, renderComments, renderError, renderJobs, renderPublishing, renderSearch, renderWorks } from './views.js'
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : '未知错误'
@@ -92,14 +92,15 @@ function validateSchedule(value: unknown): CampaignSchedule {
 
 function state(service: OpsService): string {
   const db = service.db
-  return JSON.stringify({ counts: db.counts(), accounts: db.listAccounts().map((item) => [item.id, item.sessionStatus, item.updatedAt]), campaigns: db.listCampaigns().map((item) => [item.id, item.status, item.updatedAt]), jobs: db.listJobs(100).map((item) => [item.id, item.status, item.updatedAt]), studio: db.database.prepare('SELECT max(updated_at) AS updated, count(*) AS count FROM post_drafts UNION ALL SELECT max(updated_at), count(*) FROM post_searches UNION ALL SELECT max(created_at), count(*) FROM assets').all() })
+  return JSON.stringify({ counts: db.counts(), accounts: db.listAccounts().map((item) => [item.id, item.sessionStatus, item.updatedAt]), campaigns: db.listCampaigns().map((item) => [item.id, item.status, item.updatedAt]), jobs: db.listJobs(100).map((item) => [item.id, item.status, item.updatedAt]), studio: db.database.prepare("SELECT max(updated_at) AS updated, count(*) AS count FROM post_drafts UNION ALL SELECT max(updated_at), count(*) FROM post_searches UNION ALL SELECT max(created_at), count(*) FROM assets UNION ALL SELECT max(id), count(*) FROM audit_log WHERE action='inbox_sync'").all() })
 }
 
-export function createApp(service: OpsService, options: { uiRuntime?: string; origin?: string } = {}): Hono {
+export function createApp(service: OpsService, options: { uiRuntime?: string; origin?: string | (() => string) } = {}): Hono {
   const app = new Hono()
   const studio = new StudioService(service)
   const pendingScans = new Map<string, { browserProfileId: string; expiresAt: number }>()
   const nonce = randomBytes(24).toString('base64')
+  const currentOrigin = () => typeof options.origin === 'function' ? options.origin() : options.origin ?? config.origin
 
   app.use('*', secureHeaders({
     contentSecurityPolicy: {
@@ -126,7 +127,7 @@ export function createApp(service: OpsService, options: { uiRuntime?: string; or
     if (hasApiToken(c.req.header('Authorization'))) return next()
     const origin = c.req.header('Origin')
     const referer = c.req.header('Referer')
-    const expectedOrigin = options.origin ?? config.origin
+    const expectedOrigin = currentOrigin()
     if (origin !== expectedOrigin && !referer?.startsWith(`${expectedOrigin}/`)) return c.json({ error: '跨来源请求已拒绝' }, 403)
     return next()
   })
@@ -134,16 +135,15 @@ export function createApp(service: OpsService, options: { uiRuntime?: string; or
   app.use('/icons/*', serveStatic({ root: resolve(config.projectRoot, 'node_modules/@tabler/icons-webfont/dist'), rewriteRequestPath: (path) => path.replace(/^\/icons/, '') }))
 
   app.get('/healthz', (c) => c.json({
-    ok: true, service: 'xiaohongshu-ops', origin: config.origin, timezone: config.timezone,
+    ok: true, service: 'xiaohongshu-ops', origin: currentOrigin(), timezone: config.timezone,
     codexAvailable: existsSync(config.codex.executable), wakeLockEnabled: config.wakeLockEnabled,
     embedded: config.embedOrigins.length > 0,
     uptimeSeconds: Math.round(process.uptime()), counts: service.db.counts(),
   }))
   app.get('/api/state', (c) => { c.header('Cache-Control', 'no-store'); return c.json({ state: state(service) }) })
 
-  // Previously opened workbench tabs may still point to the retired task routes.
   app.get('/', (c) => c.redirect('/publishing'))
-  app.get('/tasks', (c) => c.redirect('/publishing'))
+  app.get('/tasks', (c) => c.redirect('/jobs' + (c.req.query('account') ? `?account=${encodeURIComponent(c.req.query('account')!)}` : '')))
   app.get('/calendar', (c) => c.redirect('/publishing'))
   app.get('/accounts', (c) => {
     const accounts = service.db.listAccounts()
@@ -153,15 +153,20 @@ export function createApp(service: OpsService, options: { uiRuntime?: string; or
     const query = new URLSearchParams(c.req.query())
     return c.redirect('/publishing' + (query.size ? '?' + query.toString() : ''))
   })
-  app.get('/analytics', (c) => {
+  for (const panel of ['analytics', 'works'] as const) app.get(`/${panel}`, (c) => {
     const accounts = service.db.listAccounts()
     const accountId = c.req.query('account')
     const account = accountId === undefined ? accounts[0] : accounts.find(item => String(item.id) === accountId)
-    if (accountId !== undefined && !account) return c.html(renderError('账号不存在', '请返回数据页选择已接入的账号。', 404), 404)
+    if (accountId !== undefined && !account) return c.html(renderError('账号不存在', '请选择已接入的账号。', 404), 404)
     const requestedPage = Number(c.req.query('page') || 1)
     const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
     c.header('Cache-Control', 'no-store')
-    return c.html(renderAnalytics({ accounts, account, content: account ? service.db.accountContent(account.id, page) : null, platform: account ? service.db.getPlatformSnapshot(account.id) : null }))
+    const render = panel === 'works' ? renderWorks : renderAnalytics
+    return c.html(render({
+      accounts, account, revision: state(service),
+      content: account ? service.db.accountContent(account.id, page, panel === 'works' ? 'published' : undefined) : null,
+      platform: account ? service.db.getPlatformSnapshot(account.id) : null,
+    }))
   })
   app.get('/analytics/template.csv', (c) => {
     c.header('Content-Type', 'text/csv; charset=utf-8')
@@ -180,23 +185,34 @@ export function createApp(service: OpsService, options: { uiRuntime?: string; or
   })
   app.get('/brand', (c) => c.html(renderBrand({ accounts: service.db.listAccounts(), brand: service.db.getBrand(), knowledge: service.db.listKnowledge(), assets: service.db.listAssets() })))
   app.get('/interactions', (c) => c.redirect('/comments' + (c.req.query('account') ? `?account=${encodeURIComponent(c.req.query('account')!)}` : '')))
-  for (const panel of ['publishing', 'comments']) app.get(`/${panel}`, (c) => {
+  for (const panel of ['publishing', 'comments', 'search', 'jobs'] as const) app.get(`/${panel}`, (c) => {
     const accounts = service.db.listAccounts()
     const accountId = c.req.query('account')
     const account = accountId === undefined ? accounts[0] : accounts.find(item => String(item.id) === accountId)
     if (accountId !== undefined && !account) return c.html(renderError('账号不存在', '请选择已接入的账号。', 404), 404)
     c.header('Cache-Control', 'no-store')
-    const data = account?.enabled ? studio.state(account.id, { draftId: c.req.query('draft'), searchId: c.req.query('search') }) : null
-    return c.html(panel === 'publishing' ? renderPublishing({ accounts, account, data, revision: state(service), draftId: c.req.query('draft') }) : renderComments({
-      accounts, account, data, revision: state(service), searchId: c.req.query('search'),
-      interactions: account ? service.db.listInteractions(100, account.id) : [],
-      reviews: account ? service.db.listReviews(100, account.id) : [],
+    const common = { accounts, account, revision: state(service) }
+    const searchId = c.req.query('search')
+    if (panel === 'comments') {
+      if (searchId) return c.redirect('/search?' + new URLSearchParams(c.req.query()).toString())
+      return c.html(renderComments({ ...common,
+        interactions: account ? service.db.listInteractions(100, account.id) : [],
+        reviews: account ? service.db.listReviews(100, account.id) : [],
+        inbox: account ? service.db.listInboxComments(account.id) : [],
+        inboxSync: account ? service.db.latestInboxSync(account.id) : null,
+      }))
+    }
+    const draftId = c.req.query('draft')
+    const data = account?.enabled ? studio.state(account.id, panel === 'search' ? { searchId } : panel === 'publishing' ? { draftId } : {}) : null
+    if (panel === 'jobs') return c.html(renderJobs({ ...common,
+      jobs: account ? service.db.listJobs(100, account.id) : [], drafts: data?.drafts ?? [],
     }))
+    return c.html(panel === 'publishing' ? renderPublishing({ ...common, data, draftId }) : renderSearch({ ...common, data, searchId }))
   })
   app.post('/api/studio/:action', async c => {
     try {
       const action = c.req.param('action')
-      if (action.startsWith('prepare-')) throw new Error('请通过主软件执行发布和评论')
+      if (action.startsWith('prepare-') || action === 'save-inbox-comments') throw new Error('请通过主软件执行发布、评论和同步')
       return c.json(await studio.execute(action, await c.req.json<Record<string, unknown>>()))
     } catch (error) { return c.json({ error: errorMessage(error) }, 400) }
   })
@@ -207,8 +223,6 @@ export function createApp(service: OpsService, options: { uiRuntime?: string; or
       return c.json(await studio.execute(c.req.param('action'), input, optionalText(input.sessionId, 200) ?? ''))
     } catch (error) { return c.json({ error: errorMessage(error) }, 400) }
   })
-  app.get('/jobs', (c) => c.html(renderJobs({ jobs: service.db.listJobs(), accounts: service.db.listAccounts(), audit: service.db.listAudit() })))
-
   app.get('/media/:id', (c) => {
     const asset = service.db.getAssets([c.req.param('id')])[0]
     if (!asset) return c.notFound()
@@ -562,26 +576,52 @@ export function createApp(service: OpsService, options: { uiRuntime?: string; or
   return app
 }
 
-export function startServer(): { close: () => Promise<void>; service: OpsService } {
+export function startServer(): { ready: Promise<string>; close: () => Promise<void>; service: OpsService } {
   const db = new OpsDatabase(config.databasePath)
   const service = new OpsService(db)
-  const app = createApp(service)
-  const stopScheduler = startContentScheduler(service)
-  const server = serve({ fetch: app.fetch, hostname: config.host, port: config.port })
+  let origin: string = config.origin
+  const app = createApp(service, { origin: () => origin })
+  let announce: (origin: string) => void = () => {}
+  let fail: (error: unknown) => void = () => {}
+  const ready = new Promise<string>((resolveReady, rejectReady) => { announce = resolveReady; fail = rejectReady })
+  let stopScheduler = () => {}
+  const server = serve({ fetch: app.fetch, hostname: config.host, port: config.port }, address => {
+    if (config.managedWorker) origin = `http://127.0.0.1:${address.port}`
+    stopScheduler = startContentScheduler(service)
+    announce(origin)
+  })
+  server.once('error', fail)
+  let closing: Promise<void> | undefined
+  const close = async () => {
+    await ready.catch(() => {})
+    stopScheduler()
+    try {
+      if (server.listening) await new Promise<void>((resolveClose, rejectClose) => {
+        server.close(error => { if (error) rejectClose(error); else resolveClose() })
+      })
+    } finally { db.close() }
+  }
   return {
-    service,
-    close: async () => new Promise<void>((resolvePromise, reject) => {
-      stopScheduler()
-      server.close((error) => { db.close(); if (error) reject(error); else resolvePromise() })
-    }),
+    service, ready,
+    close: () => closing ??= close(),
   }
 }
 
-const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
-if (isMain) {
+export function runWorker(): void {
   const running = startServer()
-  for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => {
-    void running.close().then(() => process.exit(0))
+  const shutdown = () => { void running.close().then(() => process.exit(0), () => process.exit(1)) }
+  for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, shutdown)
+  if (config.managedWorker) {
+    process.stdin.once('end', shutdown)
+    process.stdin.once('error', shutdown)
+    process.stdin.resume()
+  }
+  void running.ready.then(origin => {
+    console.log(config.managedWorker ? `IPW_XHS_READY ${new URL(origin).port}` : `小红书运营台已启动：${origin}/accounts`)
+  }, error => {
+    console.error(errorMessage(error))
+    void running.close().then(() => process.exit(1), () => process.exit(1))
   })
-  console.log(`小红书运营台已启动：${config.origin}`)
 }
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) runWorker()

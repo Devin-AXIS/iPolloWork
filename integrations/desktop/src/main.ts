@@ -11,8 +11,8 @@ import { isDesktopUpdateChannel } from './settings-file.ts'
 import type { ProductEventMap, ProductEvent } from '@deepseek-ai/dsh-client-product-analytics/types'
 import { WINDOWS_CAPTION_BACKGROUND, WINDOWS_TITLEBAR_HEIGHT } from './windows-layout.ts'
 import { access, readFile, writeFile } from 'node:fs/promises'
-import { mkdirSync, readFileSync } from 'node:fs'
-import { basename, join } from 'node:path'
+import { existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { basename, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
 import { writeFileAtomic } from '@deepseek-ai/dsh-atomic-write'
@@ -76,6 +76,8 @@ import { readDesktopRuntime } from './runtime-tree.ts'
 import { DesktopBrowserGuests } from './browser-guests.ts'
 import { DesktopSocialLogin, socialLoginRequest, type SocialLoginObservation } from './social-login.ts'
 import { openNativeWechatChannels } from './native-wechat-channels.ts'
+import { XiaohongshuBrowser } from './xiaohongshu-browser.ts'
+import { SocialVideoBrowser } from './social-video-browser.ts'
 import { EnterpriseDesktop } from './enterprise-browser.ts'
 import { DesktopWechatChannelsAuthorization } from './wechat-channels-authorization.ts'
 import { installDesktopShortcuts } from './keyboard.ts'
@@ -527,9 +529,14 @@ async function main(): Promise<void> {
   const nativeChannelsDirectory = app.isPackaged
     ? join(process.resourcesPath, 'runtime', 'wechat-channels-browser')
     : join(app.getAppPath(), '.desktop-build', 'wechat-channels-browser')
+  const channelsAutomation = process.platform === 'win32' && existsSync(join(nativeChannelsDirectory, 'ChannelsBrowser.exe'))
   const socialLogin = new DesktopSocialLogin((owner, input, observe) => openNativeWechatChannels(
     nativeChannelsDirectory, join(app.getPath('userData'), 'wechat-channels-browser'), owner, input, observe,
   ))
+  const socialPluginData = process.env.IPW_PORTED_DATA_ROOT
+    ? resolve(process.env.IPW_PORTED_DATA_ROOT) : join(app.getPath('home'), '.ipollowork', 'plugin-data')
+  const xiaohongshuBrowser = new XiaohongshuBrowser(socialPluginData)
+  const socialVideoBrowser = new SocialVideoBrowser(socialPluginData, nativeChannelsDirectory, join(app.getPath('userData'), 'wechat-channels-browser'))
   const wechatChannels = new DesktopWechatChannelsAuthorization()
   const enterpriseDesktop = new EnterpriseDesktop(join(app.getPath('userData'), 'organization-browser'), () => hostUrl, applicationIconPath)
   let injections: readonly unknown[] = []
@@ -577,7 +584,10 @@ async function main(): Promise<void> {
     const hostInspectPort = developmentHostInspectPort(development)
     const host = new DesktopHostProcess(resources.node, resources.dsh, activeProject,
       hostInspectPort, { ...hostEnvironment, DSH_CLIENT_VERSION: desktopClientVersion(), IPOLLOWORK_DESKTOP_VERSION: app.getVersion(),
-        IPOLLOWORK_DESKTOP_VAULT: '1', IPOLLOWORK_DESKTOP_WECHAT_CHANNELS: '1' }, onFailure,
+        IPOLLOWORK_DESKTOP_VAULT: '1', IPOLLOWORK_DESKTOP_WECHAT_CHANNELS: '1', IPOLLOWORK_DESKTOP_XHS_BROWSER: '1',
+        IPOLLOWORK_DESKTOP_XHS_INBOX: '1',
+        IPOLLOWORK_DESKTOP_DOUYIN_BROWSER: '1', IPOLLOWORK_DESKTOP_CHANNELS_BROWSER: channelsAutomation ? '1' : '0',
+        IPOLLOWORK_DESKTOP_CHANNELS_RECONCILE: channelsAutomation ? '1' : '0' }, onFailure,
       primaryRuntime,
       resources, (next) => { platformView.setSession(next) }, (record) => {
         operationJournal ??= new OperationJournal(join(app.getPath('userData'), 'plugin-operations'), {
@@ -585,8 +595,13 @@ async function main(): Promise<void> {
         })
         operationJournal.enqueue(JSON.stringify(record))
       }, async message => {
-        if ((message.operation === 'open' || message.operation === 'wechat-channels-open')
+        if ((message.operation === 'open' || message.operation === 'wechat-channels-open'
+          || message.operation === 'xiaohongshu-browser' || message.operation === 'social-video-browser')
           && (quitting || shuttingDown || isMandatory())) throw new Error('The desktop browser is unavailable')
+        if (message.operation === 'xiaohongshu-browser') return xiaohongshuBrowser.run(message.id, message.value)
+        if (message.operation === 'xiaohongshu-browser-cancel') return xiaohongshuBrowser.cancel(message.id)
+        if (message.operation === 'social-video-browser') return socialVideoBrowser.run(message.id, message.value)
+        if (message.operation === 'social-video-browser-cancel') return socialVideoBrowser.cancel(message.id)
         if (message.operation === 'wechat-channels-open') {
           const owner = currentMainWindow()
           if (!owner) throw new Error('The workbench window is unavailable')
@@ -651,6 +666,8 @@ async function main(): Promise<void> {
       stop: async () => {
         analyticsEnabled = false
         stopAccount?.()
+        xiaohongshuBrowser.cancel()
+        socialVideoBrowser.cancel()
         try { await host.stop(requireCleanStop) }
         catch (error) {
           if (!requireCleanStop || !(error instanceof DesktopHostUncleanExitError)) throw error

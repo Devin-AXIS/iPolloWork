@@ -79,6 +79,11 @@ test('new account browser profiles are saved and never invalidate a different si
     const account = db.listAccounts().find(value => value.handle === '新账号')!
     assert.equal(account.browserProfileId, browserProfileId)
     assert.match(await (await app.request('/publishing')).text(), new RegExp(`data-browser-profile-id="${browserProfileId}"`))
+    const selected = await (await app.request(`/publishing?account=${account.id}`)).text()
+    assert.match(selected, new RegExp(`data-open-community-account="${account.id}"`))
+    assert.match(selected, /打开小红书社区/)
+    const boundProfile = await app.request(`/api/accounts/${account.id}/browser-profile`, { method: 'POST', headers: { Origin: config.origin } })
+    assert.deepEqual(await boundProfile.json(), { browserProfileId })
     const observe = (sessionId: string, url: string, tree = '', profile = browserProfileId) => app.request('/api/executor/browser-session', {
       method: 'POST', headers: { Origin: config.origin, 'Content-Type': 'application/json', Authorization: `Bearer ${config.apiToken}` },
       body: JSON.stringify({ sessionId, url, tree, browserProfileId: profile }),
@@ -147,21 +152,25 @@ test('login identity automatically connects without a verification job and rejec
   } finally { db.close() }
 })
 
-test('opens publishing with account dialogs and redirects retired account and task pages', async () => {
+test('opens all workbench tabs and redirects legacy account, task and search links', async () => {
   const db = new OpsDatabase(':memory:')
   const app = createApp(new OpsService(db, generator))
-  for (const path of ['/publishing', '/comments', '/analytics', '/brand', '/jobs']) {
+  const tabs = [['publishing', '发布'], ['works', '作品'], ['analytics', '数据'], ['comments', '评论'], ['search', '搜索'], ['jobs', '任务']]
+  for (const path of [...tabs.map(([name]) => `/${name}`), '/brand']) {
     const response = await app.request(path)
     assert.equal(response.status, 200)
     const html = await response.text()
     assert.match(html, /小红书运营台/)
+    for (const [name, label] of tabs) assert.match(html, new RegExp(`data-tab="${name}"[^>]*>${label}</a>`))
     assert.doesNotMatch(html, /href="\/tasks"|任务看板|data-open-task-panel|data-drop-column|id="campaign-form"/)
   }
-  for (const path of ['/', '/accounts', '/tasks', '/calendar']) {
+  for (const path of ['/', '/accounts', '/calendar']) {
     const response = await app.request(path)
     assert.equal(response.status, 302)
     assert.equal(response.headers.get('location'), '/publishing')
   }
+  assert.equal((await app.request('/tasks')).headers.get('location'), '/jobs')
+  assert.equal((await app.request('/comments?search=known&listSort=likes')).headers.get('location'), '/search?search=known&listSort=likes')
   const accountHtml = await (await app.request('/publishing')).text()
   assert.match(accountHtml, /<dialog id="account-onboarding"/)
   assert.doesNotMatch(accountHtml, /账号接入步骤|href="\/accounts"/)
@@ -301,12 +310,16 @@ test('analytics keeps account snapshots and article pages isolated, and rejects 
     assert.match(firstPage, /带逗号,标题/)
     assert.match(firstPage, /共 25 篇/)
     const secondPage = await (await app.request(`/analytics?account=${second.id}`)).text()
-    assert.match(secondPage, new RegExp(`<option value="/analytics\\?account=${second.id}" selected>00456</option>`))
-    assert.match(secondPage, new RegExp(`value="/analytics\\?account=${second.id}" selected`))
+    assert.match(secondPage, new RegExp(`<option value="analytics\\?account=${second.id}" selected>00456</option>`))
+    assert.match(secondPage, new RegExp(`value="analytics\\?account=${second.id}" selected`))
     assert.match(secondPage, new RegExp(`href="/comments\\?account=${second.id}"`))
     assert.doesNotMatch(secondPage, /analytics-switch|>查看<\/button>/)
     assert.doesNotMatch(secondPage, /带逗号,标题/)
     assert.match(secondPage, /尚未同步或导入平台数据/)
+    const firstWorks = await (await app.request(`/works?account=${first.id}`)).text()
+    assert.match(firstWorks, /带逗号,标题/)
+    assert.match(firstWorks, /0 篇已发布笔记/)
+    assert.doesNotMatch(await (await app.request(`/works?account=${second.id}`)).text(), /带逗号,标题/)
     assert.equal((await app.request('/analytics?account=99999')).status, 404)
     const escaped = csv.replace('带逗号,标题', '<script>alert(1)</script>')
     await submit(first.id, escaped)
@@ -337,7 +350,7 @@ test('interaction switching filters reader comments, managed actions and reviews
     const defaultPage = await (await app.request('/comments')).text()
     const defaultAccount = db.listAccounts()[0]
     assert.ok(defaultAccount)
-    assert.match(defaultPage, new RegExp(`value="/comments\\?account=${defaultAccount.id}" selected`))
+    assert.match(defaultPage, new RegExp(`value="comments\\?account=${defaultAccount.id}" selected`))
     const firstPage = await (await app.request(`/comments?account=${first.id}`)).text()
     for (const text of ['FIRST_READER_COMMENT', 'FIRST_MANAGED_ACTION', 'FIRST_PENDING_REVIEW']) assert.ok(firstPage.includes(text))
     assert.equal(firstPage.match(/class="account-tools"/g)?.length, 1)
@@ -351,7 +364,7 @@ test('interaction switching filters reader comments, managed actions and reviews
     assert.match(secondPage, /SECOND_READER_COMMENT|SECOND_REPLY_ACTION/)
     assert.match(secondPage, /SECOND_PENDING_REVIEW/)
     assert.doesNotMatch(secondPage, /FIRST_READER_COMMENT|FIRST_MANAGED_ACTION|FIRST_PENDING_REVIEW/)
-    assert.match(secondPage, new RegExp(`value="/comments\\?account=${second.id}" selected`))
+    assert.match(secondPage, new RegExp(`value="comments\\?account=${second.id}" selected`))
     assert.match(secondPage, new RegExp(`href="/analytics\\?account=${second.id}"`))
     assert.match(secondPage, /<select id="account-library-picker" data-account-picker aria-label="切换账号"/)
     for (const panel of ['publishing', 'comments', 'analytics']) assert.equal((await app.request(`/${panel}?account=missing`)).status, 404)
@@ -489,6 +502,50 @@ test('sync ignores old worker bindings and active jobs while deduplicating only 
     const next = await prepare('current-session')
     assert.equal(next.status, 202)
     assert.notEqual((await next.json()).job.id, sync.job.id)
+  } finally { db.close() }
+})
+
+test('sync failure keeps the last observed login state and a fresh sync can still verify the account', async () => {
+  const db = new OpsDatabase(':memory:')
+  try {
+    const app = createApp(new OpsService(db, generator))
+    const account = db.createAccount({ handle: '同步账号', displayName: '同步账号', expectedProfileId: '123', profileUrl: config.xhs.creatorUrl,
+      position: '产品', audience: '用户', noteTone: '自然', commentTone: '自然', contentColumns: [], bannedTopics: [], dailyLimit: 2 })
+    const verified = db.setAccountSession(account.id, 'healthy', { verified: true })
+    const headers = { 'Content-Type': 'application/json', Origin: config.origin }
+    const post = (path: string, body: unknown, worker = false) => app.request(path, { method: 'POST', headers: worker ? { ...headers, Authorization: `Bearer ${config.apiToken}` } : headers, body: JSON.stringify(body) })
+    const sessionId = 'workbench-sync-session'
+    const start = async () => {
+      const prepared = await post(`/api/accounts/${account.id}/verify`, { sessionId, syncAnalytics: true })
+      assert.equal(prepared.status, 202)
+      const { job } = await prepared.json()
+      const claimed = await post(`/api/executor/jobs/${job.id}/claim`, { accountId: account.id, workerSessionId: sessionId, verificationOnly: true }, true)
+      assert.equal(claimed.status, 200)
+      const { leaseToken } = await claimed.json()
+      return { id: job.id as string, leaseToken: leaseToken as string }
+    }
+    const stop = ({ id, leaseToken }: Awaited<ReturnType<typeof start>>, code: string, message: string) =>
+      post(`/api/executor/jobs/${id}/block`, { leaseToken, code, message }, true)
+
+    const first = await start()
+    assert.equal((await stop(first, 'analytics_unavailable', '数据页未显示可核对的指标')).status, 200)
+    assert.equal(db.getJob(first.id)?.status, 'blocked')
+    assert.equal(db.getJob(first.id)?.errorCode, 'analytics_unavailable')
+    assert.deepEqual(db.getAccount(account.id), verified)
+
+    const second = await start()
+    assert.notEqual(second.id, first.id)
+    assert.equal((await stop(second, 'login_required', '需要登录')).status, 200)
+    assert.equal(db.getAccount(account.id)?.sessionStatus, 'reauthorize')
+    assert.match(await (await app.request('/analytics')).text(), /data-sync-analytics/)
+
+    const retry = await start()
+    assert.notEqual(retry.id, second.id)
+    assert.equal(db.getAccount(account.id)?.sessionStatus, 'reauthorize')
+    const analyticsCsv = analyticsCsvHeader + '\n账号,123,,,100,,0,2,'
+    assert.equal((await post(`/api/executor/jobs/${retry.id}/complete`, { leaseToken: retry.leaseToken, actualAccount: account.handle, actualProfileId: '123', analyticsCsv }, true)).status, 200)
+    assert.equal(db.getAccount(account.id)?.sessionStatus, 'healthy')
+    assert.equal(db.getPlatformSnapshot(account.id)?.followers, 100)
   } finally { db.close() }
 })
 

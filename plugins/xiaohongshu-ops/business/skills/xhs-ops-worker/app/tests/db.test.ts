@@ -63,6 +63,26 @@ test('idempotency key returns the existing job', () => {
   db.close()
 })
 
+test('lists each account’s jobs before applying the history limit', () => {
+  const db = new OpsDatabase(':memory:')
+  try {
+    const first = account(db, 'history_one')
+    const second = account(db, 'history_two')
+    const create = (owner: typeof first, day: number) => db.createJob({
+      type: 'verify_session', accountId: owner.id, scheduledAt: new Date(Date.UTC(2026, 0, day)).toISOString(),
+      idempotencyKey: `${owner.id}:${day}`,
+      payload: { destinationUrl: owner.profileUrl, expectedHandle: owner.handle, expectedProfileId: owner.expectedProfileId, expectedProfileUrl: owner.profileUrl },
+    })
+    create(first, 1)
+    const latestFirst = create(first, 2)
+    const latestSecond = create(second, 3)
+
+    assert.deepEqual(db.listJobs(1).map(job => job.id), [latestSecond.id])
+    assert.deepEqual(db.listJobs(1, first.id).map(job => job.id), [latestFirst.id])
+    assert.deepEqual(db.listJobs(2, second.id).map(job => job.id), [latestSecond.id])
+  } finally { db.close() }
+})
+
 test('setup accounts can dispatch identity verification but cannot publish', () => {
   const db = new OpsDatabase(':memory:')
   const owner = db.createAccount({

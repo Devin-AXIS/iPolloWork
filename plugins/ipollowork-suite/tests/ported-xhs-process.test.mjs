@@ -14,9 +14,13 @@ test('Electron XHS worker explicitly starts as Node, with a separate process and
   const fixture=await mkdtemp(join(tmpdir(),'ipollo-xhs-process-'))
   const fixtureModule=pathToFileURL(join(fixture,'business/service/workbench.mjs'))
   const calls=[]
-  const child=Object.assign(new EventEmitter(),{pid:1234,exitCode:null,stderr:new EventEmitter(),kill(){}})
+  const child=Object.assign(new EventEmitter(),{
+    pid:1234,exitCode:null,stdout:new EventEmitter(),stderr:new EventEmitter(),
+    stdin:Object.assign(new EventEmitter(),{writable:true,end(){child.exitCode=0;child.emit('exit',0,null)}}),
+    kill(){},
+  })
   const priorElectron=Object.getOwnPropertyDescriptor(process.versions,'electron'),priorFetch=globalThis.fetch
-  let reads=0,service
+  let service
   try {
     // This test owns a packaged worker fixture; dependency installation is a separate operation.
     await mkdir(join(fixture,'business/runtime/dist'),{recursive:true})
@@ -31,18 +35,24 @@ test('Electron XHS worker explicitly starts as Node, with a separate process and
     await writeFile(join(vendor,binary+'.node'),'native binary fixture')
     const code=buildSync({entryPoints:[fileURLToPath(url)],bundle:true,platform:'node',format:'cjs',packages:'external',write:false,define:{'import.meta.url':JSON.stringify(fixtureModule.href)}}).outputFiles[0].text
     const compiled={exports:{}}
-    new Function('require','module','exports',code)(id=>id==='node:child_process'?{spawn:(...args)=>{calls.push(args);return child}}:require(id),compiled,compiled.exports)
+    new Function('require','module','exports',code)(id=>id==='node:child_process'?{spawn:(...args)=>{
+      calls.push(args)
+      queueMicrotask(()=>child.stdout.emit('data',Buffer.from('IPW_XHS_READY 14979'+String.fromCharCode(10))))
+      return child
+    }}:require(id),compiled,compiled.exports)
     Object.defineProperty(process.versions,'electron',{value:'desktop-test',configurable:true})
-    globalThis.fetch=async()=>({ok:true,json:async()=>({service:'xiaohongshu-ops',embedded:++reads>1})})
+    globalThis.fetch=async()=>{throw Error('The workbench must not probe a preexisting daemon')}
     service=compiled.exports.default({storage:{dataDir:join(fixture,'storage')},plugin:{version:'test'}})
-    assert.match((await service.actions['open-workbench']()).url,/\/accounts$/)
+    assert.equal((await service.actions['open-workbench']()).url,'http://127.0.0.1:14979/accounts')
     assert.equal(calls.length,1)
     assert.match(calls[0][1][0],/runtime[/\\]bundle-[a-f0-9]+[/\\]dist[/\\]server\.mjs$/)
     assert.equal(calls[0][2].env.ELECTRON_RUN_AS_NODE,'1')
-    assert.deepEqual(calls[0][2].stdio,['ignore','ignore','pipe'])
+    assert.equal(calls[0][2].env.XHS_OPS_PORT,'0')
+    assert.equal(calls[0][2].env.XHS_OPS_DATA_DIR,join(fixture,'storage'))
+    assert.deepEqual(calls[0][2].stdio,['pipe','pipe','pipe'])
     assert.equal(calls[0][2].windowsHide,true)
     service.dispose()
     service=undefined
-    if(process.platform==='win32') assert.deepEqual(calls[1][1],['/pid','1234','/t','/f'])
+    assert.equal(calls.length,1)
   } finally {service?.dispose();globalThis.fetch=priorFetch;if(priorElectron)Object.defineProperty(process.versions,'electron',priorElectron);else delete process.versions.electron;await rm(fixture,{recursive:true,force:true})}
 })

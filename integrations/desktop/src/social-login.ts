@@ -39,9 +39,25 @@ const platforms = {
     label: '小红书账号登录',
     url: 'https://creator.xiaohongshu.com/new/home',
     loginEntry: 'https://creator.xiaohongshu.com/login',
-    origins: ['https://creator.xiaohongshu.com'],
+    origins: ['https://creator.xiaohongshu.com', 'https://www.xiaohongshu.com'],
     page: /^\/new\/home\/?$/,
   },
+}
+
+export function socialBrowserPartition(plugin: SocialLoginRequest['plugin'], profile: string): string {
+  return 'persist:ipollo-social-' + createHash('sha256').update(plugin + ':' + profile).digest('hex')
+}
+
+export function xhsBrowseUrl(address: string): boolean {
+  const url = URL.parse(address)
+  if (!url || url.username || url.password || url.hash) return false
+  if (url.origin === 'https://creator.xiaohongshu.com') return url.pathname === '/new/home' && !url.search
+  if (url.origin !== 'https://www.xiaohongshu.com') return false
+  if (url.pathname === '/explore') return !url.search
+  const [keyword, duplicate] = url.searchParams.getAll('keyword')
+  return url.pathname === '/search_result'
+    && keyword !== undefined && duplicate === undefined && keyword.trim().length > 0 && keyword.length <= 100
+    && [...url.searchParams.keys()].every(key => key === 'keyword' || key === 'source')
 }
 
 export const socialLoginRequest = z.object({
@@ -51,13 +67,14 @@ export const socialLoginRequest = z.object({
   sessionId: z.string().min(1).max(200),
   startAtQr: z.literal(true).optional(),
   keepOpen: z.literal(true).optional(),
-}).strict()
+  browseUrl: z.string().max(2000).optional(),
+}).strict().refine(value => value.browseUrl === undefined || (value.plugin === 'xiaohongshu-ops' && xhsBrowseUrl(value.browseUrl)))
 export type SocialLoginRequest = z.infer<typeof socialLoginRequest>
-export type SocialLoginObservation = Omit<SocialLoginRequest, 'startAtQr' | 'keepOpen'> & {
+export type SocialLoginObservation = Omit<SocialLoginRequest, 'startAtQr' | 'keepOpen' | 'browseUrl'> & {
   readonly url: string; readonly tree: string; readonly nativeChannels?: true
 }
 export type SocialLoginObservationResult = 'waiting' | 'connected' | 'mismatch' | 'duplicate'
-export type SocialLoginResult = Exclude<SocialLoginObservationResult, 'waiting'> | 'closed' | 'expired' | 'unavailable' | 'external'
+export type SocialLoginResult = Exclude<SocialLoginObservationResult, 'waiting'> | 'closed' | 'expired' | 'unavailable' | 'external' | 'opened'
 type ObserveSocialLogin = (sample: SocialLoginObservation, signal: AbortSignal) => Promise<SocialLoginObservationResult>
 type OpenNativeChannels = (owner: BrowserWindow, input: SocialLoginRequest, observe: ObserveSocialLogin) =>
   { focus(): void; result: Promise<SocialLoginResult> }
@@ -153,14 +170,16 @@ export class DesktopSocialLogin {
   constructor(private readonly nativeChannels?: OpenNativeChannels) {}
 
   open(
-    owner: BrowserWindow, { startAtQr: _, keepOpen, ...input }: SocialLoginRequest,
+    owner: BrowserWindow, { startAtQr: _, keepOpen, browseUrl, ...input }: SocialLoginRequest,
     observe: ObserveSocialLogin,
   ): Promise<SocialLoginResult> {
     if (owner.isDestroyed()) return Promise.resolve('unavailable')
     const key = `${input.plugin}:${input.browserProfileId}`
-    if (this.active?.key === key) {
+    if (browseUrl !== undefined && (input.plugin !== 'xiaohongshu-ops' || !xhsBrowseUrl(browseUrl))) return Promise.resolve('unavailable')
+    const activeKey = browseUrl ? `${key}:${browseUrl}` : key
+    if (this.active?.key === activeKey) {
       this.active.focus()
-      return this.active.result
+      return browseUrl ? Promise.resolve('opened') : this.active.result
     }
     if (this.active) return Promise.resolve('unavailable')
     if (input.plugin === 'wechat-channels-ops') {
@@ -176,7 +195,7 @@ export class DesktopSocialLogin {
       const url = URL.parse(address)
       return url !== null && platform.origins.includes(url.origin) && !url.username && !url.password
     }
-    const partition = 'persist:ipollo-social-' + createHash('sha256').update(key).digest('hex')
+    const partition = socialBrowserPartition(input.plugin, input.browserProfileId)
     const browserSession = session.fromPartition(partition)
     if (!this.configured.has(browserSession)) {
       this.configured.add(browserSession)
@@ -244,8 +263,8 @@ export class DesktopSocialLogin {
     let navigation = 0
     let documentNavigation = 0
     const blockedNotice = '此授权页无法在软件内打开，请使用平台扫码登录'
-    const fallbackEntry = 'loginEntry' in platform ? platform.loginEntry : undefined
-    let entry = platform.url
+    const fallbackEntry = !browseUrl && 'loginEntry' in platform ? platform.loginEntry : undefined
+    let entry = browseUrl ?? platform.url
     let loadFailed = false
     let awaitingContent = false
     let attempt = 0
@@ -269,8 +288,12 @@ export class DesktopSocialLogin {
       chrome.notice(notice)
       remove(child)
     }
-    const chrome = mountSocialLoginChrome(owner, { label: platform.label, hostname: identityHostname }, browser, {
+    const chrome = mountSocialLoginChrome(owner, {
+      label: browseUrl ? '小红书账号浏览器' : platform.label,
+      hostname: new URL(entry).hostname,
+    }, browser, {
       leave: () => {
+        if (browseUrl) { finish('closed'); return }
         if (returnTimer !== undefined || lifetime.signal.aborted) return
         chrome.notice('正在核验账号登录状态…')
         returnTimer = setTimeout(() => {
@@ -286,7 +309,7 @@ export class DesktopSocialLogin {
       loadFailed = true
       awaitingContent = false
       clearTimeout(feedbackTimer)
-      chrome.show('暂时无法加载平台登录页，请检查网络后重试。', true)
+      chrome.show(browseUrl ? '暂时无法加载平台网页，请检查网络后重试。' : '暂时无法加载平台登录页，请检查网络后重试。', true)
     }
     const preparePage = (page: WebContents, rejected: () => void): void => {
       page.on('did-start-navigation', event => {
@@ -321,7 +344,7 @@ export class DesktopSocialLogin {
           loadEntry(fallbackEntry)
           return
         }
-        chrome.show('平台登录页加载较慢。可以继续等待，或点击重试。', true)
+        chrome.show(browseUrl ? '平台网页加载较慢。可以继续等待，或点击重试。' : '平台登录页加载较慢。可以继续等待，或点击重试。', true)
       }, 12_000)
       void contents.loadURL(url).catch((error: unknown) => {
         if (current === attempt && !lifetime.signal.aborted && !popup
@@ -435,15 +458,15 @@ export class DesktopSocialLogin {
       }
     }
     const inspect = (): Promise<void> => recognition ??= inspectPages().finally(() => { recognition = undefined })
-    const expiration = setTimeout(() => finish(issue ?? 'expired'), 5 * 60_000)
-    const poll = setInterval(() => { void inspect() }, 1500)
+    const expiration = browseUrl ? undefined : setTimeout(() => finish(issue ?? 'expired'), 5 * 60_000)
+    const poll = browseUrl ? undefined : setInterval(() => { void inspect() }, 1500)
     owner.once('closed', ownerClosed)
     ownerContents.on('did-start-navigation', ownerNavigating)
     ownerContents.once('render-process-gone', ownerClosed)
     contents.once('render-process-gone', () => finish('unavailable'))
     contents.once('destroyed', () => finish('unavailable'))
-    this.active = { focus: chrome.focus, key, result: result.promise }
-    loadEntry(platform.url)
-    return result.promise
+    this.active = { focus: chrome.focus, key: activeKey, result: result.promise }
+    loadEntry(entry)
+    return browseUrl ? Promise.resolve('opened') : result.promise
   }
 }

@@ -17,6 +17,8 @@ if (location.hash)
   history.replaceState(null, "", location.pathname + location.search);
 let hostPromise,
   hostReady = false,
+  nativeAutomation = false,
+  nativeReconciliation = false,
   requestId = 0,
   ui,
   h,
@@ -47,12 +49,14 @@ function hostRequest(method, params) {
     return Promise.reject(
       new Error("请从 iPolloWork 当前会话打开运营台以使用 AI 和账号浏览器。"),
     );
+  const timeout = method === "ui/native-sync" || method === "ui/native-reconcile" ? 270_000
+    : method === "ui/account-login" ? (params.keepOpen ? 2 * 60 * 60_000 : 11 * 60_000) : 15_000;
   return new Promise((resolve, reject) => {
     const id = ++requestId,
       timer = setTimeout(() => {
         requests.delete(id);
         reject(new Error("当前会话未响应，请重新打开运营台。"));
-      }, method === "ui/account-login" ? (params.keepOpen ? 2 * 60 * 60_000 : 11 * 60_000) : 15000);
+      }, timeout);
     requests.set(id, { resolve, reject, timer });
     parent.postMessage({ jsonrpc: "2.0", id, method, params }, "*");
   });
@@ -65,7 +69,10 @@ function getHost() {
   })
     .then((host) => {
       hostReady = true;
+      nativeAutomation = host.hostCapabilities?.experimental?.["ai.ipollo/channels-automation"] === true;
+      nativeReconciliation = host.hostCapabilities?.experimental?.["ai.ipollo/channels-native-reconcile"] === true;
       applyTheme(host.hostContext);
+      render();
       parent.postMessage(
         { jsonrpc: "2.0", method: "ui/notifications/initialized", params: {} },
         "*",
@@ -150,6 +157,7 @@ async function bootstrap() {
   root = ui.createRoot(document.getElementById("app"));
   await refresh();
   render();
+  if (window !== parent && !hostReady) void getHost().catch(() => {});
   const timer = setInterval(() => {
     if (!document.hidden && !pending.size) void refresh().catch(() => {});
   }, 5000);
@@ -245,6 +253,8 @@ const date = (value) =>
         hour12: false,
       })
     : "尚未同步";
+const recordDate = (platformDate, syncedAt) =>
+  platformDate || !syncedAt ? date(platformDate) : `同步于 ${date(syncedAt)}`;
 const statusLabels = {
   prepared: "待执行",
   pending: "待执行",
@@ -313,11 +323,25 @@ const jobNames = {
   "sync-comments": "读取评论",
   reply: "回复评论",
 };
+const browserRequests = {
+  publish: "发布这条视频号草稿。",
+  "sync-videos": "同步所选视频号的作品与数据。",
+  "sync-comments": "读取所选视频号作品的评论。",
+  reply: "回复这条视频号评论。",
+};
+const isReadingJob = (type) => type === "sync-videos" || type === "sync-comments";
+const accountWindowBusy = () => pending.has("connect") || pending.has("native-backend");
+const synchronizationBusy = () => pending.has("sync") || pending.has("comments");
 let refreshing;
 const dispatchedJobs = new Set();
 function refresh() {
-  refreshing ??= request("/api/state")
+  const scope = new URLSearchParams({ accountId: model.accountId, videoId: model.commentVideoId }).toString();
+  if (refreshing?.scope === scope) return refreshing.promise;
+  const update = { scope };
+  refreshing = update;
+  update.promise = request(`/api/state?${scope}`)
     .then((data) => {
+      if (refreshing !== update) return;
       const priorAssets = model.data.assets;
       data.assets = data.assets.map((asset) => {
         if (window.ipolloPortedHost && asset.previewUrl?.startsWith("/api/media/")) {
@@ -335,8 +359,8 @@ function refresh() {
           : asset;
       });
       model.data = data;
-      if (!data.accounts.some((item) => item.id === model.accountId))
-        model.accountId = data.accounts[0]?.id || "";
+      if (typeof data.selectedAccountId === "string") model.accountId = data.selectedAccountId;
+      else if (!data.accounts.some((item) => item.id === model.accountId)) model.accountId = data.accounts[0]?.id || "";
       if (!model.dirty && !pending.has("draft") && !pending.has("publish"))
         model.draft =
           data.drafts.find(
@@ -348,9 +372,9 @@ function refresh() {
       render();
     })
     .finally(() => {
-      refreshing = undefined;
+      if (refreshing === update) refreshing = undefined;
     });
-  return refreshing;
+  return update.promise;
 }
 function requireAccount() {
   if (!account()) throw new Error("请先添加并登录视频号账号。");
@@ -386,6 +410,16 @@ async function selectAccount(id) {
   model.replies = {};
   model.notice = null;
   render();
+  await refresh();
+}
+function selectComments(videoId, open = false) {
+  return run("comment-selection", async () => {
+    model.commentVideoId = videoId;
+    model.notice = null;
+    if (open) model.view = "comments";
+    render();
+    await refresh();
+  });
 }
 async function openTarget(target) {
   const url = new URL(target.url);
@@ -406,30 +440,44 @@ async function openTarget(target) {
   return result;
 }
 
-async function connectNativeChannels(item, keepOpen = false) {
+async function connectNativeChannels(item, keepOpen = false, instruction) {
   const host = await getHost();
   if (!host.hostCapabilities?.experimental?.["ai.ipollo/channels-native-login"])
     throw new Error("请用支持内置视频号扫码登录的 iPolloWork 桌面版打开运营台。");
   const target = keepOpen ? item
     : (await action("connect-account", item ? { accountId: item.id } : {})).account;
+  if (keepOpen && model.accountId !== target.id) await selectAccount(target.id);
+  if (instruction) notify(instruction);
   const result = await hostRequest("ui/account-login", {
     browserProfileId: target.browserProfileId,
     ...(keepOpen && { keepOpen: true }),
   });
+  // A refresh started before the native window closed can still contain the old login state.
+  await refreshing?.promise.catch(() => {});
   await refresh();
+  const saved = model.data.accounts.find((item) => item.id === target.id);
+  if (keepOpen && ["closed", "connected"].includes(result?.status) && saved?.status === "verified") {
+    notify("已返回运营台，视频号仍为已登录。" + (instruction ? "在后台完成的操作请在视频号助手查看。" : ""));
+    return;
+  }
   if (result?.status === "connected") {
-    if (!keepOpen) await selectAccount(target.id);
+    if (saved?.status !== "verified") throw new Error("暂未读取到登录状态，请刷新运营台。");
+    if (model.accountId !== target.id) await selectAccount(target.id);
     notify("视频号已登录，登录状态已保存。");
     return;
   }
   const messages = {
-    closed: "已返回运营台。你可以从账号列表继续扫码。",
+    closed: saved?.status === "expired" ? "视频号登录已失效，请重新扫码。" : "已返回运营台。",
     expired: "登录已失效或扫码窗口已超时，请重新扫码。",
     mismatch: "扫码的视频号与该账号不一致。",
     duplicate: "这个视频号已经绑定，请从账号列表打开。",
     unavailable: "内置视频号窗口暂时不可用，请检查桌面版和系统版本。",
   };
   notify(messages[result?.status] || messages.unavailable, result?.status !== "closed");
+}
+async function openNativeBackend(item, instruction) {
+  if (accountWindowBusy()) return;
+  await run("native-backend", () => connectNativeChannels(item, true, instruction));
 }
 function openAccountManagement() {
   model.accountsOpen = true;
@@ -442,10 +490,11 @@ function accountName(item) {
     : item?.name || "暂无账号";
 }
 const dispatchKey = (job, reconcile = false) =>
-  reconcile ? `reconcile:${job.id}:${job.status}:${job.updatedAt}` : job.id;
+  reconcile ? `reconcile:${job.id}:${job.status}:${job.updatedAt}` : `${job.id}:${job.attempt ?? 1}`;
 async function executeJob(job, reconcile = false) {
   const key = dispatchKey(job, reconcile);
   if (dispatchedJobs.has(key)) return;
+  if (account()?.nativeChannels && !reconcile) await requireNativeAutomation();
   await sendAI(
     reconcile
       ? "帮我核对这条视频号任务的结果。"
@@ -458,9 +507,46 @@ async function executeJob(job, reconcile = false) {
   );
   dispatchedJobs.add(key);
 }
+async function requireNativeAutomation() {
+  await getHost();
+  if (!nativeAutomation) throw new Error("当前主软件未提供视频号 AI 浏览器工具，请使用支持此功能的 Windows 桌面版。");
+}
+async function reconcilePublication(job) {
+  notify("正在核对所选账号的作品记录…");
+  const result = await hostRequest("ui/native-reconcile", { accountId: job.accountId, jobId: job.id });
+  await refreshing?.promise.catch(() => {});
+  await refresh();
+  if (result?.status === "published") notify("已在视频号助手核对到发表记录。");
+  else if (result?.status === "reviewing") notify("已在视频号助手核对到审核记录。");
+  else notify(result?.message || "视频号助手暂未提供可核实的结果，请稍后再核对。", true);
+}
 async function prepare(type, extra = {}) {
-  if (account()?.nativeChannels)
-    throw new Error("请从账号管理打开内置视频号后台完成此操作。");
+  const selected = account();
+  if (selected?.nativeChannels) {
+    const host = await getHost();
+    const reading = isReadingJob(type);
+    if (reading && host.hostCapabilities?.experimental?.["ai.ipollo/channels-direct-sync"] === true) {
+      const comments = type === "sync-comments";
+      notify(comments ? "正在读取评论…" : "正在同步作品和数据…");
+      const result = await hostRequest("ui/native-sync", {
+        type, accountId: selected.id, ...(comments && { videoId: extra.videoId }),
+      });
+      await refreshing?.promise.catch(() => {});
+      await refresh();
+      if (account()?.id !== selected.id) return;
+      if (result?.status !== "succeeded" || !Number.isSafeInteger(result.observedCount) || result.observedCount < 0) {
+        notify(result?.message || "同步未完成，请刷新状态后重试。", true);
+        return;
+      }
+      notify(comments ? `已同步 ${result.observedCount} 条评论。` : `已同步 ${result.observedCount} 条作品及可见数据。`);
+      return;
+    }
+    await requireNativeAutomation();
+    return sendAI(browserRequests[type], {
+      action: "native-browser-job", type, accountId: selected.id,
+      operationKey: `${type}:${crypto.randomUUID()}`, ...extra,
+    });
+  }
   if (!hostReady) await getHost();
   const result = await action("prepare-job", {
     accountId: requireAccount(),
@@ -470,7 +556,7 @@ async function prepare(type, extra = {}) {
   });
   await refresh();
   model.view = "jobs";
-  if (result.job.status === "prepared" && !dispatchedJobs.has(result.job.id))
+  if (result.job.status === "prepared" && !dispatchedJobs.has(dispatchKey(result.job)))
     await executeJob(result.job);
   else notify("任务已存在，请查看当前状态。");
 }
@@ -502,7 +588,7 @@ async function upload(file, kind) {
   });
   editDraft(kind === "video" ? "assetId" : "coverId", asset.id);
   await saveDraft();
-  await refreshing?.catch(() => {});
+  await refreshing?.promise.catch(() => {});
   await refresh();
   notify("素材已上传并保存到草稿。");
 }
@@ -528,7 +614,7 @@ function Accounts() {
         h(
           ui.DialogDescription,
           null,
-          "在 iPolloWork 内扫码并确认，返回后会自动保存视频号的登录状态。",
+          "扫码后会保存登录状态。打开已登录账号的内置后台，即可在视频号助手继续操作。",
         ),
       ),
       model.notice &&
@@ -547,7 +633,9 @@ function Accounts() {
             disabled: pending.size > 0,
             onClick: () => run("connect", () => connectNativeChannels()),
           },
-          pending.has("connect") ? "等待扫码确认…" : "扫码登录视频号",
+          pending.has("connect") ? "等待扫码确认…"
+            : model.data.accounts.some((item) => item.status === "verified" && item.nativeChannels)
+              ? "扫码添加其他账号" : "扫码登录视频号",
         ),
       ),
       h(
@@ -585,9 +673,13 @@ function Accounts() {
                   variant: "outline",
                   size: "sm",
                   disabled: pending.size > 0,
-                  onClick: () => run("connect", () => connectNativeChannels(item, item.status === "verified" && item.nativeChannels === true)),
+                  onClick: () => item.status === "verified" && item.nativeChannels
+                    ? openNativeBackend(item)
+                    : run("connect", () => connectNativeChannels(item)),
                 },
-                item.status === "verified" && item.nativeChannels ? "打开内置后台" : "扫码登录",
+                pending.has("native-backend") && item.id === model.accountId
+                  ? "内置后台使用中…"
+                  : item.status === "verified" && item.nativeChannels ? "打开内置后台" : "扫码登录",
               ),
               h(
                 ui.Button,
@@ -635,11 +727,11 @@ function Accounts() {
           },
           h("h3", null, "账号资料"),
           ...[
-            ["name", "本地名称"],
-            ["positioning", "内容定位"],
-            ["audience", "目标受众"],
-            ["tone", "表达风格"],
-          ].map(([key, label]) =>
+            ["name", "本地名称", 60],
+            ["positioning", "内容定位", 1000],
+            ["audience", "目标受众", 500],
+            ["tone", "表达风格", 500],
+          ].map(([key, label, maxLength]) =>
             h(
               ui.Field,
               { key },
@@ -648,7 +740,7 @@ function Accounts() {
                 id: `account-${key}`,
                 value: editing[key] || "",
                 required: key === "name",
-                maxLength: 200,
+                maxLength,
                 onChange: (event) => {
                   model.editing = { ...editing, [key]: event.target.value };
                   render();
@@ -778,6 +870,7 @@ function Studio() {
             ? draft.topics.join(" ")
             : draft.topics || "",
           disabled: locked,
+        maxLength: 500,
           placeholder: "例如：#生活记录 #日常",
           onChange: (event) => editDraft("topics", event.target.value),
         }),
@@ -951,7 +1044,7 @@ function Studio() {
         h(
           ui.Button,
           {
-            disabled: locked || !account() || !draft.assetId,
+            disabled: locked || accountWindowBusy() || !draft.assetId,
             onClick: () =>
               run("publish", async () => {
                 const saved = await saveDraft();
@@ -962,7 +1055,7 @@ function Studio() {
               }),
           },
           h(ui.Icon, { name: "Send" }),
-          pending.has("publish") ? "正在准备…" : "发布视频",
+          pending.has("publish") ? "正在准备…" : "交给 AI 发布",
         ),
       ),
     ),
@@ -1031,6 +1124,7 @@ function Studio() {
   );
 }
 function Videos() {
+  const synchronizedAt = account()?.videosSyncedAt;
   return h(
     "section",
     { className: "panel" },
@@ -1041,17 +1135,17 @@ function Videos() {
         "div",
         null,
         h("h2", null, "已同步作品"),
-        h("p", { className: "caption" }, "同步账号页面可见的作品与指标"),
+        h("p", { className: "caption" }, synchronizedAt ? `最近同步 ${date(synchronizedAt)}` : "同步账号页面可见的作品与指标"),
       ),
       h(
         ui.Button,
         {
           variant: "outline",
-          disabled: !account() || pending.has("sync"),
+          disabled: !account() || synchronizationBusy() || accountWindowBusy(),
           onClick: () => run("sync", () => prepare("sync-videos")),
         },
         h(ui.Icon, { name: "RefreshCw" }),
-        "同步作品",
+        pending.has("sync") ? "同步中…" : "同步作品",
       ),
     ),
     items("videos").length
@@ -1068,7 +1162,7 @@ function Videos() {
             h(
               "p",
               { className: "caption" },
-              date(item.publishedAt || item.updatedAt),
+              recordDate(item.publishedAt || item.updatedAt, item.syncedAt),
             ),
             h(
               "div",
@@ -1078,11 +1172,8 @@ function Videos() {
                 {
                   variant: "outline",
                   size: "sm",
-                  onClick: () => {
-                    model.commentVideoId = item.id;
-                    model.view = "comments";
-                    render();
-                  },
+                  disabled: pending.has("comment-selection") || pending.has("comments"),
+                  onClick: () => selectComments(item.id, true),
                 },
                 "查看评论",
               ),
@@ -1107,17 +1198,19 @@ function Videos() {
           "div",
           { className: "empty" },
           h(ui.Icon, { name: "Play", size: "l" }),
-          h("p", null, "暂无作品，点击同步后会显示实际数据。"),
+          h("p", null, synchronizedAt ? "本次同步未读取到作品。" : "暂无作品，点击同步后会显示实际数据。"),
         ),
   );
 }
 function Data() {
   const videos = items("videos"),
+    synchronizedAt = account()?.videosSyncedAt,
     metrics = [
       ["plays", "播放"],
       ["likes", "点赞"],
       ["comments", "评论"],
       ["shares", "分享"],
+      ["favorites", "收藏"],
     ];
   return h(
     "div",
@@ -1132,8 +1225,9 @@ function Data() {
         h(
           "p",
           { className: "caption" },
-          "仅统计已同步的可见指标，缺失值显示为 —",
+          `${accountName(account())} · ${synchronizedAt ? `最近同步 ${date(synchronizedAt)}` : "尚未同步数据"}`,
         ),
+        h("p", { className: "caption" }, "仅统计已同步的可见指标，缺失值显示为 —"),
       ),
       h(
         "div",
@@ -1142,10 +1236,10 @@ function Data() {
           ui.Button,
           {
             variant: "outline",
-            disabled: !account() || pending.has("sync"),
+            disabled: !account() || synchronizationBusy() || accountWindowBusy(),
             onClick: () => run("sync", () => prepare("sync-videos")),
           },
-          "同步数据",
+          pending.has("sync") ? "同步中…" : "同步数据",
         ),
         h(
           ui.Button,
@@ -1232,7 +1326,7 @@ function Data() {
             h(
               ui.TableRow,
               null,
-              h(ui.TableCell, { colSpan: 5 }, "同步作品后可查看数据。"),
+              h(ui.TableCell, { colSpan: metrics.length + 1 }, "同步作品后可查看数据。"),
             ),
         ),
       ),
@@ -1240,28 +1334,29 @@ function Data() {
   );
 }
 function Comments() {
-  const videos = items("videos"),
-    comments = items("comments").filter(
-      (item) => item.videoId === model.commentVideoId,
-    );
+  const videos = items("videos");
+  const selected = videos.find((item) => item.id === model.commentVideoId) ??
+    (videos.length === 1 ? videos[0] : undefined);
+  const comments = selected ? items("comments").filter((item) => item.videoId === selected.id) : [];
   return h(
     "section",
     { className: "panel" },
     h(
       "div",
       { className: "section-head" },
-      h("h2", null, "作品评论"),
+      h("div", null,
+        h("h2", null, "作品评论"),
+        selected?.commentsSyncedAt && h("p", { className: "caption" }, `最近读取 ${date(selected.commentsSyncedAt)}`),
+      ),
       h(
         "div",
         { className: "actions" },
         h(
           ui.Select,
           {
-            value: model.commentVideoId,
-            onValueChange: (value) => {
-              model.commentVideoId = value;
-              render();
-            },
+            value: selected?.id ?? "",
+            disabled: !videos.length || pending.has("comments") || pending.has("comment-selection"),
+            onValueChange: selectComments,
           },
           h(
             ui.SelectTrigger,
@@ -1269,13 +1364,13 @@ function Comments() {
             h(
               ui.SelectValue,
               null,
-              videos.find((item) => item.id === model.commentVideoId)?.title ||
-                "选择作品",
+              selected?.title || "选择作品",
             ),
           ),
           h(
             ui.SelectContent,
             null,
+            videos.length > 1 && h(ui.SelectItem, { value: "" }, "选择作品"),
             ...videos.map((item) =>
               h(ui.SelectItem, { key: item.id, value: item.id }, item.title),
             ),
@@ -1285,13 +1380,13 @@ function Comments() {
           ui.Button,
           {
             variant: "outline",
-            disabled: !model.commentVideoId || pending.has("comments"),
+            disabled: !selected || synchronizationBusy() || accountWindowBusy() || pending.has("comment-selection"),
             onClick: () =>
               run("comments", () =>
-                prepare("sync-comments", { videoId: model.commentVideoId }),
+                prepare("sync-comments", { videoId: selected.id }),
               ),
           },
-          "读取评论",
+          pending.has("comments") ? "读取中…" : "读取评论",
         ),
       ),
     ),
@@ -1302,7 +1397,7 @@ function Comments() {
             { key: item.id, className: "record stack compact" },
             h("strong", null, item.author),
             h("p", { className: "record-body" }, item.body),
-            h("p", { className: "caption" }, date(item.createdAt)),
+            h("p", { className: "caption" }, recordDate(item.createdAt, item.syncedAt)),
             h(ui.Textarea, {
               "aria-label": `回复 ${item.author}`,
               value: model.replies[item.id] || "",
@@ -1323,18 +1418,18 @@ function Comments() {
                   variant: "outline",
                   size: "sm",
                   disabled:
-                    !model.replies[item.id]?.trim() ||
+                    !model.replies[item.id]?.trim() || accountWindowBusy() ||
                     pending.has(`reply:${item.id}`),
                   onClick: () =>
                     run(`reply:${item.id}`, () =>
                       prepare("reply", {
                         commentId: item.id,
-                        body: model.replies[item.id].trim(),
+                        body: model.replies[item.id]?.trim(),
                         operationKey: `reply:${item.id}`,
                       }),
                     ),
                 },
-                "发送回复",
+                "交给 AI 回复",
               ),
             ),
           ),
@@ -1345,14 +1440,16 @@ function Comments() {
           h(
             "p",
             null,
-            model.commentVideoId
-              ? "点击读取评论，完成后会自动显示。"
-              : "先同步作品，再选择要查看的作品。",
+            pending.has("comment-selection") ? "正在加载作品评论…"
+              : selected?.observedCommentCount === 0 ? "本次读取未发现评论。"
+              : selected ? "点击读取评论，完成后会自动显示。"
+              : videos.length ? "选择要查看的作品。" : "先同步作品，再选择要查看的作品。",
           ),
         ),
   );
 }
 function Jobs() {
+  const native = account()?.nativeChannels;
   return h(
     "section",
     { className: "panel" },
@@ -1363,8 +1460,13 @@ function Jobs() {
       h("span", { className: "caption" }, "状态自动同步"),
     ),
     items("jobs").length
-      ? items("jobs").map((job) =>
-          h(
+      ? items("jobs").map((job) => {
+          const reading = isReadingJob(job.type);
+          const retryRead = native && reading && ["prepared", "failed", "blocked"].includes(job.status);
+          const retryWrite = native && job.retryableBeforeSubmit && (job.type === "publish" && job.status === "failed"
+            || ["publish", "reply"].includes(job.type) && job.status === "blocked");
+          const autoReconcile = native && nativeReconciliation && job.type === "publish" && ["uncertain", "submitted", "reviewing"].includes(job.status);
+          return h(
             "article",
             { key: job.id, className: "record" },
             h(
@@ -1390,15 +1492,39 @@ function Jobs() {
             h(
               "div",
               { className: "actions" },
-              job.status === "prepared" &&
+              retryRead && h(ui.Button, {
+                size: "sm", variant: "outline", disabled: accountWindowBusy() || synchronizationBusy(),
+                onClick: () => run(job.type === "sync-comments" ? "comments" : "sync", () => prepare(job.type,
+                  job.type === "sync-comments" ? { videoId: job.payload.videoId } : {})),
+              }, "重新读取"),
+              job.status === "prepared" && !retryRead &&
                 h(
                   ui.Button,
                   {
                     size: "sm",
-                    disabled: pending.has("ai") || dispatchedJobs.has(job.id),
+                    disabled: accountWindowBusy() || pending.has("ai") || dispatchedJobs.has(dispatchKey(job)),
                     onClick: () => run("ai", () => executeJob(job)),
                   },
-                  dispatchedJobs.has(job.id) ? "已发送到 AI" : "交给 AI 执行",
+                  dispatchedJobs.has(dispatchKey(job)) ? "已发送到 AI" : "交给 AI 执行",
+                ),
+              retryWrite &&
+                h(
+                  ui.Button,
+                  {
+                    size: "sm",
+                    variant: "outline",
+                    disabled: accountWindowBusy() || pending.has("ai"),
+                    onClick: () => run("ai", async () => {
+                      await requireNativeAutomation();
+                      const { job: prepared } = await action("retry-job", {
+                        jobId: job.id, accountId: job.accountId, attempt: job.attempt ?? 1,
+                      });
+                      dispatchedJobs.delete(dispatchKey(job));
+                      await refresh();
+                      await executeJob(prepared);
+                    }),
+                  },
+                  job.type === "reply" ? "重新发起回复" : "重新发起发布",
                 ),
               job.status === "prepared" &&
                 h(
@@ -1416,7 +1542,11 @@ function Jobs() {
                   },
                   "取消任务",
                 ),
-              ["uncertain", "blocked", "submitted", "reviewing"].includes(
+              autoReconcile && h(ui.Button, {
+                variant: "outline", size: "sm", disabled: accountWindowBusy() || pending.has(`reconcile:${job.id}`),
+                onClick: () => run(`reconcile:${job.id}`, () => reconcilePublication(job)),
+              }, pending.has(`reconcile:${job.id}`) ? "核对中…" : "核对发布结果"),
+              !autoReconcile && !retryWrite && !retryRead && ["uncertain", "blocked", "submitted", "reviewing"].includes(
                 job.status,
               ) &&
                 h(
@@ -1424,18 +1554,20 @@ function Jobs() {
                   {
                     variant: "outline",
                     size: "sm",
-                    disabled:
-                      pending.has("ai") ||
-                      dispatchedJobs.has(dispatchKey(job, true)),
-                    onClick: () => run("ai", () => executeJob(job, true)),
+                    disabled: accountWindowBusy() || (!native && (
+                      pending.has("ai") || dispatchedJobs.has(dispatchKey(job, true))
+                    )),
+                    onClick: () => native
+                      ? openNativeBackend(account(), "请在视频号助手核对原操作的结果。")
+                      : run("ai", () => executeJob(job, true)),
                   },
-                  dispatchedJobs.has(dispatchKey(job, true))
+                  native ? "在后台核对" : dispatchedJobs.has(dispatchKey(job, true))
                     ? "已发送到 AI"
                     : "核对实际结果",
                 ),
             ),
-          ),
-        )
+          );
+        })
       : h(
           "div",
           { className: "empty" },

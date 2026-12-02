@@ -65,7 +65,18 @@
           "effect": "read",
           "inputSchema": {
             "type": "object",
-            "properties": {},
+            "properties": {
+              "accountId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 700
+              },
+              "videoId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 700
+              }
+            },
             "required": [],
             "additionalProperties": false
           }
@@ -355,6 +366,21 @@
                 "minLength": 1,
                 "maxLength": 700
               },
+              "videoTitle": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "targetAuthor": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "targetComment": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
               "body": {
                 "type": "string",
                 "minLength": 1,
@@ -422,6 +448,7 @@
           "inputSchema": {
             "type": "object",
             "properties": {
+              "attempt": { "type": "integer", "minimum": 2 },
               "jobId": {
                 "type": "string",
                 "minLength": 1,
@@ -454,6 +481,7 @@
           "inputSchema": {
             "type": "object",
             "properties": {
+              "attempt": { "type": "integer", "minimum": 2 },
               "jobId": {
                 "type": "string",
                 "minLength": 1,
@@ -486,6 +514,8 @@
           "inputSchema": {
             "type": "object",
             "properties": {
+              "attempt": { "type": "integer", "minimum": 2 },
+              "retryableBeforeSubmit": { "type": "boolean" },
               "jobId": {
                 "type": "string",
                 "minLength": 1,
@@ -700,6 +730,11 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 4000
+              },
+              "platformWorkId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
               },
               "resultUrl": {
                 "type": "string",

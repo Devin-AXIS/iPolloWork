@@ -11,6 +11,7 @@ import type {
   CampaignStatus,
   ContentItem,
   DiscoveredComment,
+  InboxComment,
   Interaction,
   JobStatus,
   SessionOperation,
@@ -705,13 +706,15 @@ export class OpsDatabase {
     this.database.prepare('UPDATE accounts SET updated_at = ? WHERE id = ?').run(now(), accountId)
   }
 
-  accountContent(accountId: number, requestedPage = 1) {
-    const counts = this.database.prepare('SELECT status, COUNT(*) AS count FROM content_items WHERE account_id = ? GROUP BY status').all(accountId) as Row[]
+  accountContent(accountId: number, requestedPage = 1, status?: ContentItem['status']) {
+    const filter = status ? 'account_id = ? AND status = ?' : 'account_id = ?'
+    const values = status ? [accountId, status] : [accountId]
+    const counts = this.database.prepare(`SELECT status, COUNT(*) AS count FROM content_items WHERE ${filter} GROUP BY status`).all(...values) as Row[]
     const total = counts.reduce((sum, row) => sum + Number(row.count), 0)
     const pages = Math.max(1, Math.ceil(total / 20))
     const page = Math.min(pages, Math.max(1, requestedPage))
-    const items = (this.database.prepare('SELECT * FROM content_items WHERE account_id = ? ORDER BY scheduled_at DESC, id DESC LIMIT 20 OFFSET ?')
-      .all(accountId, (page - 1) * 20) as Row[]).map(contentFromRow)
+    const items = (this.database.prepare(`SELECT * FROM content_items WHERE ${filter} ORDER BY scheduled_at DESC, id DESC LIMIT 20 OFFSET ?`)
+      .all(...values, (page - 1) * 20) as Row[]).map(contentFromRow)
     return { items, total, pages, page, counts: Object.fromEntries(counts.map(row => [String(row.status), Number(row.count)])) as Record<string, number> }
   }
 
@@ -774,8 +777,11 @@ export class OpsDatabase {
     return this.getJob(id) as BrowserJob
   }
 
-  listJobs(limit = 100): BrowserJob[] {
-    return (this.database.prepare('SELECT * FROM browser_jobs ORDER BY scheduled_at DESC LIMIT ?').all(limit) as Row[]).map(jobFromRow)
+  listJobs(limit = 100, accountId?: number): BrowserJob[] {
+    const rows = accountId === undefined
+      ? this.database.prepare('SELECT * FROM browser_jobs ORDER BY scheduled_at DESC LIMIT ?').all(limit)
+      : this.database.prepare('SELECT * FROM browser_jobs WHERE account_id = ? ORDER BY scheduled_at DESC LIMIT ?').all(accountId, limit)
+    return (rows as Row[]).map(jobFromRow)
   }
 
   createSessionJob(input: SessionOperation, payload: BrowserJobPayload): BrowserJob {
@@ -944,7 +950,8 @@ export class OpsDatabase {
     this.database.prepare(`UPDATE browser_jobs SET status = ?, error_code = ?, error = ?, screenshot_path = ?,
       lease_token_hash = NULL, lease_until = NULL, updated_at = ? WHERE id = ? AND status = 'running'`)
       .run(status, input.code, input.message.slice(0, 2000), input.screenshotPath ?? null, now(), id)
-    if (status === 'blocked') {
+    const analyticsUnavailable = job.type === 'verify_session' && job.payload.evidence?.syncAnalytics === true && input.code === 'analytics_unavailable'
+    if (status === 'blocked' && !analyticsUnavailable) {
       const sessionStatus: AccountSessionStatus = ['login_required', 'captcha', 'reauthorize'].includes(input.code) ? 'reauthorize' : 'blocked'
       this.setAccountSession(job.accountId, sessionStatus, { error: input.message })
     }
@@ -1011,15 +1018,62 @@ export class OpsDatabase {
     const rows = accountId === undefined
       ? this.database.prepare('SELECT * FROM interactions ORDER BY created_at DESC LIMIT ?').all(limit)
       : this.database.prepare(`SELECT i.* FROM interactions i LEFT JOIN content_items c ON c.id = i.content_item_id
-          WHERE i.account_id = ? OR (i.account_id IS NULL AND c.account_id = ?)
+          WHERE (i.account_id = ? OR (i.account_id IS NULL AND c.account_id = ?)) AND i.id NOT GLOB 'inbox_*'
           ORDER BY i.created_at DESC LIMIT ?`).all(accountId, accountId, limit)
     return (rows as Row[]).map(interactionFromRow)
+  }
+
+  saveInboxComments(accountId: number, comments: DiscoveredComment[]): number {
+    const timestamp = now()
+    const insert = this.database.prepare(`INSERT INTO interactions
+      (id, kind, account_id, remote_author, remote_comment_id, body, status, risk_labels_json, result_url, created_at, updated_at)
+      VALUES (?, 'organic_comment', ?, ?, ?, ?, 'planned', '[]', ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET remote_author=excluded.remote_author, body=excluded.body,
+        result_url=excluded.result_url, updated_at=excluded.updated_at`)
+    this.database.exec('BEGIN IMMEDIATE')
+    try {
+      for (const comment of comments) {
+        const id = 'inbox_' + createHash('sha256').update(JSON.stringify([accountId, comment.remoteCommentId])).digest('hex')
+        insert.run(id, accountId, comment.remoteAuthor, comment.remoteCommentId, comment.body, comment.targetUrl, timestamp, timestamp)
+      }
+      this.audit({ accountId, action: 'inbox_sync', status: 'succeeded', detail: { count: comments.length } })
+      this.database.exec('COMMIT')
+      return comments.length
+    } catch (error) { this.database.exec('ROLLBACK'); throw error }
+  }
+
+  latestInboxSync(accountId: number): { at: string; count: number } | null {
+    const row = this.database.prepare(`SELECT created_at, detail_json FROM audit_log
+      WHERE account_id=? AND action='inbox_sync' ORDER BY id DESC LIMIT 1`).get(accountId) as Row | undefined
+    return row ? { at: String(row.created_at), count: json<{count: number}>(row.detail_json, { count: 0 }).count } : null
+  }
+
+  listInboxComments(accountId: number): InboxComment[] {
+    const rows = this.database.prepare(`SELECT i.*, b.id AS reply_id, b.status AS reply_status, b.error AS reply_error,
+      json_extract(b.payload_json, '$.commentBody') AS reply_body
+      FROM interactions i LEFT JOIN browser_jobs b ON b.account_id=i.account_id AND b.type='reply_comment'
+        AND json_extract(b.payload_json, '$.evidence.inboxInteractionId')=i.id
+      WHERE i.account_id=? AND i.kind='organic_comment' AND i.id GLOB 'inbox_*'
+      ORDER BY i.created_at DESC, i.id DESC LIMIT 100`).all(accountId) as Row[]
+    return rows.map(row => ({ ...interactionFromRow(row), reply: row.reply_id ? {
+      id: String(row.reply_id), status: row.reply_status as JobStatus, body: String(row.reply_body),
+      error: typeof row.reply_error === 'string' ? row.reply_error : null,
+    } : null }))
+  }
+
+  getInboxComment(accountId: number, id: string): Interaction | null {
+    const row = this.database.prepare("SELECT * FROM interactions WHERE id=? AND account_id=? AND kind='organic_comment' AND id GLOB 'inbox_*'").get(id, accountId) as Row | undefined
+    return row ? interactionFromRow(row) : null
   }
 
   updateInteractionByJob(job: BrowserJob): void {
     if (job.payload.evidence?.sessionExecution === true && !job.contentItemId) {
       this.database.prepare("UPDATE interactions SET status = ?, result_url = COALESCE(?, result_url), updated_at = ? WHERE remote_comment_id = ? AND content_item_id IS NULL AND account_id = ?")
         .run(job.status === 'succeeded' ? 'published' : 'failed', job.resultUrl, now(), `job:${job.id}`, job.accountId)
+      const inboxId = job.payload.evidence.inboxInteractionId
+      if (job.type === 'reply_comment' && job.status === 'succeeded' && typeof inboxId === 'string')
+        this.database.prepare("UPDATE interactions SET status='published', updated_at=? WHERE id=? AND account_id=? AND kind='organic_comment'")
+          .run(now(), inboxId, job.accountId)
       return
     }
     if (!job.contentItemId) return
