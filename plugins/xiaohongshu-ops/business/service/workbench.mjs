@@ -2,12 +2,10 @@ import { spawn } from 'node:child_process';
 import { cp, mkdir, access, mkdtemp, readFile, rename, rm, writeFile, realpath, stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { basename, dirname, extname, isAbsolute, relative, resolve } from 'node:path';
-import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const origin = process.env.XHS_OPS_ORIGIN || 'http://127.0.0.1:4790';
-if (!['127.0.0.1', 'localhost', '[::1]'].includes(new URL(origin).hostname)) throw new Error('运营台必须使用本机服务地址');
+const workers = new Map();
 
 async function preparePackagedRuntime(source, storage) {
   const vendor = resolve(source, 'vendor');
@@ -35,38 +33,68 @@ async function preparePackagedRuntime(source, storage) {
   } finally { await rm(staging, { recursive: true, force: true }); }
 }
 
-async function healthy() {
-  try {
-    const response = await fetch(`${origin}/healthz`, { signal: AbortSignal.timeout(1500) });
-    const status = await response.json();
-    return response.ok && status.service === 'xiaohongshu-ops' && status.embedded === true;
-  } catch { return false; }
-}
-
-function stopChild(child) {
-  if (!child?.pid || child.exitCode !== null) return;
+function stopChild(child, graceful = false) {
+  if (!child?.pid || child.exitCode !== null || child.signalCode != null) return;
+  if (graceful && child.stdin?.writable) {
+    const force = setTimeout(() => stopChild(child), 2000);
+    force.unref();
+    child.once('exit', () => clearTimeout(force));
+    child.stdin.end();
+    return;
+  }
   if (process.platform === 'win32') {
     const stop = spawn('taskkill', ['/pid', String(child.pid), '/t', '/f'], { windowsHide: true, stdio: 'ignore' });
     stop.on('error', () => child.kill());
   } else child.kill();
 }
 
-export default function createWorkbench(runtime) {
+function readWorkerOrigin(child) {
+  return new Promise((resolveReady, reject) => {
+    let buffer = '';
+    const timer = setTimeout(() => failed(new Error('运营台启动超时，请关闭后重试。')), 15_000);
+    const cleanup = () => {
+      clearTimeout(timer);
+      child.stdout.off('data', output);
+      child.off('error', failed);
+      child.off('exit', exited);
+      child.stdout.resume?.();
+    };
+    function failed(error) { cleanup(); reject(error); }
+    function exited() { failed(new Error('运营台进程提前退出，请检查插件运行日志。')); }
+    function output(chunk) {
+      buffer = (buffer + chunk.toString()).slice(-4096);
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+      for (const line of lines) {
+        const match = /^IPW_XHS_READY ([0-9]{1,5})\r?$/.exec(line);
+        if (!match) continue;
+        const port = Number(match[1]);
+        if (port < 1 || port > 65535) return failed(new Error('运营台返回的本机端口无效。'));
+        cleanup();
+        resolveReady(`http://127.0.0.1:${port}`);
+        return;
+      }
+    }
+    child.stdout.on('data', output);
+    child.once('error', failed);
+    child.once('exit', exited);
+  });
+}
+
+function createWorker(dataDir, version) {
   let child;
   let starting;
+  let origin;
   let disposed = false;
-  const leases = new Map();
-  const dataDir = resolve(process.env.XHS_OPS_DATA_DIR || runtime.storage.dataDir || resolve(homedir(), '.ipollowork/plugin-data/xiaohongshu-ops'));
-  const appRoot = resolve(runtime.storage.dataDir, 'runtime', runtime.plugin.version);
+  const appRoot = resolve(dataDir, 'runtime', version);
   const node = process.env.IPOLLOWORK_NODE_BIN?.trim()
     || (process.versions.bun ? (process.platform === 'win32' ? 'node.exe' : 'node') : process.execPath);
 
   async function start() {
     if (disposed) throw new Error('插件已关闭，请重新打开工作台。');
-    if (await healthy()) return { url: `${origin}/accounts` };
     const bundled = resolve(packageRoot, 'runtime');
     const packaged = await access(resolve(bundled, 'dist/server.mjs')).then(() => true, () => false);
-    const packagedRoot = packaged ? await preparePackagedRuntime(bundled, runtime.storage.dataDir).catch(error => {
+    const packagedRoot = packaged ? await preparePackagedRuntime(bundled, dataDir).catch(error => {
       if (error.code !== 'ENOENT') throw error;
       throw Object.assign(new Error('小红书运营台的安装包缺少本机运行组件，请更新插件包后重试。'), { code: 'IPW_PORTED_RUNTIME_MISSING' });
     }) : bundled;
@@ -85,38 +113,55 @@ export default function createWorkbench(runtime) {
         installer.once('error', error => { clearTimeout(timer); reject(new Error('无法准备运营台依赖，请确认 pnpm 可用。', { cause: error })); });
         installer.once('exit', code => { clearTimeout(timer); code === 0 ? resolveInstall() : reject(new Error('运营台依赖安装失败，请检查网络和 pnpm 后重试。')); });
       });
-      await writeFile(ready, runtime.plugin.version);
+      await writeFile(ready, version);
     }
     if (disposed) throw new Error('插件已关闭。');
-    let failure = '';
-    child = spawn(packaged && process.versions.bun ? process.execPath : node,
+    const env = { ...process.env, ...(process.versions.electron ? { ELECTRON_RUN_AS_NODE: '1' } : {}),
+      ...(packaged && process.versions.bun ? { BUN_BE_BUN: '1' } : {}), XHS_OPS_APP_ROOT: packaged ? packagedRoot : appRoot,
+      XHS_OPS_MANAGED_WORKER: '1', XHS_OPS_DATA_DIR: dataDir, XHS_OPS_HOST: '127.0.0.1', XHS_OPS_PORT: '0',
+      XHS_OPS_EMBED_ORIGINS: 'http://localhost:* http://127.0.0.1:* file:',
+    };
+    delete env.XHS_OPS_ORIGIN;
+    delete env.XHS_OPS_API_TOKEN;
+    const worker = spawn(packaged && process.versions.bun ? process.execPath : node,
       [packaged ? resolve(packagedRoot, 'dist/server.mjs') : resolve(packageRoot, 'skills/xhs-ops-worker/scripts/start.mjs')], {
-      cwd: packaged ? packagedRoot : appRoot, windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'],
-      env: { ...process.env, ...(process.versions.electron ? { ELECTRON_RUN_AS_NODE: '1' } : {}), ...(packaged && process.versions.bun ? { BUN_BE_BUN: '1' } : {}), XHS_OPS_APP_ROOT: packaged ? packagedRoot : appRoot,
-        XHS_OPS_DATA_DIR: dataDir,
-        XHS_OPS_HOST: new URL(origin).hostname, XHS_OPS_PORT: new URL(origin).port || '4790', XHS_OPS_ORIGIN: origin,
-        XHS_OPS_EMBED_ORIGINS: 'http://localhost:* http://127.0.0.1:* file:',
-      },
+      cwd: packaged ? packagedRoot : appRoot, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'], env,
     });
-    child.on('error', error => { failure = error.message; });
-    child.stderr.on('data', chunk => { failure = (failure + chunk.toString()).slice(-1500); });
-    for (let attempt = 0; attempt < 40; attempt++) {
-      if (disposed) throw new Error('插件已关闭。');
-      if (await healthy()) return { url: `${origin}/accounts` };
-      if (child.exitCode !== null) throw new Error(`运营台启动失败：${failure || '进程提前退出'}`);
-      await new Promise(resolveWait => setTimeout(resolveWait, 200));
+    child = worker;
+    worker.stderr.resume?.();
+    worker.stdin.on?.('error', () => {});
+    worker.once('exit', () => { if (child === worker) { child = undefined; origin = undefined; } });
+    try {
+      const bound = await readWorkerOrigin(worker);
+      if (disposed || child !== worker) throw new Error('运营台已关闭，请重新打开工作台。');
+      origin = bound;
+      return origin;
+    } catch (error) {
+      if (!disposed) stopChild(worker, true);
+      throw error;
     }
-    stopChild(child);
-    throw new Error('运营台启动超时，请关闭后重试；如持续失败，请检查插件运行日志。');
   }
 
+  return { references: 0,
+    origin() { return origin ? Promise.resolve(origin) : (starting ??= start().finally(() => { starting = undefined; })); },
+    dispose() { disposed = true; origin = undefined; stopChild(child, true); },
+  };
+}
+
+export default function createWorkbench(runtime) {
+  const dataDir = resolve(runtime.storage.dataDir);
+  let worker = workers.get(dataDir);
+  if (!worker) { worker = createWorker(dataDir, runtime.plugin.version); workers.set(dataDir, worker); }
+  worker.references++;
+  const leases = new Map();
+  let disposed = false;
   function ensureStarted() {
-    starting ??= start().finally(() => { starting = undefined; });
-    return starting;
+    if (disposed) throw new Error('插件已关闭，请重新打开工作台。');
+    return worker.origin();
   }
 
   async function operationRequest(path, body) {
-    await ensureStarted();
+    const origin = await ensureStarted();
     const token = (await readFile(resolve(dataDir, 'api-token'), 'utf8')).trim();
     const response = await fetch(origin + path, {
       method: body === undefined ? 'GET' : 'POST',
@@ -152,6 +197,7 @@ export default function createWorkbench(runtime) {
   async function executor(action, input, context) {
     if (!context.sessionId) throw new Error('执行操作需要当前会话');
     if (typeof input.jobId !== 'string' || !/^[a-f0-9-]{36}$/i.test(input.jobId)) throw new Error('任务 ID 无效');
+    const origin = await ensureStarted();
     const token = (await readFile(resolve(dataDir, 'api-token'), 'utf8')).trim();
     const lease = leases.get(input.jobId);
     if (action !== 'claim' && (!lease || lease.sessionId !== context.sessionId)) throw new Error('请先在当前会话领取任务，或在运营台重新发起验证');
@@ -189,7 +235,7 @@ export default function createWorkbench(runtime) {
         const mimeType = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.mp4': 'video/mp4' }[extname(source).toLowerCase()];
         const metadata = await stat(source);
         if (!mimeType || !metadata.isFile() || metadata.size > (mimeType === 'video/mp4' ? 200 : 15) * 1024 * 1024) throw new Error('不支持的素材格式或文件过大');
-        await ensureStarted();
+        const origin = await ensureStarted();
         const token = (await readFile(resolve(dataDir, 'api-token'), 'utf8')).trim();
         const form = new FormData();
         form.set('file', new Blob([await readFile(source)], { type: mimeType }), basename(source));
@@ -199,6 +245,21 @@ export default function createWorkbench(runtime) {
         return result;
       },
       'list-accounts': () => operationRequest('/api/executor/accounts'),
+      'prepare-analytics-sync': (input, context) => {
+        if (!context.trusted || !context.desktopBrowserAvailable || !context.sessionId || !Number.isSafeInteger(input.accountId) || input.accountId < 1)
+          throw new Error('同步数据需要主软件的账号浏览器');
+        return operationRequest(`/api/accounts/${input.accountId}/verify`, { sessionId: context.sessionId, syncAnalytics: true });
+      },
+      'save-inbox-comments': (input, context) => {
+        if (!context.trusted || !context.desktopBrowserAvailable || !context.workspaceId || !context.sessionId)
+          throw new Error('收到的评论需要由主软件账号浏览器同步');
+        return operationRequest('/api/executor/studio/save-inbox-comments', input);
+      },
+      'prepare-inbox-reply': (input, context) => {
+        if (!context.desktopBrowserAvailable || !context.workspaceId || !context.sessionId)
+          throw new Error('回复评论需要主软件当前会话的账号浏览器');
+        return operationRequest('/api/executor/studio/prepare-inbox-reply', { ...input, sessionId: context.sessionId });
+      },
       'prepare-job': (input, context) => {
         if (!context.workspaceId) throw new Error('主软件未传入工作区信息，请重新打开运营台');
         if (!context.sessionId) throw new Error('主软件未传入当前对话信息，请更新主软件后在当前对话重试，无需创建日程');
@@ -213,7 +274,7 @@ export default function createWorkbench(runtime) {
       },
       'observe-browser-session': async (input, context) => {
         if (!context.sessionId) throw new Error('请先打开一个会话');
-        await ensureStarted();
+        const origin = await ensureStarted();
         const token = (await readFile(resolve(dataDir, 'api-token'), 'utf8')).trim();
         const response = await fetch(`${origin}/api/executor/browser-session`, {
           method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -230,7 +291,7 @@ export default function createWorkbench(runtime) {
       'uncertain-job': (input, context) => executor('uncertain', { ...input, code: 'result_uncertain' }, context),
       'rebind-session': async (input, context) => {
       if (typeof input.previousSessionId !== 'string' || typeof input.sessionId !== 'string' || input.sessionId !== context.sessionId) throw new Error('会话绑定参数不匹配');
-      await start();
+      const origin = await ensureStarted();
       const token = (await readFile(resolve(dataDir, 'api-token'), 'utf8')).trim();
       const response = await fetch(`${origin}/api/executor/rebind-session`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -238,7 +299,12 @@ export default function createWorkbench(runtime) {
       });
       if (!response.ok) throw new Error('更新账号绑定会话失败，请重新打开运营台检查绑定状态');
       return { ok: true };
-    }, 'open-workbench': ensureStarted },
-    dispose() { disposed = true; leases.clear(); stopChild(child); },
+    }, 'open-workbench': async () => ({ url: `${await ensureStarted()}/accounts` }) },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      leases.clear();
+      if (--worker.references === 0) { workers.delete(dataDir); worker.dispose(); }
+    },
   };
 }

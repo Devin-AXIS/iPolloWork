@@ -147,21 +147,21 @@
     },
     {
       "name": "@ipollo/dsh-douyin-ops",
-      "version": "1.0.0",
-      "file": "ipollo-dsh-douyin-ops-1.0.0-252e33edcba8.tgz",
-      "sha256": "252e33edcba80c931d15507f001096742914cdd2f636d6149aa4e1394c2bce28"
+      "version": "1.0.4",
+      "file": "ipollo-dsh-douyin-ops-1.0.4-139187ada322.tgz",
+      "sha256": "139187ada32253479a168dcef75a8ffa214c7b35820158a9a285b1543a10e36c"
     },
     {
       "name": "@ipollo/dsh-xiaohongshu-ops",
-      "version": "1.0.0",
-      "file": "ipollo-dsh-xiaohongshu-ops-1.0.0-dd681fbf6465.tgz",
-      "sha256": "dd681fbf64659a53f71302f37282f7aa59c75f19c277a8ffa4ac5e3a67c9cd3e"
+      "version": "1.0.6",
+      "file": "ipollo-dsh-xiaohongshu-ops-1.0.6-b8c29fc95ae5.tgz",
+      "sha256": "b8c29fc95ae5272282a0e936c1325c5f8cc32ed51230d247016e688c62d4194f"
     },
     {
       "name": "@ipollo/dsh-wechat-channels-ops",
-      "version": "1.0.0",
-      "file": "ipollo-dsh-wechat-channels-ops-1.0.0-6d4b096f5fd6.tgz",
-      "sha256": "6d4b096f5fd6bccfd1da7244364ee9b59b87ec41372900eab533a3c73c429a0a"
+      "version": "1.0.4",
+      "file": "ipollo-dsh-wechat-channels-ops-1.0.4-745e42b245f8.tgz",
+      "sha256": "745e42b245f83bade0dbfcfa6489db2114fe92af8ec9c542cbdd60e76ec6eb17"
     },
     {
       "name": "@local/doctor-workbench",

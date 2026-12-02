@@ -17,6 +17,7 @@ if (location.hash)
   history.replaceState(null, "", location.pathname + location.search);
 let hostPromise,
   hostReady = false,
+  nativeReadJobs = false,
   requestId = 0,
   ui,
   h,
@@ -48,12 +49,14 @@ function hostRequest(method, params) {
     return Promise.reject(
       new Error("请从 iPolloWork 当前会话打开运营台以使用 AI 和账号浏览器。"),
     );
+  const timeout = method === "ui/native-run-job" ? 270_000
+    : method === "ui/account-login" ? 310_000 : 15_000;
   return new Promise((resolve, reject) => {
     const id = ++requestId,
       timer = setTimeout(() => {
         requests.delete(id);
         reject(new Error("当前会话未响应，请重新打开运营台。"));
-      }, method === "ui/account-login" ? 310000 : 15000);
+      }, timeout);
     requests.set(id, { resolve, reject, timer });
     parent.postMessage({ jsonrpc: "2.0", id, method, params }, "*");
   });
@@ -66,6 +69,7 @@ function getHost() {
   })
     .then((host) => {
       hostReady = true;
+      nativeReadJobs = host.hostCapabilities?.experimental?.["ai.ipollo/douyin-direct-jobs"] === true;
       applyTheme(host.hostContext);
       parent.postMessage(
         { jsonrpc: "2.0", method: "ui/notifications/initialized", params: {} },
@@ -151,6 +155,7 @@ async function bootstrap() {
   root = ui.createRoot(document.getElementById("app"));
   await refresh();
   render();
+  if (window !== parent && !hostReady) void getHost().then(render).catch(() => {});
   const timer = setInterval(() => {
     if (!document.hidden && !pending.size) void refresh().catch(() => {});
   }, 5000);
@@ -332,6 +337,9 @@ const jobNames = {
   "search-videos": "搜索视频",
   "comment-video": "发表评论",
 };
+const readFields = { "list-videos": "videos", "list-comments": "comments", "search-videos": "search" };
+const isBrowserRead = (job) => job.transport === "browser" &&
+  (Object.hasOwn(readFields, job.browserAction) || job.browserAction === "video-data");
 const lockedStatuses = [
   "pending",
   "running",
@@ -385,11 +393,7 @@ function refresh() {
           model.appliedJobs.has(job.id)
         )
           continue;
-        const field = {
-          "list-videos": "videos",
-          "list-comments": "comments",
-          "search-videos": "search",
-        }[job.browserAction || job.kind];
+        const field = readFields[job.browserAction || job.kind];
         if (field && model.readJobs[field] !== job.id) continue;
         model.appliedJobs.add(job.id);
         if (field) model[field] = job.result.list;
@@ -470,6 +474,7 @@ async function selectAccount(id) {
   model.comments = [];
   model.search = [];
   model.pages = {};
+  model.queries = {};
   model.readJobs = {};
   model.replies = {};
   model.videoComments = {};
@@ -489,7 +494,7 @@ async function openTarget(target) {
   )
     throw new Error("无法打开非抖音官方页面。");
   await getHost();
-  if (url.origin === "https://www.douyin.com") {
+  if (window.ipolloPortedHost || url.origin === "https://www.douyin.com") {
     const result = await hostRequest("ui/open-link", {
       url: url.href,
       browserProfileId: target.browserProfileId || account()?.browserProfileId,
@@ -532,6 +537,27 @@ const dispatchKey = (job, reconcile = false) =>
 async function executeJob(job, reconcile = false) {
   const key = dispatchKey(job, reconcile);
   if (dispatchedJobs.has(key)) return;
+  if (!reconcile && isBrowserRead(job)) {
+    await getHost();
+    if (nativeReadJobs) {
+      if (dispatchedJobs.has(key)) return;
+      dispatchedJobs.add(key);
+      notify(`正在${jobNames[job.browserAction]}…`);
+      try {
+        const result = await hostRequest("ui/native-run-job", { accountId: job.accountId, jobId: job.id });
+        await refresh();
+        if (model.accountId !== job.accountId) return;
+        const count = result?.observedCount;
+        if (result?.status === "succeeded" && Number.isSafeInteger(count) && count >= 0)
+          notify(`读取完成，共 ${count} 条。`);
+        else notify(result?.message || "读取未完成，请从任务记录查看进度。", true);
+      } finally {
+        dispatchedJobs.delete(key);
+        render();
+      }
+      return;
+    }
+  }
   await sendAI(
     reconcile
       ? "帮我核对这条抖音任务的结果。"
@@ -543,6 +569,30 @@ async function executeJob(job, reconcile = false) {
     },
   );
   dispatchedJobs.add(key);
+}
+async function resumeJob(job) {
+  const field = readFields[job.browserAction];
+  if (isBrowserRead(job) && field && job.accountId === model.accountId) {
+    const { count, keyword, itemId, ownVideo } = job.payload;
+    model.readJobs[field] = job.id;
+    if (field === "search") {
+      model.keyword = keyword;
+      model.deviceId = "";
+      model.search = [];
+      model.queries.search = { accountId: job.accountId, count, keyword };
+    } else if (field === "comments") {
+      model.commentItem = itemId;
+      model.commentUrl = /^https:\/\/www\.douyin\.com\/video\/\d+$/.test(job.targetUrl)
+        ? job.targetUrl : "";
+      if (!model.commentUrl && /^\d+$/.test(itemId)) model.commentUrl = `https://www.douyin.com/video/${itemId}`;
+      model.ownVideo = ownVideo === true;
+      model.comments = [];
+      model.queries.comments = { accountId: job.accountId, count, itemId,
+        targetUrl: model.commentUrl || undefined, ownVideo: model.ownVideo };
+    }
+    delete model.pages[field];
+  }
+  await executeJob(job);
 }
 async function perform(name, args) {
   if (
@@ -558,6 +608,8 @@ async function perform(name, args) {
   )
     throw new Error("当前账号无法使用该功能，请在账号管理中登录或检查授权。");
   const result = await action(name, args);
+  const field = readFields[name];
+  if (result.browserTask && field && model.accountId === args.accountId) model.readJobs[field] = result.job.id;
   await refresh();
   if (result.browserTask && result.job.status === "pending") {
     try {
@@ -638,10 +690,7 @@ async function load(field, more = false) {
     delete model.pages[field];
   }
   const result = await perform(name, args);
-  if (result.browserTask) {
-    model.readJobs[field] = result.job.id;
-    await refresh();
-  } else {
+  if (!result.browserTask) {
     const merged = new Map();
     for (const item of [
       ...(more ? model[field] : []),
@@ -937,6 +986,14 @@ function Studio() {
       pending.has("upload") ||
       pending.has("ai"),
     locked = !account() || immutable || busy;
+  const publishCapability = capability("publish");
+  let publishHint = "";
+  if (!immutable) {
+    if (!account()) publishHint = "请先在账号管理中连接抖音账号";
+    else if (!draft.assetId) publishHint = "请先上传或选择要发布的 MP4 视频";
+    else if (!draft.text?.trim()) publishHint = "请先填写视频文案";
+    else if (!publishCapability.available) publishHint = publishCapability.reason;
+  }
   return h(
     "div",
     { className: "workspace" },
@@ -1120,6 +1177,9 @@ function Studio() {
           ),
         ),
       ),
+      publishHint
+        ? h("p", { id: "publish-hint", className: "caption" }, publishHint)
+        : null,
       h(
         "div",
         { className: "actions spread" },
@@ -1157,11 +1217,8 @@ function Studio() {
         h(
           ui.Button,
           {
-            disabled:
-              locked ||
-              !account() ||
-              !draft.assetId ||
-              !capability("publish").available,
+            disabled: locked || Boolean(publishHint) || !publishCapability.available,
+            "aria-describedby": publishHint ? "publish-hint" : undefined,
             onClick: () =>
               run("publish", async () => {
                 await getHost();
@@ -1249,6 +1306,11 @@ const metricNumber = (value) => {
   return /^\d+(\.\d+)?$/.test(digits) && Number.isFinite(Number(digits))
     ? Number(digits)
     : null;
+};
+const metricDisplay = (value) => {
+  const count = metricNumber(value);
+  if (count !== null) return count.toLocaleString();
+  return typeof value === "string" && /^\d[\d,.]*\s*[万亿kK]$/.test(value.trim()) ? value.trim() : "—";
 };
 function VideoRecords({ list, own }) {
   return list.length
@@ -1460,7 +1522,7 @@ function Data() {
         h(
           "p",
           { className: "caption" },
-          "仅统计已读取的可见指标，缺失值显示为 —",
+          "保留平台可见指标，仅汇总精确数值",
         ),
       ),
       h(
@@ -1521,7 +1583,7 @@ function Data() {
           h(
             "p",
             { className: "caption" },
-            `${known.length} / ${model.videos.length} 条有数据`,
+            `${known.length} / ${model.videos.length} 条可汇总`,
           ),
         );
       }),
@@ -1555,11 +1617,7 @@ function Data() {
                 h(
                   ui.TableCell,
                   { key },
-                  metricNumber((item.statistics || item)[key]) !== null
-                    ? metricNumber(
-                        (item.statistics || item)[key],
-                      ).toLocaleString()
-                    : "—",
+                  metricDisplay((item.statistics || item)[key]),
                 ),
               ),
             ),
@@ -1576,6 +1634,8 @@ function Data() {
   );
 }
 function Comments() {
+  const commentText = (item) => item.content || item.text || "";
+  const commentAuthor = (item) => item.nickname || item.user?.nickname || "";
   return h(
     "section",
     { className: "panel stack" },
@@ -1666,30 +1726,35 @@ function Comments() {
       ),
     ),
     model.comments.length
-      ? model.comments.map((item) => {
+      ? model.comments.map((item, index) => {
           const target = model.queries.comments,
             id = item.comment_id || item.commentId || item.id,
-            body = item.content || item.text || "",
-            author = item.nickname || item.user?.nickname || "用户",
-            reply = model.replies[id] || "";
+            body = commentText(item),
+            author = commentAuthor(item),
+            browserReply = capability("comments").transport === "browser" || (!target?.ownVideo && target?.targetUrl),
+            exactTarget = author && body && (target?.targetUrl || /^\d+$/.test(target?.itemId || "")),
+            uniqueTarget = exactTarget && !model.comments.some((other) => other !== item && commentText(other) === body && commentAuthor(other) === author),
+            canReply = target && (browserReply ? uniqueTarget : id),
+            key = id || JSON.stringify([target?.itemId, author, body]),
+            reply = model.replies[key] || "";
           return h(
             "article",
-            { key: id || body, className: "record stack compact" },
-            h("strong", null, author),
+            { key: id || `${key}:${index}`, className: "record stack compact" },
+            h("strong", null, author || "用户"),
             h("p", { className: "record-body" }, body),
-            id &&
+            canReply &&
               h(ui.Textarea, {
-                "aria-label": `回复 ${author}`,
+                "aria-label": `回复 ${author || "用户"}`,
                 rows: 2,
                 maxLength: 300,
                 value: reply,
                 placeholder: "输入针对这条评论的回复",
                 onChange: (event) => {
-                  model.replies[id] = event.target.value;
+                  model.replies[key] = event.target.value;
                   render();
                 },
               }),
-            id &&
+            canReply &&
               h(
                 "div",
                 { className: "actions" },
@@ -1698,27 +1763,27 @@ function Comments() {
                   {
                     variant: "outline",
                     size: "sm",
-                    disabled: !reply.trim() || pending.has(`reply:${id}`),
+                    disabled: !reply.trim() || pending.has(`reply:${key}`),
                     onClick: () =>
-                      run(`reply:${id}`, async () => {
+                      run(`reply:${key}`, async () => {
                         await getHost();
                         await externalWrite(
                           "reply-comment",
                           {
                             accountId: requireAccount(),
                             itemId: target.itemId,
-                            commentId: id,
+                            commentId: id || undefined,
                             content: reply.trim(),
                             targetUrl: target.targetUrl,
                             ownVideo: target.ownVideo,
-                            targetComment: body,
-                            targetAuthor: author,
+                            targetComment: body || undefined,
+                            targetAuthor: author || undefined,
                           },
                           JSON.stringify([
                             "reply",
                             model.accountId,
                             target.itemId,
-                            id,
+                            key,
                             reply.trim(),
                           ]),
                         );
@@ -1841,6 +1906,11 @@ function Jobs() {
     items("jobs").length
       ? items("jobs").map((job) => {
           const resolve = model.resolving[job.id] || {};
+          let status = job.status;
+          if (status === "succeeded" && job.browserAction === "publish-draft") {
+            if (job.result?.publicationStatus === "under_review") status = "reviewing";
+            if (job.result?.publicationStatus === "published") status = "published";
+          }
           return h(
             "article",
             { key: job.id, className: "record stack compact" },
@@ -1854,8 +1924,8 @@ function Jobs() {
               ),
               h(
                 ui.Badge,
-                { variant: statusVariant(job.status) },
-                statusLabels[job.status] || job.status,
+                { variant: statusVariant(status) },
+                statusLabels[status] || status,
               ),
             ),
             h(
@@ -1874,9 +1944,11 @@ function Jobs() {
                   {
                     size: "sm",
                     disabled: pending.has("ai") || dispatchedJobs.has(job.id),
-                    onClick: () => run("ai", () => executeJob(job)),
+                    onClick: () => run("ai", () => resumeJob(job)),
                   },
-                  dispatchedJobs.has(job.id) ? "已发送到 AI" : "交给 AI 执行",
+                  nativeReadJobs && isBrowserRead(job)
+                    ? (dispatchedJobs.has(job.id) ? "正在读取…" : "继续读取")
+                    : (dispatchedJobs.has(job.id) ? "已发送到 AI" : "交给 AI 执行"),
                 ),
               job.status === "uncertain" &&
                 h(
@@ -1992,6 +2064,7 @@ function Jobs() {
                       h(
                         ui.SelectContent,
                         null,
+                        h(ui.SelectItem, { value: "" }, "选择核对结果"),
                         h(ui.SelectItem, { value: "succeeded" }, "确认已成功"),
                         h(ui.SelectItem, { value: "failed" }, "确认未成功"),
                       ),

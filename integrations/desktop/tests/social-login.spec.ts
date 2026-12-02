@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events'
 import type { BrowserWindow, HandlerDetails, WebContentsViewConstructorOptions, WindowOpenHandlerResponse } from 'electron'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { DesktopSocialLogin, socialLoginTree, type SocialLoginRequest } from '../src/social-login.ts'
+import { DesktopSocialLogin, socialLoginRequest, socialLoginTree, type SocialLoginRequest } from '../src/social-login.ts'
 
 const native = vi.hoisted(() => ({
   window: vi.fn(),
@@ -114,6 +114,31 @@ const platforms: ReadonlyArray<[SocialLoginRequest['plugin'], string, string]> =
   ['douyin-ops', 'https://www.douyin.com/user/self', 'https://login.douyin.com/authorize'],
   ['xiaohongshu-ops', 'https://creator.xiaohongshu.com/new/home', 'https://creator.xiaohongshu.com/login'],
 ]
+
+it('opens a Xiaohongshu search with the saved login partition and leaves the page under user control', async () => {
+  const login = start('xiaohongshu-ops')
+  const expectedPartition = native.partition.mock.lastCall?.[0]
+  await leave()
+  await login
+  browser = makeView()
+  toolbar = makeView()
+  native.view.mockReturnValueOnce(browser).mockReturnValueOnce(toolbar)
+  const browseUrl = 'https://www.xiaohongshu.com/search_result?keyword=fixture'
+  const parsed = socialLoginRequest.parse({ ...source, plugin: 'xiaohongshu-ops', browseUrl })
+  const observe = vi.fn(async () => 'waiting' as const)
+  expect(await social.open(owner as unknown as BrowserWindow, parsed, observe)).toBe('opened')
+  expect(native.partition.mock.lastCall?.[0]).toBe(expectedPartition)
+  expect(browser.webContents.loadURL).toHaveBeenCalledWith(browseUrl)
+  await vi.advanceTimersByTimeAsync(600_000)
+  expect(browser.webContents.isDestroyed()).toBe(false)
+  expect(observe).not.toHaveBeenCalled()
+  action('leave')
+  expect(browser.webContents.isDestroyed()).toBe(true)
+  expect(socialLoginRequest.safeParse({ ...parsed, browseUrl: 'https://example.com/search_result?keyword=fixture' }).success).toBe(false)
+  expect(socialLoginRequest.safeParse({ ...parsed, browseUrl: 'https://www.xiaohongshu.com/explore' }).success).toBe(true)
+  expect(socialLoginRequest.safeParse({ ...parsed, browseUrl: 'https://www.xiaohongshu.com/explore?redirect=https://example.com' }).success).toBe(false)
+  expect(socialLoginRequest.safeParse({ ...parsed, plugin: 'douyin-ops' }).success).toBe(false)
+})
 
 it('forwards a visible Xiaohongshu creator identity with a separately rendered ID', () => {
   const nodes = [

@@ -1,16 +1,26 @@
 import { text, now, record, officialUrl } from './validation.mjs';
 import { fail } from './media.mjs';
 
-const ACTIVE = ['running', 'submitting', 'uncertain'];
+const ACTIVE = ['running', 'submitting'];
 const METRICS = ['plays', 'likes', 'comments', 'shares', 'favorites'];
+const writeJob = job => job.type === 'publish' || job.type === 'reply';
+function checkAttempt(job, attempt) {
+  if (job.attempt !== attempt) fail('任务已开始新的尝试，请刷新状态', 'conflict');
+}
+
 export class Jobs {
   constructor(store, media) {
     Object.assign(this, { store, media });
     // Restart never repeats an external submission whose outcome is unknown.
     for (const job of store.list('job', null, 1000)) {
-      if (['running', 'submitting'].includes(job.status)) store.put('job', { ...job,
-        status: job.status === 'submitting' ? 'uncertain' : 'blocked',
-        evidence: '执行服务中断，需核对页面后处理', updatedAt: now() });
+      if (!ACTIVE.includes(job.status)) continue;
+      const updatedAt = now();
+      const beforeSubmit = job.status === 'running';
+      const retryable = beforeSubmit && writeJob(job) && store.get('account', job.accountId)?.nativeChannels;
+      store.put('job', { ...job, status: beforeSubmit ? 'blocked' : 'uncertain',
+        evidence: beforeSubmit ? '执行服务在提交前中断' : '执行服务中断，需核对页面后处理', updatedAt,
+        ...(retryable && { retryableBeforeSubmit: true }),
+        ...(!beforeSubmit && { submissionSettledAt: updatedAt }) });
     }
   }
   identity(account, input, context) {
@@ -21,20 +31,30 @@ export class Jobs {
   }
   async claim(input, context) {
     const job = record(this.store, 'job', input.jobId), account = record(this.store, 'account', job.accountId);
+    if (account.nativeChannels && !context.nativeAutomation) fail('领取此任务需要视频号账号浏览器');
     this.identity(account, input, context);
+    checkAttempt(job, input.attempt);
     if (!['prepared', 'blocked'].includes(job.status)) fail('任务不处于待执行状态，不可重复领取');
-    if (job.sessionId && job.sessionId !== context.sessionId) fail('任务已绑定其他会话');
-    const queued = this.store.list('job', account.id, 1000).find(other => other.id !== job.id && ACTIVE.includes(other.status));
-    if (queued) return { job, queued: true, retryAfterMs: 2000, blockedByJobId: queued.id,
-      blockedByStatus: queued.status, requiresReconciliation: queued.status === 'uncertain' };
+    if (job.sessionId && job.sessionId !== context.sessionId && !(account.nativeChannels && job.status === 'prepared'))
+      fail('任务已绑定其他会话');
+    const reading = job.type === 'sync-videos' || job.type === 'sync-comments';
+    const blockedClaim = () => {
+      const blocker = this.store.list('job', account.id, 1000).find(other => other.id !== job.id &&
+        (ACTIVE.includes(other.status) || (!reading && other.status === 'uncertain')));
+      if (blocker) return { job, queued: true, retryAfterMs: 2000, blockedByJobId: blocker.id,
+        blockedByStatus: blocker.status, requiresReconciliation: blocker.status === 'uncertain' };
+    };
+    const queued = blockedClaim();
+    if (queued) return queued;
     const mediaPaths = [];
     for (const id of [job.payload.assetId, job.payload.coverId].filter(Boolean)) mediaPaths.push((await this.media.path(id)).path);
     // Async media checks may yield to another claimant. Recheck atomically.
     return this.store.transaction(() => {
-      if (!['prepared', 'blocked'].includes(record(this.store, 'job', job.id).status)) fail('任务已被领取');
-      const blocker = this.store.list('job', account.id, 1000).find(other => other.id !== job.id && ACTIVE.includes(other.status));
-      if (blocker) return { job, queued: true, retryAfterMs: 2000, blockedByJobId: blocker.id,
-        blockedByStatus: blocker.status, requiresReconciliation: blocker.status === 'uncertain' };
+      const current = record(this.store, 'job', job.id);
+      checkAttempt(current, input.attempt);
+      if (!['prepared', 'blocked'].includes(current.status)) fail('任务已被领取');
+      const waiting = blockedClaim();
+      if (waiting) return waiting;
       const claimed = this.store.put('job', { ...job, status: 'running', sessionId: context.sessionId, updatedAt: now() });
       return { job: claimed, mediaPaths, profileId: input.profileId };
     });
@@ -42,25 +62,28 @@ export class Jobs {
   owned(input, context) {
     const job = record(this.store, 'job', input.jobId);
     if (job.sessionId !== context.sessionId) fail('任务不属于当前执行会话');
+    checkAttempt(job, input.attempt);
     this.identity(record(this.store, 'account', job.accountId), input, context);
     return job;
   }
   markSubmitting(input, context) {
     const job = this.owned(input, context);
-    if (!['publish', 'reply'].includes(job.type) || job.status !== 'running') fail('任务不能进入提交状态');
-    return { job: this.store.put('job', { ...job, status: 'submitting', updatedAt: now() }) };
+    if (!writeJob(job) || job.status !== 'running') fail('任务不能进入提交状态');
+    const submittingAt = now();
+    return { job: this.store.put('job', { ...job, status: 'submitting', submittingAt, updatedAt: submittingAt }) };
   }
   observations(job, input) {
     const key = job.type === 'sync-videos' ? 'videos' : 'comments';
     const entries = input[key];
     if (!Array.isArray(entries) || entries.length > 100) fail('每次最多同步 100 条可见记录');
+    const syncedAt = now();
     const records = entries.map(entry => {
       if (!entry || typeof entry !== 'object') fail('平台记录无效');
       const remoteId = text(entry.remoteId, '平台记录 ID', 200);
       const id = key === 'comments' ? `${job.payload.videoId}:${remoteId}` : `${job.accountId}:${remoteId}`;
       if (key === 'comments') return { id, accountId: job.accountId, remoteId,
         videoId: job.payload.videoId, author: text(entry.author, '评论作者', 200),
-        body: text(entry.body, '评论正文', 4000), syncedAt: now() };
+        body: text(entry.body, '评论正文', 4000), syncedAt, syncJobId: job.id };
       const metrics = {};
       for (const name of METRICS) {
         const value = entry.metrics?.[name];
@@ -69,46 +92,91 @@ export class Jobs {
       }
       return { id, accountId: job.accountId, remoteId, title: text(entry.title, '作品标题', 200),
         status: text(entry.status, '平台作品状态', 100), url: entry.url ? officialUrl(entry.url) : '',
-        publishedAt: text(entry.publishedAt ?? '', '平台发布时间', 100, false), metrics, syncedAt: now() };
+        publishedAt: text(entry.publishedAt ?? '', '平台发布时间', 100, false), metrics, syncedAt };
     });
-    return { kind: key === 'videos' ? 'video' : 'comment', records };
+    return { kind: key === 'videos' ? 'video' : 'comment', records, syncedAt };
   }
   report(input, context) {
     const job = record(this.store, 'job', input.jobId), evidence = text(input.evidence, '页面结果依据', 4000);
     if (job.sessionId !== context.sessionId) fail('任务不属于当前执行会话');
+    checkAttempt(job, input.attempt);
     // Lost login/network must still be reportable after the one permitted click.
     if (!['uncertain', 'blocked', 'failed'].includes(input.status)) this.owned(input, context);
     if (!['running', 'submitting'].includes(job.status)) fail('此任务已结束或需要核对，不可重复回写');
-    const writing = ['publish', 'reply'].includes(job.type);
+    const writing = writeJob(job);
     const allowed = job.status === 'submitting' ? ['submitted', 'reviewing', 'published', 'replied', 'uncertain', 'failed']
       : writing ? ['blocked', 'failed'] : ['succeeded', 'blocked', 'failed'];
     if (!allowed.includes(input.status) || (input.status === 'replied' && job.type !== 'reply') ||
       (['submitted', 'reviewing', 'published'].includes(input.status) && job.type !== 'publish')) fail('任务结果与当前阶段不匹配');
+    const retryable = input.retryableBeforeSubmit === true;
+    if (retryable && (!context.desktopReceipt || !context.nativeAutomation || job.type !== 'publish' ||
+      job.status !== 'submitting' || input.status !== 'failed')) fail('重试依据必须来自视频号桌面浏览器', 'forbidden');
     const observations = input.status === 'succeeded' ? this.observations(job, input) : null;
     const resultUrl = input.resultUrl ? officialUrl(input.resultUrl) : '';
     if (['published', 'replied'].includes(input.status) && !resultUrl) fail('成功结果需要平台页面地址');
     return this.store.transaction(() => {
       if (observations) {
+        if (new Set(observations.records.map(item => item.id)).size !== observations.records.length) fail('平台返回了重复记录');
         const additions = observations.records.filter(item => !this.store.get(observations.kind, item.id)).length;
         if (this.store.count(observations.kind) + additions > 1000) fail('平台记录已达到本地上限');
-        for (const item of observations.records) this.store.put(observations.kind, item);
+        for (const item of observations.records) {
+          const prior = this.store.get(observations.kind, item.id);
+          this.store.put(observations.kind, { ...prior, ...item });
+        }
+        if (job.type === 'sync-comments') {
+          const video = record(this.store, 'video', job.payload.videoId, job.accountId);
+          this.store.put('video', { ...video, commentsSyncJobId: job.id, commentsSyncedAt: observations.syncedAt,
+            observedCommentCount: observations.records.length });
+        }
         const account = record(this.store, 'account', job.accountId);
-        this.store.put('account', { ...account, [job.type === 'sync-videos' ? 'videosSyncedAt' : 'commentsSyncedAt']: now() });
+        this.store.put('account', { ...account,
+          [job.type === 'sync-videos' ? 'videosSyncedAt' : 'commentsSyncedAt']: observations.syncedAt });
       }
+      const updatedAt = now();
       return { job: this.store.put('job', { ...job, status: input.status, evidence, resultUrl,
-        observedCount: observations?.records.length ?? null, updatedAt: now() }) };
+        ...(retryable && { retryableBeforeSubmit: true }),
+        ...(job.status === 'submitting' && { submissionSettledAt: updatedAt }),
+        observedCount: observations?.records.length ?? null, updatedAt }) };
+    });
+  }
+  retry(input) {
+    const accountId = text(input.accountId, '账号', 100);
+    return this.store.transaction(() => {
+      const job = record(this.store, 'job', input.jobId, accountId);
+      const attempt = job.attempt ?? 1;
+      const recoverable = job.type === 'publish' && job.status === 'failed' || writeJob(job) && job.status === 'blocked';
+      if (!recoverable || job.retryableBeforeSubmit !== true || attempt !== input.attempt)
+        fail('此任务无法重试，请刷新并核对任务状态', 'conflict');
+      if (job.type === 'publish') {
+        const draft = record(this.store, 'draft', job.payload.draftId, accountId);
+        if (draft.revision !== job.payload.revision) fail('草稿已更新，请从草稿重新发起发布', 'conflict');
+      }
+      return { job: this.store.put('job', { ...job, status: 'prepared', attempt: attempt + 1,
+        retryableBeforeSubmit: false, sessionId: null, evidence: '', resultUrl: '',
+        submittingAt: null, submissionSettledAt: null, updatedAt: now() }) };
     });
   }
   reconcile(input, context) {
     const job = record(this.store, 'job', input.jobId);
-    this.identity(record(this.store, 'account', job.accountId), input, context);
+    const account = record(this.store, 'account', job.accountId);
+    this.identity(account, input, context);
     if (!['uncertain', 'blocked', 'submitted', 'reviewing'].includes(job.status)) fail('任务不需要核对');
     const status = text(input.status, '核对结果');
     const successes = job.type === 'publish' ? ['published', 'reviewing'] : job.type === 'reply' ? ['replied'] : [];
     if (!['failed', ...successes].includes(status)) fail('核对结果无效');
+    let platformWorkId;
+    if (account.nativeChannels) {
+      if (!context.desktopReceipt || !context.nativeAutomation || job.type !== 'publish' || !successes.includes(status) || job.status === 'blocked')
+        fail('视频号原生账号的核对结果需要桌面浏览器的作品回执', 'forbidden');
+      platformWorkId = text(input.platformWorkId, '平台作品 ID', 200);
+      if (job.platformWorkId && job.platformWorkId !== platformWorkId) fail('作品回执与此任务不一致', 'conflict');
+      if (this.store.list('job', account.id, 1000).some(other => other.id !== job.id && other.platformWorkId === platformWorkId))
+        fail('该作品已经关联其他任务', 'conflict');
+    }
     const resultUrl = input.resultUrl ? officialUrl(input.resultUrl) : '';
     if (successes.includes(status) && !resultUrl) fail('平台结果需要页面地址');
     return { job: this.store.put('job', { ...job, status, resultUrl,
+      ...(platformWorkId && { platformWorkId }),
       evidence: text(input.evidence, '核对依据', 4000), reconciledBy: context.sessionId, updatedAt: now() }) };
   }
 }

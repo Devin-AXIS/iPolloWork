@@ -162,7 +162,8 @@ test('ported Host enforces owner admission, exact action schemas, workspace memb
     sandboxPolicy: { resolve: () => ({ mode: readonly ? 'read-only' : 'workspace-write' }) },
     connection: { admit: (req: IncomingMessage) => req.headers.cookie === 'owner=test' ? { peer: { principal: { kind: 'owner' } } } : { rejection: 401 } },
     effect: (setup: () => void | (() => void | Promise<void>)) => { const off = setup(); if (off) disposers.push(off) },
-    tools: { register: (tool: ToolDefinition) => { tools.set(tool.name, tool); return () => { tools.delete(tool.name); disposed = true } } },
+    agents: { get: () => ({}) },
+    tools: { executable: (name: string) => tools.get(name), register: (tool: ToolDefinition) => { tools.set(tool.name, tool); return () => { tools.delete(tool.name); disposed = true } } },
     webServer: { getOrigin: () => origin, register: (value: { handler: typeof route }) => { route = value.handler; return () => { route = undefined } } },
   } as unknown as Context
   const manifest = { id: 'fixture-plugin', name: 'Fixture', description: 'Fixture plugin', package: { version: '1' }, resources: [{ id: 'service', type: 'local-service', path: 'service.mjs', actions: [
@@ -201,6 +202,22 @@ test('ported Host enforces owner admission, exact action schemas, workspace memb
     await assert.rejects(Promise.resolve().then(() => tool.execute({ resource: 'service', action: 'write', input: {} }, exec)), /not available/)
     for (const off of disposers.reverse()) await off()
     assert.equal(disposed, true); assert.equal(tools.size, 0); assert.equal((await fetch(base + '/state', { headers })).status, 404)
+
+    readonly = false
+    disposers.length = 0
+    const resource = manifest.resources[0]!
+    const browserActions = ['prepare-draft-publish', 'observe-browser-session'].map(id => ({ id, effect: 'write', inputSchema: { type: 'object' } }))
+    await applyBundle(ctx, { ...manifest, id: 'xiaohongshu-ops', resources: [{ ...resource, actions: browserActions }] }, dir)
+    const social = tools.get('ipollo_xiaohongshu_ops'); assert(social)
+    const describe = await social.execute({ resource: 'service', action: 'describe' }, exec) as { profileBrowser: { available: boolean }; actions: Array<{ id: string }> }
+    assert.equal(describe.profileBrowser.available, false)
+    assert.deepEqual(describe.actions.map(action => action.id), ['prepare-draft-publish'])
+    await assert.rejects(Promise.resolve().then(() => social.execute({ resource: 'service', action: 'prepare-draft-publish', input: {} }, exec)), { code: 'IPW_PROFILE_BROWSER_UNAVAILABLE' })
+    const blocked = await fetch(origin + '/ipollo-ported/xiaohongshu-ops/call', {
+      method: 'POST', headers, body: JSON.stringify({ workspace: 'w', sessionId: 'session', resource: 'service', action: 'prepare-draft-publish', input: {} }),
+    })
+    assert.equal(blocked.status, 409)
+    for (const off of disposers.reverse()) await off()
   } finally {
     server.closeAllConnections(); await new Promise<void>(done => server.close(() => done()))
     workbench.closeAllConnections(); await new Promise<void>(done => workbench.close(() => done()))

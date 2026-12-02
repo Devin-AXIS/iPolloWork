@@ -20,7 +20,7 @@ export const manifestSchema = z.object({
 }).passthrough()
 export type Manifest = z.infer<typeof manifestSchema>
 export type Action = z.infer<typeof actionSchema>
-export interface ActionContext { directory: string; workspaceId: string; sessionId?: string; signal: AbortSignal; trusted?: boolean; nativeChannels?: true }
+export interface ActionContext { directory: string; workspaceId: string; sessionId?: string; signal: AbortSignal; trusted?: boolean; nativeChannels?: true; profileBrowserAvailable?: boolean; desktopBrowserAvailable?: boolean }
 export interface BusinessRuntime {
   plugin: { id: string; version: string }; workspace: { root: string }; storage: { dataDir: string };
   authorization: {
@@ -39,6 +39,13 @@ export interface BusinessService {
 }
 export interface BundleState {
   id: string; title: string; description: string;
+  channelsBrowserAutomation?: boolean;
+  channelsDirectSync?: boolean;
+  channelsNativeReconcile?: boolean;
+  douyinDirectJobs?: boolean;
+  xiaohongshuBrowserAutomation?: boolean;
+  xiaohongshuDirectSync?: boolean;
+  xiaohongshuInboxComments?: boolean;
   workspaces: { id: string; title: string }[];
   actions: { id: string; resource: string; title: string; effect: 'read' | 'write'; inputSchema: Record<string, unknown> }[];
   views: { id: string; title: string }[];

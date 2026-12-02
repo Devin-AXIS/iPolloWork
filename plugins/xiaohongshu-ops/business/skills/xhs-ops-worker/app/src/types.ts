@@ -148,6 +148,7 @@ export interface BrowserJobPayload {
   scanLimit?: number
   browserProfileId?: string | null
   targetCommentText?: string
+  targetCommentId?: string
   targetAuthor?: string
   evidence?: Record<string, unknown>
 }
@@ -218,6 +219,10 @@ export interface DiscoveredComment {
   targetUrl: string
 }
 
+export interface InboxComment extends Interaction {
+  reply: Pick<BrowserJob, 'id' | 'status' | 'error'> & { body: string } | null
+}
+
 export interface SessionOperation {
   mediaAssetIds?: string[]
   mediaKind?: 'image' | 'video'
@@ -233,4 +238,6 @@ export interface SessionOperation {
   targetUrl: string
   targetCommentText: string
   targetAuthor: string
+  targetCommentId?: string
+  inboxInteractionId?: string
 }

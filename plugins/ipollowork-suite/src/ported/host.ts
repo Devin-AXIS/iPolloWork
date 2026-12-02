@@ -5,7 +5,8 @@ import type {} from '@deepseek-ai/dsh-skill'
 import type {} from '@deepseek-ai/dsh-sandbox-policy'
 import type {} from '@deepseek-ai/dsh-client-connection'
 import type {} from '@deepseek-ai/dsh-mcp-manager'
-import { defineTool } from '@deepseek-ai/dsh-tools'
+import type { ToolCallId } from '@deepseek-ai/dsh-llm'
+import { defineTool, type ToolExecution } from '@deepseek-ai/dsh-tools'
 import { Ajv2020 } from 'ajv/dist/2020.js'
 import { z } from 'zod'
 import { readFile, realpath, stat, mkdir } from 'node:fs/promises'
@@ -21,6 +22,10 @@ import { capabilityActions } from './media.ts'
 import { frameStyle } from './frame-style.ts'
 import { workbenchAiRoute } from './workbench-ai.ts'
 
+import { hasSocialVideoDesktopBrowser, hasXiaohongshuDesktopBrowser } from '../host/desktop-enterprise.ts'
+import { xiaohongshuBrowserTool } from './xiaohongshu-browser.ts'
+import { douyinAccountId, socialVideoBrowserTool, socialVideoToolName } from './social-video-browser.ts'
+
 function frameSetup(nonce = '', prefix = ''): string {
   const safeNonce = /^[A-Za-z0-9+/=_-]*$/.test(nonce) ? nonce : ''
   const code = `window.ipolloPortedHost=true;window.ipolloworkUi={requireRuntime:()=>window.parent.__ipolloPortedUi};const t=parent.getComputedStyle(parent.document.body);for(let i=0;i<t.length;i++){const k=t[i];if(k.startsWith('--dsw-'))document.documentElement.style.setProperty(k,t.getPropertyValue(k))}const p=${JSON.stringify(prefix)};if(p){const f=window.fetch;window.fetch=(v,o)=>f(typeof v==='string'&&v.startsWith('/')&&!v.startsWith(p+'/')?p+v:v,o);document.addEventListener('click',e=>{const a=e.target.closest('a[href^="/"]');if(a&&!a.getAttribute('href').startsWith(p+'/'))a.href=p+a.getAttribute('href')},true)}`
@@ -28,6 +33,25 @@ function frameSetup(nonce = '', prefix = ''): string {
 }
 
 const callSchema = z.object({ workspace: z.string().min(1), sessionId: z.string().optional(), resource: z.string(), action: z.string(), input: z.record(z.string(), z.unknown()).default({}) }).strict()
+const channelSyncSession = { sessionId: z.string().min(1), accountId: z.uuid() }
+const channelSyncInput = z.discriminatedUnion('type', [
+  z.object({ ...channelSyncSession, type: z.literal('sync-videos') }).strict(),
+  z.object({ ...channelSyncSession, type: z.literal('sync-comments'), videoId: z.string().min(1).max(700) }).strict(),
+])
+const douyinReadInput = z.object({ ...channelSyncSession, accountId: douyinAccountId, jobId: z.uuid() }).strict()
+const douyinReadJob = z.object({ id: z.uuid(), accountId: douyinAccountId, transport: z.literal('browser'),
+  browserAction: z.enum(['list-videos', 'video-data', 'list-comments', 'search-videos']) })
+const channelsReconcileInput = z.object({ ...channelSyncSession, jobId: z.uuid() }).strict()
+const xhsSyncSession = { sessionId: z.string().min(1), accountId: z.number().int().positive() }
+const xhsSyncInput = z.discriminatedUnion('action', [
+  z.object({ ...xhsSyncSession, action: z.literal('analytics') }).strict(),
+  z.object({ ...xhsSyncSession, action: z.literal('search'), searchId: z.string().regex(/^(?:[a-f0-9-]{36}|run_[a-f0-9]{64})$/i) }).strict(),
+  z.object({ ...xhsSyncSession, action: z.literal('sync-comments') }).strict(),
+])
+const observationCount = z.number().int().nonnegative().optional()
+const nativeSyncResult = z.object({ status: z.enum(['succeeded', 'ready', 'blocked', 'failed', 'queued', 'running', 'published', 'reviewing', 'uncertain']),
+  count: observationCount, articleCount: observationCount, observedCount: observationCount,
+  worksObserved: z.boolean().optional(), message: z.string().max(1000).optional() })
 const socialObservation = z.object({
   type: z.literal('ipollo-social-login'), requestId: z.number().int().positive(),
   input: z.object({ plugin: z.string(), workspace: z.string().min(1), sessionId: z.string().min(1),
@@ -48,6 +72,15 @@ export async function packageFile(root: string, path: string): Promise<string> {
   if (!rest || isAbsolute(rest) || rest === '..' || rest.startsWith('..' + (process.platform === 'win32' ? '\\' : '/'))) throw new Error('Invalid package path')
   return file
 }
+const profileBrowserTools = ['ipollowork_browser_open_url', 'ipollowork_browser_snapshot', 'ipollowork_browser_act']
+const profileBrowserActions: Readonly<Record<string, readonly string[]>> = {
+  'xiaohongshu-ops': ['prepare-job', 'prepare-draft-publish', 'prepare-comment-batch', 'claim-job'],
+  'wechat-channels-ops': ['prepare-job', 'claim-job'],
+  'douyin-ops': ['claim-browser-job'],
+}
+const browserUnavailable = '当前会话缺少可操作所选账号的浏览器。请在运营台打开平台网页继续。'
+const douyinBrowserActions = ['publish-draft', 'comment-video', 'reply-comment', 'list-videos', 'video-data', 'list-comments', 'search-videos']
+
 /** Native DSH lifecycle around business services; no old host or Agent loop is loaded. */
 export async function applyBundle(ctx: Context, raw: unknown, root: string): Promise<void> {
   const manifest = manifestSchema.parse(raw), base = '/ipollo-ported/' + manifest.id
@@ -61,7 +94,19 @@ export async function applyBundle(ctx: Context, raw: unknown, root: string): Pro
   const actions = manifest.resources.flatMap(resource => (resource.actions ?? []).map(action => ({ ...action, resource: resource.id, validate: ajv.compile(action.inputSchema) })))
   const secretFields = new Set(manifest.authorization?.methods.flatMap(method => method.fields.filter(field => field.secret).map(field => field.id)) ?? [])
   const requestsSecret = (value: unknown): boolean => Boolean(value && typeof value === 'object' && Object.entries(value).some(([key, child]) => secretFields.has(key) || requestsSecret(child)))
-  const toolActions = actions.filter(action => !requestsSecret(action.inputSchema) && !(secretFields.size && /credential|authorization|(?:add|save|update)[-_]account|account[-_](?:add|save|update)/i.test(action.id)))
+  const isSocial = socialLoginPlugins.has(manifest.id)
+  const videoPlatform = manifest.id === 'douyin-ops' || manifest.id === 'wechat-channels-ops' ? manifest.id : undefined
+  const hasDesktopBrowser = videoPlatform ? hasSocialVideoDesktopBrowser(videoPlatform)
+    : manifest.id === 'xiaohongshu-ops' && hasXiaohongshuDesktopBrowser()
+  const channelsNativeReconcile = videoPlatform === 'wechat-channels-ops' && hasDesktopBrowser &&
+    process.env.IPOLLOWORK_DESKTOP_CHANNELS_RECONCILE === '1'
+  const xiaohongshuInboxComments = manifest.id === 'xiaohongshu-ops' && hasDesktopBrowser &&
+    process.env.IPOLLOWORK_DESKTOP_XHS_INBOX === '1' &&
+    actions.some(action => action.id === 'save-inbox-comments') && actions.some(action => action.id === 'prepare-inbox-reply')
+  const desktopBrowserTool = videoPlatform ? socialVideoToolName(videoPlatform) : 'ipollo_xiaohongshu_browser'
+  const toolActions = actions.filter(action => !(isSocial && action.id === 'observe-browser-session') && action.id !== 'prepare-analytics-sync'
+    && action.id !== 'save-inbox-comments'
+    && !requestsSecret(action.inputSchema) && !(secretFields.size && /credential|authorization|(?:add|save|update)[-_]account|account[-_](?:add|save|update)/i.test(action.id)))
   const workspace = (id: string) => {
     const value = ctx.workspaceRegistry.list().find(item => item.id === id)
     if (!value || lifetime.signal.aborted) throw new Error('Choose an existing workspace')
@@ -94,11 +139,47 @@ export async function applyBundle(ctx: Context, raw: unknown, root: string): Pro
   const invoke = async (id: string, resource: string, actionId: string, input: Record<string, unknown>, context: ActionContext) => {
     const action = actions.find(item => item.resource === resource && item.id === actionId)
     if (!action || !action.validate(input)) throw new Error('Invalid plugin action input')
+    if (isSocial && actionId === 'observe-browser-session' && !context.trusted) throw new Error('Account recognition requires a desktop observation')
+    if (manifest.id === 'xiaohongshu-ops' && actionId === 'save-inbox-comments' && !context.trusted)
+      throw new Error('小红书评论同步需要桌面账号浏览器回执')
+    const desktopPreparation = context.desktopBrowserAvailable && (videoPlatform === 'wechat-channels-ops'
+      ? actionId === 'prepare-job' && ['publish', 'reply', 'sync-videos', 'sync-comments'].some(type => type === input.type)
+      : !videoPlatform && (actionId === 'prepare-draft-publish' || actionId === 'prepare-comment-batch'
+        || actionId === 'prepare-job' && (input.type === 'publish_note' || input.type === 'create_comment')))
+    const desktopReceipt = hasDesktopBrowser && (videoPlatform === 'douyin-ops' ? ['finish-browser-job']
+      : videoPlatform === 'wechat-channels-ops' ? ['mark-submitting', 'report-job', 'reconcile-job']
+      : ['complete-job', 'block-job', 'fail-job', 'uncertain-job']).includes(actionId)
+    if (context.profileBrowserAvailable === false && profileBrowserActions[manifest.id]?.includes(actionId)
+      && !desktopPreparation) {
+      throw Object.assign(new Error(browserUnavailable), { code: 'IPW_PROFILE_BROWSER_UNAVAILABLE' })
+    }
+    if (context.profileBrowserAvailable === false && desktopReceipt) throw new Error('桌面网页任务会自动写回执行结果')
     const service = await serviceFor(id, resource)
     const actionFn = service.actions[actionId]
     if (!actionFn) throw new Error('Plugin action unavailable')
-    return actionFn(input, context)
+    const douyinBrowser = videoPlatform === 'douyin-ops' && context.desktopBrowserAvailable && douyinBrowserActions.includes(actionId)
+    return actionFn(input, douyinBrowser ? { ...context, profileBrowserAvailable: true } : context)
   }
+  const desktopSession = (exec: ToolExecution) => {
+    const session = exec.agent?.session
+    const current = session && ctx.workspaceRegistry.list().find(item => item.path === session.header.cwd
+      && item.sessionIds.some(id => id === session.id))
+    if (!current || !session || ctx.sandboxPolicy.resolve({ session }).mode === 'read-only')
+      throw new Error('请在可写工作区的当前会话运行账号网页任务')
+    const call = (action: string, input: Record<string, unknown> = {}) => {
+      const target = actions.find(item => item.id === action)
+      if (!target) throw new Error('插件未提供所需的任务操作')
+      return invoke(current.id, target.resource, action, input, {
+        directory: current.path, workspaceId: current.id, sessionId: session.id, signal: lifetime.signal,
+        profileBrowserAvailable: true, desktopBrowserAvailable: true, trusted: true,
+        ...(videoPlatform === 'wechat-channels-ops' && { nativeChannels: true }),
+      })
+    }
+    return { id: session.id, call }
+  }
+  if (hasDesktopBrowser) ctx.effect(() => ctx.tools.register(videoPlatform
+    ? socialVideoBrowserTool(ctx, videoPlatform, lifetime.signal, desktopSession)
+    : xiaohongshuBrowserTool(ctx, lifetime.signal, desktopSession)), 'ported plugin: account desktop browser')
   const observer = socialLoginPlugins.has(manifest.id) && actions.find(action => action.id === 'observe-browser-session')
   if (observer && process.send) ctx.effect(() => {
     const receive = (message: unknown): void => {
@@ -131,7 +212,12 @@ export async function applyBundle(ctx: Context, raw: unknown, root: string): Pro
     const path = resource.path.endsWith('.md') ? resource.path : resource.path + '/SKILL.md'
     const file = await packageFile(root, path)
     const original = await readFile(file, 'utf8')
-    const content = manifest.id === 'deepseek-harness' ? original : `Native DSH integration: this plugin's business actions are exposed by ipollo_${manifest.id.replaceAll('-', '_')}. Call action="describe" with resource="${actions[0]?.resource ?? ''}" first to read exact action input schemas. Old extension service names in the following business instructions refer to those actions, not to the removed multi-engine host. Old ipollowork_browser_* names refer to separately configured native browser/MCP tools: discover real available tools, never invent one. This DSH pin does not provide the former per-account browser profiles or automatic account observation. Explain that limitation before attempting browser-only workflows. Use native credentials and sessions. Workbench actions run in their own native sessions with a short user message and separate workbench context. Publishing and paid generation still require the user's requested scope.\n\n${original}`
+    const browserGuidance = !isSocial
+      ? "Old ipollowork_browser_* names refer to separately configured native browser/MCP tools: discover real available tools, never invent one. This DSH pin does not provide the former per-account browser profiles or automatic account observation. Explain that limitation before attempting browser-only workflows."
+      : hasDesktopBrowser
+      ? 'When profileBrowser.desktop is true, call ' + desktopBrowserTool + ' with the selected account and stored job ID. For Xiaohongshu search, pass the stored search ID. For Channels, use the desktop tool for publishing, syncing posts, reading comments, and replying. The tool writes the receipt; do not call old browser tools for that flow.'
+      : 'Old ipollowork_browser_* names refer to optional browser tools that may be unavailable in this DSH session. Discover actual available tools before attempting a browser workflow.'
+    const content = manifest.id === 'deepseek-harness' ? original : `Native DSH integration: this plugin's business actions are exposed by ipollo_${manifest.id.replaceAll('-', '_')}. Call action="describe" with resource="${actions[0]?.resource ?? ''}" first to read exact action input schemas. Old extension service names in the following business instructions refer to those actions, not to the removed multi-engine host. ${browserGuidance} Use native credentials and sessions. Workbench actions run in their own native sessions with a short user message and separate workbench context. Publishing and paid generation still require the user's requested scope.\n\n${original}`
     ctx.effect(() => ctx.skills.register({ name: resource.id, description: resource.description ?? resource.label ?? resource.id, content,
       source: 'runtime', resourceBase: { kind: 'directory', path: resolve(file, '..') } }), 'ported plugin: ' + resource.id)
   }
@@ -148,10 +234,17 @@ export async function applyBundle(ctx: Context, raw: unknown, root: string): Pro
       const session = exec.agent?.session
       const current = ctx.workspaceRegistry.list().find(item => item.path === session?.header.cwd)
       if (!current || !session) throw new Error('Start in a registered workspace')
-      if (args.action === 'describe') return z.json().parse(JSON.parse(JSON.stringify({ actions: toolActions.filter(item => item.resource === args.resource).map(({ id, title, description, effect, inputSchema }) => ({ id, title, description, effect, inputSchema })) })))
+      const profileBrowserAvailable = isSocial ? profileBrowserTools.every(name => ctx.tools.executable(name, exec.agent, exec.toolSet)) : undefined
+      const desktopBrowserAvailable = hasDesktopBrowser && Boolean(ctx.tools.executable(desktopBrowserTool, exec.agent, exec.toolSet))
+      if (args.action === 'describe') return z.json().parse(JSON.parse(JSON.stringify({
+        actions: toolActions.filter(item => item.resource === args.resource).map(({ id, title, description, effect, inputSchema }) => ({ id, title, description, effect, inputSchema })),
+        ...(isSocial && { profileBrowser: { available: profileBrowserAvailable || desktopBrowserAvailable,
+          ...(desktopBrowserAvailable && { desktop: true, tool: desktopBrowserTool }),
+          ...(profileBrowserAvailable || desktopBrowserAvailable ? {} : { reason: browserUnavailable }) } }),
+      })))
       const action = toolActions.find(item => item.resource === args.resource && item.id === args.action)
       if (!action || (action.effect !== 'read' && ctx.sandboxPolicy.resolve({ session }).mode === 'read-only')) throw new Error('Action is not available in this session')
-      const value = await invoke(current.id, args.resource, args.action, args.input ?? {}, { directory: current.path, workspaceId: current.id, sessionId: session.id, signal: AbortSignal.any([exec.signal, lifetime.signal]) })
+      const value = await invoke(current.id, args.resource, args.action, args.input ?? {}, { directory: current.path, workspaceId: current.id, sessionId: session.id, signal: AbortSignal.any([exec.signal, lifetime.signal]), ...(profileBrowserAvailable !== undefined && { profileBrowserAvailable, desktopBrowserAvailable }) })
       // Workbench URLs can contain service tokens: only the owner HTTP flow may receive them.
       if (value && typeof value === 'object' && 'url' in value) { const { url: _url, ...safe } = value; return z.json().parse(safe) }
       return z.json().parse(JSON.parse(JSON.stringify(value ?? null)))
@@ -166,8 +259,66 @@ export async function applyBundle(ctx: Context, raw: unknown, root: string): Pro
       if (req.headers['sec-fetch-site'] === 'cross-site' || (req.headers.origin && req.headers.origin !== ctx.webServer.getOrigin())) { json(res, 403, { error: 'foreign_origin' }); return }
       const url = new URL(req.url ?? '/', 'http://localhost'), path = url.pathname.slice(base.length)
       if (await aiTask(req, res, url, path)) return
+      const reconcile = path === '/native-reconcile' && channelsNativeReconcile
+      if ((path === '/native-sync' || reconcile) && req.method === 'POST' && hasDesktopBrowser &&
+          (videoPlatform || manifest.id === 'xiaohongshu-ops')) {
+        const raw = await body(req)
+        const input = reconcile ? channelsReconcileInput.parse(raw)
+          : videoPlatform === 'wechat-channels-ops' ? channelSyncInput.parse(raw)
+          : videoPlatform === 'douyin-ops' ? douyinReadInput.parse(raw) : xhsSyncInput.parse(raw)
+        const { sessionId: requestedSession, ...selected } = input
+        if ('action' in selected && selected.action === 'sync-comments' && !xiaohongshuInboxComments) {
+          json(res, 200, { status: 'blocked', message: '当前桌面版本未提供小红书收到的评论同步' }); return
+        }
+        const current = workspace(url.searchParams.get('workspace') ?? '')
+        const sessionId = current.sessionIds.find(id => id === requestedSession)
+        const agent = sessionId ? ctx.agents.get(sessionId) : undefined
+        if (!agent || !ctx.tools.executable(desktopBrowserTool, agent) || ctx.sandboxPolicy.resolve({ session: agent.session }).mode === 'read-only') {
+          json(res, 200, { status: 'blocked', message: '当前工作区没有可用的账号浏览器同步工具' }); return
+        }
+        const cancelled = new AbortController()
+        const onClose = () => { if (!res.writableEnded) cancelled.abort() }
+        res.once('close', onClose)
+        const signal = AbortSignal.any([lifetime.signal, cancelled.signal, AbortSignal.timeout(260_000)])
+        try {
+          const context = { directory: current.path, workspaceId: current.id, sessionId: requestedSession, signal, desktopBrowserAvailable: true }
+          let toolInput: unknown = selected
+          if ('type' in selected) {
+            const { job } = z.object({ job: z.object({ id: z.uuid() }) }).parse(await invoke(
+              current.id, 'workbench', 'prepare-job', { ...selected, operationKey: selected.type + ':' + randomUUID() }, context,
+            ))
+            toolInput = { accountId: selected.accountId, jobId: job.id }
+          } else if ('jobId' in selected && reconcile) {
+            toolInput = { ...selected, operation: 'reconcile' }
+          } else if ('jobId' in selected) {
+            const saved = z.object({ job: douyinReadJob }).safeParse(await invoke(
+              current.id, 'workbench', 'get-job', { jobId: selected.jobId }, context,
+            ))
+            if (!saved.success || saved.data.job.accountId !== selected.accountId || saved.data.job.id !== selected.jobId) {
+              json(res, 200, { status: 'blocked', message: '当前账号没有这条网页读取任务' }); return
+            }
+          }
+          const batch = await ctx.tools.execute({ agent, signal, calls: [{
+            type: 'tool-call', id: randomUUID() as ToolCallId, name: desktopBrowserTool,
+            arguments: JSON.stringify(toolInput),
+          }] })
+          const result = nativeSyncResult.safeParse(batch.results[0]?.result?.value)
+          if (!result.success) {
+            json(res, 200, { status: 'failed', message: '同步未取得有效结果，请核对任务记录' }); return
+          }
+          const { status, message, count, articleCount, worksObserved } = result.data
+          const observedCount = count ?? articleCount ?? result.data.observedCount
+          if ('type' in selected && status === 'succeeded' && observedCount === undefined) {
+            json(res, 200, { status: 'failed', message: '视频号同步未取得有效结果，请核对任务记录' }); return
+          }
+          json(res, 200, { status, message, observedCount, worksObserved }); return
+        } finally { res.off('close', onClose) }
+      }
       if (path === '/state' && req.method === 'GET') {
         const value: BundleState = { id: manifest.id, title: manifest.name, description: manifest.description,
+          ...(videoPlatform === 'wechat-channels-ops' && { channelsBrowserAutomation: hasDesktopBrowser, channelsDirectSync: hasDesktopBrowser, channelsNativeReconcile }),
+          ...(videoPlatform === 'douyin-ops' && { douyinDirectJobs: hasDesktopBrowser }),
+          ...(manifest.id === 'xiaohongshu-ops' && { xiaohongshuBrowserAutomation: hasDesktopBrowser, xiaohongshuDirectSync: hasDesktopBrowser, xiaohongshuInboxComments }),
           workspaces: ctx.workspaceRegistry.list().map(({ id, title }) => ({ id, title })),
           actions: actions.map(({ id, resource, title, effect, inputSchema }) => ({ id, resource, title: title ?? id, effect, inputSchema })),
           views: manifest.resources.filter(item => item.type === 'ui').map(item => ({ id: item.id, title: item.label ?? item.id })),
@@ -184,6 +335,8 @@ export async function applyBundle(ctx: Context, raw: unknown, root: string): Pro
       if (path === '/call' && req.method === 'POST') {
         const input = callSchema.parse(await body(req)), current = workspace(input.workspace)
         if (input.sessionId && !current.sessionIds.some(id => id === input.sessionId)) throw new Error('Session does not belong to this workspace')
+        const sessionId = isSocial && current.sessionIds.find(id => id === input.sessionId)
+        const agent = sessionId ? ctx.agents.get(sessionId) : undefined
         const requestLifetime = new AbortController()
         const onClose = () => { if (!res.writableEnded) requestLifetime.abort() }
         res.once('close', onClose)
@@ -191,6 +344,8 @@ export async function applyBundle(ctx: Context, raw: unknown, root: string): Pro
         try {
           result = await invoke(current.id, input.resource, input.action, input.input, {
             directory: current.path, workspaceId: current.id, ...(input.sessionId ? { sessionId: input.sessionId } : {}),
+            ...(isSocial && { profileBrowserAvailable: Boolean(agent && profileBrowserTools.every(name => ctx.tools.executable(name, agent))) }),
+            ...(hasDesktopBrowser && { desktopBrowserAvailable: Boolean(agent && ctx.tools.executable(desktopBrowserTool, agent)) }),
             signal: AbortSignal.any([lifetime.signal, requestLifetime.signal]),
           })
         } finally { res.off('close', onClose) }
@@ -254,6 +409,9 @@ export async function applyBundle(ctx: Context, raw: unknown, root: string): Pro
     } catch (cause) {
       if (res.destroyed) return
       if (res.headersSent) { res.destroy(); return }
+      if (cause instanceof Error && 'code' in cause && cause.code === 'IPW_PROFILE_BROWSER_UNAVAILABLE') {
+        json(res, 409, { error: cause.code, message: cause.message }); return
+      }
       if (cause instanceof Error && 'code' in cause
           && (cause.code === 'IPW_PORTED_MEDIA_FAILED' || cause.code === 'IPW_PORTED_RUNTIME_MISSING')) {
         json(res, 422, { error: cause.code, message: cause.message.slice(0, 500) }); return

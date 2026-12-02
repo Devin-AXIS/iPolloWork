@@ -191,7 +191,7 @@
       },
       "versions": [
         {
-          "version": "1.0.0",
+          "version": "1.0.4",
           "publishTimestamp": 1796020390,
           "source": {
             "type": "npm"
@@ -633,7 +633,7 @@
       },
       "versions": [
         {
-          "version": "1.0.0",
+          "version": "1.0.4",
           "publishTimestamp": 1796020390,
           "source": {
             "type": "npm"
@@ -701,7 +701,7 @@
       },
       "versions": [
         {
-          "version": "1.0.0",
+          "version": "1.0.6",
           "publishTimestamp": 1796020390,
           "source": {
             "type": "npm"

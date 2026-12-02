@@ -5,7 +5,9 @@ description: 用户说“发布抖音”“发到抖音”或生成视频后发�
 
 # 抖音运营执行
 
-先调用 `ipollowork_extension_list_actions` 查看 `extensionId=douyin-ops` 的真实契约，再用 `ipollowork_extension_call` 执行。运营台从当前会话右侧“＋ → 抖音运营台”打开，或调用 `open-workbench`。普通浏览器中的本机工作台没有 AI 会话桥接，不能冒充宿主面板。无需安装额外依赖或新建执行器。
+在支持账号浏览器的桌面版，调用 ipollo_douyin_ops 的 describe 检查 profileBrowser.desktop。发布、评论、回复、列表、数据、评论读取或搜索动作返回 browserTask 时，将已保存的 accountId、jobId 传给 ipollo_douyin_browser。工具核验账号、执行固定任务并自动回写。发布或回复在 DSH 中确认。使用该工具时跳过下方旧版浏览器、领取和回写步骤；官方 API 结果直接读取。待核对时保留同一个任务。
+
+DSH 会话使用 `ipollo_douyin_ops` 的 `describe` 查看业务契约。运营台从主软件打开，或通过 `open-workbench` 启动。普通浏览器中的独立工作台缺少 AI 会话桥接。
 
 ## 运营台短命令
 
@@ -45,6 +47,8 @@ description: 用户说“发布抖音”“发到抖音”或生成视频后发�
 - “制作并发布”已包含导出与发布授权，不额外要求用户确认导出。只制作、预览、导出、保存草稿不等于授权发布。日常只在登录/验证码时请用户操作；权限审批、账号不明确、平台限制及真实故障仍须如实报告，不绕过，也不宣称完成。
 
 ## API 优先与路由
+
+在 DSH 中使用 `ipollo_douyin_ops` 的 `describe` 检查 `profileBrowser.available`。当前没有账号浏览器工具时，仍可使用已配置的官方 API。服务返回 `IPW_PROFILE_BROWSER_UNAVAILABLE` 时，保留草稿并指导用户从运营台打开平台网页。
 
 - `list-accounts` 选择用户指定账号；不要自行换号。`studio-state` 读取草稿、素材与任务。
 - `save-draft(accountId,title,text,assetId?,id?,runKey?)` 只保存本地草稿；文案最多1000字。新建必须省略 id，使用返回的 draft.id；id 只用于修改真实已存在草稿，不能把自编名称或 runKey 填进去。收到 draft_not_found 时，新建意图省略 id 并保持原 runKey 重试；修改意图先 studio-state 查找原草稿，不擅自另建。`import-media(sourcePath)` 导入当前工作区真实 MP4，最多128 MiB。

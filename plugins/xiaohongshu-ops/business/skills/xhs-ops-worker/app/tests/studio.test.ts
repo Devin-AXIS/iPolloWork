@@ -47,6 +47,63 @@ test('shared UI stays host-owned in production and development runtime uses the 
   } finally { f.db.close() }
 })
 
+test('the inbox authenticates observed comments, keeps accounts isolated, and locks replies to the selected comment', async () => {
+  const f = fixture()
+  try {
+    const worker = (path: string, input: unknown, token = config.apiToken) => f.app.request(`/api/executor/${path}`, {
+      method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(input),
+    })
+    const comment = { remoteCommentId: 'real-comment-1', remoteAuthor: '访客', body: '<b>请问是哪个型号？</b>', targetUrl: f.results[0]!.url }
+    const snapshot = { accountId: f.author.id, actualAccount: f.author.handle, actualProfileId: f.author.expectedProfileId, comments: [comment] }
+    assert.equal((await f.post('save-inbox-comments', snapshot)).status, 400)
+    assert.equal((await worker('studio/save-inbox-comments', snapshot, 'wrong')).status, 403)
+    assert.equal((await worker('studio/save-inbox-comments', { ...snapshot, accountId: f.other.id })).status, 400)
+    assert.equal((await worker('studio/save-inbox-comments', { ...snapshot, comments: [{ ...comment, targetUrl: 'https://example.test/explore/a' }] })).status, 400)
+    assert.equal(f.db.latestInboxSync(f.author.id), null)
+    for (let i = 0; i < 2; i++) assert.equal((await worker('studio/save-inbox-comments', snapshot)).status, 200)
+    assert.equal(f.db.latestInboxSync(f.author.id)?.count, 1)
+    const [saved, ...others] = f.db.listInboxComments(f.author.id)
+    assert.ok(saved)
+    assert.equal(others.length, 0)
+    assert.equal(f.db.listInboxComments(f.other.id).length, 0)
+    const page = await (await f.app.request(`/comments?account=${f.author.id}`)).text()
+    assert.match(page, /同步收到的评论/)
+    assert.match(page, /&lt;b&gt;请问是哪个型号？&lt;\/b&gt;/)
+    assert.doesNotMatch(await (await f.app.request(`/comments?account=${f.other.id}`)).text(), /请问是哪个型号/)
+
+    const sessionId = 'workbench-reply'
+    const reply = { accountId: f.author.id, interactionId: saved.id, body: '这是工作台已选择的回复。', sessionId }
+    assert.equal((await worker('studio/prepare-inbox-reply', { ...reply, accountId: f.other.id })).status, 400)
+    assert.equal((await f.post('prepare-inbox-reply', reply)).status, 400)
+    const accepted = await f.post('request-action', { ...reply, kind: 'inbox-reply' })
+    assert.equal(accepted.status, 200)
+    const { prompt } = await accepted.json()
+    assert.match(prompt, /prepare-inbox-reply/)
+    assert.match(prompt, /宿主确认/)
+    assert.doesNotMatch(prompt, /请问是哪个型号/)
+    const prepared = await worker('studio/prepare-inbox-reply', reply)
+    assert.equal(prepared.status, 200)
+    const { job } = await prepared.json()
+    assert.equal(job.payload.targetCommentId, comment.remoteCommentId)
+    assert.equal(job.payload.targetAuthor, comment.remoteAuthor)
+    assert.equal(job.payload.targetCommentText, comment.body)
+    assert.equal(job.payload.targetUrl, comment.targetUrl)
+    assert.equal(job.payload.commentBody, reply.body)
+    assert.equal((await (await worker('studio/prepare-inbox-reply', reply)).json()).job.id, job.id)
+    assert.equal((await worker('studio/prepare-inbox-reply', { ...reply, body: '不一样的回复' })).status, 400)
+
+    const actual = { actualAccount: snapshot.actualAccount, actualProfileId: snapshot.actualProfileId }
+    const claim = await worker(`jobs/${job.id}/claim`, { ...actual, accountId: snapshot.accountId, workerSessionId: sessionId, pluginSession: true })
+    assert.equal(claim.status, 200)
+    const { leaseToken } = await claim.json()
+    assert.equal((await worker(`jobs/${job.id}/complete`, { ...actual, leaseToken, resultUrl: f.results[1]!.url })).status, 409)
+    assert.equal(f.db.listInboxComments(f.author.id)[0]?.reply?.status, 'running')
+    assert.equal((await worker(`jobs/${job.id}/complete`, { ...actual, leaseToken, resultUrl: comment.targetUrl })).status, 200)
+    assert.equal(f.db.listInboxComments(f.author.id)[0]?.reply?.status, 'succeeded')
+    assert.equal(f.db.listInboxComments(f.author.id)[0]?.status, 'published')
+  } finally { f.db.close() }
+})
+
 test('native draft writes preserve Unicode and omitted fields without a session, and reject lossy overwrites atomically', async () => {
   const f = fixture()
   try {
@@ -151,9 +208,29 @@ test('drafts persist presets, isolate accounts, lock after publishing and resume
     assert.equal(resumed.id, job.id)
     assert.equal(resumed.workerThreadId, 'session-two')
     f.db.claimJob(job.id, f.author.id, { sessionId: 'session-two', actualAccount: f.author.handle, actualProfileId: f.author.expectedProfileId })
+    assert.throws(() => f.studio.cancelUnclaimedDraft({ accountId: f.author.id, draftId: draft.id, jobId: job.id }), /尚未领取/)
     assert.equal((await f.studio.prepareDraft({ accountId: f.author.id, draftId: draft.id }, 'session-three')).workerThreadId, 'session-two')
     assert.equal(f.db.listContent(100).length, 1)
     assert.equal(f.db.getAccount(f.author.id)?.workerThreadId, null)
+  } finally { f.db.close() }
+})
+
+test('owner can cancel a never-claimed draft job and prepare the same draft again', async () => {
+  const f = fixture()
+  try {
+    const asset = f.db.createAsset({ kind: 'upload', filename: 'fixture.png', mimeType: 'image/png', relativePath: 'uploads/fixture.png', sha256: 'fixture', width: 10, height: 10 })
+    const draft = f.studio.saveDraft({ accountId: f.author.id, title: '草稿', body: '正文', assetIds: [asset.id] })
+    const input = { accountId: f.author.id, draftId: draft.id }
+    const first = await f.studio.prepareDraft(input, 'first')
+    assert.equal(first.attempts, 0)
+    assert.throws(() => f.studio.cancelUnclaimedDraft({ ...input, jobId: 'stale-job' }), /尚未领取/)
+    assert.equal((await f.post('cancel-unclaimed-draft', { ...input, jobId: first.id })).status, 200)
+    assert.equal(f.db.getJob(first.id)?.status, 'cancelled')
+    const edited = f.studio.saveDraft({ ...draft, title: '修改后的草稿' })
+    assert.equal(edited.status, 'draft')
+    const second = await f.studio.prepareDraft(input, 'second')
+    assert.notEqual(second.id, first.id)
+    assert.equal(second.payload.title, edited.title)
   } finally { f.db.close() }
 })
 
@@ -239,7 +316,7 @@ test('login-blocked search resumes the same account and query without an empty s
     await f.studio.execute('set-search-error', { ...input, code: 'login_required', error: '登录后查看搜索结果' })
     assert.equal(f.studio.search(search.id).status, 'waiting_login')
     assert.throws(() => f.studio.saveResults({ ...input, results: [] }), /登录阻塞/)
-    const html = await (await f.app.request(`/comments?account=${f.author.id}&search=${search.id}`)).text()
+    const html = await (await f.app.request(`/search?account=${f.author.id}&search=${search.id}`)).text()
     assert.match(html, /扫码完成，继续搜索/)
     assert.match(html, /等待登录后继续搜索/)
     assert.doesNotMatch(html, /没有找到相关帖子/)
@@ -264,7 +341,7 @@ test('login-blocked search resumes the same account and query without an empty s
     assert.throws(() => f.studio.saveResults({ ...input, results: [{ url: new URL(config.xhs.webUrl).origin + '/search_result?keyword=露营', title: '搜索页不是帖子' }] }), /真实/)
     assert.equal(f.studio.state(f.author.id).searches.filter(item => item.query === '户外露营').length, 1)
     assert.equal(f.db.listJobs().length, 0)
-    const readyHtml = await (await f.app.request(`/comments?account=${f.author.id}&search=${search.id}`)).text()
+    const readyHtml = await (await f.app.request(`/search?account=${f.author.id}&search=${search.id}`)).text()
     assert.match(readyHtml, /露营装备清单/)
     assert.doesNotMatch(readyHtml, /data-studio-action="resume-search"/)
   } finally { f.db.close() }
@@ -275,17 +352,48 @@ test('legacy login failures have a recovery entry and other errors remain retrya
   try {
     const input = { accountId: f.author.id, searchId: f.search.id }
     await f.studio.execute('set-search-error', { ...input, error: '指定搜索页面显示登录后查看搜索结果' })
-    let html = await (await f.app.request(`/comments?account=${f.author.id}&search=${f.search.id}`)).text()
+    let html = await (await f.app.request(`/search?account=${f.author.id}&search=${f.search.id}`)).text()
     assert.match(html, /扫码完成，继续搜索/)
     await f.studio.execute('set-search-error', { ...input, error: '页面加载超时' })
-    html = await (await f.app.request(`/comments?account=${f.author.id}&search=${f.search.id}`)).text()
+    html = await (await f.app.request(`/search?account=${f.author.id}&search=${f.search.id}`)).text()
     assert.match(html, /重试搜索/)
     assert.match(html, /页面加载超时/)
     await f.post('request-action', { ...input, kind: 'resume-search' })
     assert.equal(f.studio.search(f.search.id).results.length, f.results.length)
     f.studio.saveResults({ ...input, results: [] })
-    html = await (await f.app.request(`/comments?account=${f.author.id}&search=${f.search.id}`)).text()
+    html = await (await f.app.request(`/search?account=${f.author.id}&search=${f.search.id}`)).text()
     assert.match(html, /没有找到相关帖子/)
+    assert.equal(f.db.listJobs().length, 0)
+  } finally { f.db.close() }
+})
+
+test('the desktop workbench resumes a native search and prepares comments from saved candidates only', async () => {
+  const f = fixture()
+  try {
+    const input = { accountId: f.author.id, searchId: f.search.id }
+    await f.studio.execute('set-search-error', { ...input, code: 'login_required', error: '登录后查看搜索结果' })
+    assert.equal((await f.post('resume-post-search', { ...input, accountId: f.other.id })).status, 400)
+    const response = await f.post('resume-post-search', input)
+    assert.equal(response.status, 200)
+    const resumed = await response.json()
+    assert.deepEqual(Object.keys(resumed), ['search'])
+    assert.equal(resumed.search.status, 'pending')
+    assert.equal(resumed.search.results.length, f.results.length)
+    assert.equal((await f.post('resume-post-search', input)).status, 400)
+    const auto = { ...input, kind: 'auto-comment-ready', desktopBrowser: true }
+    assert.equal((await f.post('request-action', auto)).status, 400)
+    f.studio.saveResults({ ...input, results: [] })
+    assert.equal((await f.post('request-action', auto)).status, 400)
+    f.studio.saveResults({ ...input, results: f.results })
+    const accepted = await f.post('request-action', auto)
+    assert.equal(accepted.status, 200)
+    const { prompt } = await accepted.json()
+    assert.match(prompt, /不要再次搜索/)
+    assert.match(prompt, /update-comment-candidates/)
+    assert.match(prompt, /prepare-comment-batch/)
+    assert.match(prompt, /ipollo_xiaohongshu_browser（action=execute/)
+    assert.match(prompt, /不能绕过宿主确认/)
+    assert.doesNotMatch(prompt, /ipollowork_browser_open_url|action=search/)
     assert.equal(f.db.listJobs().length, 0)
   } finally { f.db.close() }
 })

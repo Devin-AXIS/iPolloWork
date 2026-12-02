@@ -31,6 +31,16 @@ export class Store {
       : this.db.prepare('SELECT data FROM records WHERE kind=? AND account_id=? ORDER BY updated_at DESC,rowid DESC LIMIT ?').all(kind, accountId, limit);
     return rows.map(row => JSON.parse(row.data));
   }
+  videoComments(accountId, videoId, syncJobId) {
+    return this.db.prepare(`SELECT data FROM records
+      WHERE kind='comment' AND account_id=? AND json_extract(data,'$.videoId')=?
+        AND (? IS NULL OR json_extract(data,'$.syncJobId')=?)
+      ORDER BY updated_at DESC,rowid DESC LIMIT 100`)
+      .all(accountId, videoId, syncJobId ?? null, syncJobId ?? null).map(row => JSON.parse(row.data));
+  }
+  hasAccountRecords(accountId) {
+    return Boolean(this.db.prepare('SELECT 1 FROM records WHERE account_id=? LIMIT 1').get(accountId));
+  }
   count(kind) { return this.db.prepare('SELECT count(*) AS n FROM records WHERE kind=?').get(kind).n; }
   put(kind, record) {
     this.db.prepare(`INSERT INTO records(kind,id,account_id,operation_key,data,updated_at) VALUES(?,?,?,?,?,?)

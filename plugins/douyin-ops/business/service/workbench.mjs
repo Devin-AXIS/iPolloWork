@@ -47,10 +47,14 @@ export default function createWorkbench(runtime) {
       // strand an otherwise completed publication in "running".
       if (['publish-draft', 'reply-comment', 'comment-video', 'verify-browser-account', 'observe-browser-session', 'claim-browser-job'].includes(name) && !context?.sessionId) throw new Error('请在当前项目会话或日程中执行');      await ensureStarted();
       const response = await fetch(`${origin}/api/actions/${name}`, {
-        method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json',
+          ...(context?.profileBrowserAvailable === false && { 'x-ipollo-profile-browser': 'unavailable' }) },
         body: JSON.stringify(input ?? {}), signal: AbortSignal.timeout(name === 'publish-draft' ? 180_000 : 60_000),
       });
       const result = await response.json();
+      if (!response.ok && result.code === 'browser_executor_unavailable') {
+        throw Object.assign(new Error(result.error), { code: 'IPW_PROFILE_BROWSER_UNAVAILABLE' });
+      }
       if (!response.ok) throw Object.assign(new Error(result.error || '抖音操作失败'), {
         // Preserve the service's sanitized validation error across the host
         // boundary; a plain Error is replaced by an unhelpful internal_error.

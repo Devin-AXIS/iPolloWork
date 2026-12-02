@@ -23,7 +23,7 @@ export function douyinUrl(value, type) {
   return url.href;
 }
 
-// Browser execution belongs to the host AI session. This module owns durable
+// Browser execution belongs to the host. This module owns durable
 // payloads, exclusive claims and evidence; it never reads cookies or private APIs.
 export class BrowserOperations {
   constructor(operations) { this.ops = operations; this.store = operations.store; }
@@ -100,7 +100,7 @@ export class BrowserOperations {
       if (name === 'reply-comment') payload = { ...payload, itemId: input.itemId || '', commentId: input.commentId || '',
         targetComment: required(input.targetComment, '原评论内容', 2000), targetAuthor: required(input.targetAuthor, '原评论作者', 200) };
     } else if (name === 'list-comments') {
-      payload = { itemId: required(input.itemId, '作品标识或链接'), count: input.count ?? 20 };
+      payload = { itemId: required(input.itemId, '作品标识或链接'), count: input.count ?? 20, ownVideo: input.ownVideo === true };
       if (input.targetUrl || input.itemId.startsWith('https://')) targetUrl = douyinUrl(input.targetUrl || input.itemId, 'video');
     } else if (name === 'video-data') {
       if (!Array.isArray(input.itemIds) || !input.itemIds.length || input.itemIds.length > 20) fail('请选择 1–20 个作品');
@@ -122,7 +122,7 @@ export class BrowserOperations {
     const job = this.store.put('job', { ...(previous || {}), id: previous?.id || randomUUID(), accountId: account.id,
       kind: name === 'publish-draft' ? 'publish' : name, browserAction: name, transport: 'browser',
       operationKey: previous?.operationKey || input.operationKey || randomUUID(), payload, targetUrl,
-      status: 'pending', message: '等待 AI 操作浏览器', reason, createdAt: previous?.createdAt || Date.now() });
+      status: 'pending', message: writes.has(name) ? '等待 AI 操作浏览器' : '等待浏览器读取', reason, createdAt: previous?.createdAt || Date.now() });
     if (name === 'publish-draft') {
       const draft = this.store.get('draft', payload.draftId);
       this.store.put('draft', { ...draft, jobId: job.id, status: 'submitting' });
@@ -159,7 +159,7 @@ export class BrowserOperations {
     if (writes.has(job.browserAction) && (!account.webIdentity || input.actualAccount !== account.webIdentity)) fail('请先从当前登录账号页面核对抖音号');
     const executionToken = randomBytes(32).toString('hex');
     this.store.setSecret(`browser-job:${job.id}`, { tokenHash: hash(executionToken) });
-    const claimed = this.store.put('job', { ...job, status: 'running', message: 'AI 正在读取或操作网页', claimedAt: Date.now() });
+    const claimed = this.store.put('job', { ...job, status: 'running', message: isBrowserReadJob(job) ? '浏览器正在读取' : 'AI 正在操作网页', claimedAt: Date.now() });
     return { job: { ...claimed, canCancelRead: canCancelReadJob(claimed) }, account, executionToken, profileId: input.actualProfileId,
       nextAction: 'finish-browser-job',
       instruction: isBrowserReadJob(job)

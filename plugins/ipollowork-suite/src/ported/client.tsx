@@ -19,10 +19,11 @@ const workbenchLinkOrigins: Readonly<Record<string, readonly string[]>> = {
   'wechat-channels-ops': ['https://channels.weixin.qq.com'],
   'xiaohongshu-ops': ['https://www.xiaohongshu.com', 'https://creator.xiaohongshu.com'],
 }
-type DesktopSocialLoginArgs = { plugin: string; workspace: string; sessionId: string; browserProfileId: string }
+type DesktopSocialLoginArgs = { plugin: string; workspace: string; sessionId: string; browserProfileId: string; browseUrl?: string }
 type DesktopSocialLogin = (args: DesktopSocialLoginArgs & { startAtQr?: true; keepOpen?: true }) => Promise<string>
 const desktopLoginBridge = () => (window as Window & { dshDesktop?: {
-  socialLogin?: DesktopSocialLogin; socialLoginQrEntry?: true; socialLoginNativeChannels?: boolean
+  socialLogin?: DesktopSocialLogin; socialLoginQrEntry?: true; socialLoginNativeChannels?: boolean; socialLoginXhsBrowse?: true
+  socialChannelsAutomation?: boolean
 } }).dshDesktop
 function desktopSocialLogin(plugin: string) {
   const desktop = desktopLoginBridge()
@@ -147,7 +148,15 @@ function Panel({ ctx, manifest }: { ctx: NativeClient; manifest: DisplayManifest
           respond({ protocolVersion: '2025-11-21', hostInfo: { name: 'iPolloWork', version: '1' }, hostCapabilities: {
             message: true, tools: {}, experimental: {
               'ai.ipollo/desktop-account-login': Boolean(desktopSocialLogin(manifest.id)),
+              'ai.ipollo/xhs-account-browser': manifest.id === 'xiaohongshu-ops' && desktopLoginBridge()?.socialLoginXhsBrowse === true,
+              'ai.ipollo/xhs-browser-automation': state?.xiaohongshuBrowserAutomation === true,
               'ai.ipollo/channels-native-login': manifest.id === 'wechat-channels-ops' && desktopLoginBridge()?.socialLoginNativeChannels === true,
+              'ai.ipollo/channels-automation': state?.channelsBrowserAutomation === true,
+              'ai.ipollo/channels-direct-sync': state?.channelsDirectSync === true,
+              'ai.ipollo/channels-native-reconcile': state?.channelsNativeReconcile === true,
+              'ai.ipollo/douyin-direct-jobs': state?.douyinDirectJobs === true,
+              'ai.ipollo/xhs-direct-sync': state?.xiaohongshuDirectSync === true,
+              'ai.ipollo/xhs-inbox-comments': state?.xiaohongshuInboxComments === true,
               'ai.ipollo/background-workbench-task': true,
             },
           }, hostContext: { theme, locale: language, workspaceId: workspace, 'ai.ipollo/workspace': { workspaceId: workspace, sessionId } } })
@@ -157,6 +166,20 @@ function Panel({ ctx, manifest }: { ctx: NativeClient; manifest: DisplayManifest
           context.current = { generation: version, value: value.params ?? {} }
           respond({})
           return
+        }
+        const nativeSync = value.method === 'ui/native-sync' && (
+          (manifest.id === 'wechat-channels-ops' && state?.channelsDirectSync) ||
+          (manifest.id === 'xiaohongshu-ops' && state?.xiaohongshuDirectSync))
+        const nativeReadJob = value.method === 'ui/native-run-job' && manifest.id === 'douyin-ops' && state?.douyinDirectJobs
+        const nativeReconcile = value.method === 'ui/native-reconcile' && manifest.id === 'wechat-channels-ops' && state?.channelsNativeReconcile
+        if (nativeSync || nativeReadJob || nativeReconcile) {
+          const sessionId = await sessionFor()
+          if (version !== generation.current) return
+          const path = nativeReconcile ? '/native-reconcile' : '/native-sync'
+          const result = await request(base, path + '?workspace=' + encodeURIComponent(workspace), signal(), {
+            ...value.params, sessionId,
+          })
+          respond(result); return
         }
         if (value.method === 'ui/message') {
           const parts = value.params?.content
@@ -206,9 +229,13 @@ function Panel({ ctx, manifest }: { ctx: NativeClient; manifest: DisplayManifest
           }
           const sessionId = await sessionFor()
           if (version !== generation.current) return
+          const browseUrl = value.params?.browseUrl
+          if (browseUrl !== undefined && (manifest.id !== 'xiaohongshu-ops' || !desktopLoginBridge()?.socialLoginXhsBrowse || typeof browseUrl !== 'string')) {
+            respond({ status: 'unavailable' }); return
+          }
           const startAtQr = manifest.id === 'wechat-channels-ops' && value.params?.startAtQr === true
           const keepOpen = manifest.id === 'wechat-channels-ops' && value.params?.keepOpen === true
-          const status = await openLogin({ plugin: manifest.id, workspace, sessionId, browserProfileId }, startAtQr, keepOpen)
+          const status = await openLogin({ plugin: manifest.id, workspace, sessionId, browserProfileId, ...(typeof browseUrl === 'string' && { browseUrl }) }, startAtQr, keepOpen)
           if (status === 'external' && manifest.id === 'wechat-channels-ops') {
             respond(t('已在系统浏览器打开视频号助手。登录状态保存在系统浏览器。', 'WeChat Channels opened in the system browser, which keeps its sign-in state.'), true)
             return

@@ -20,6 +20,12 @@ description: Execute authorized Xiaohongshu publishing, comments and replies fro
 
 用户在 iPolloWork 日程中开启“自动执行”后，到点创建的新会话可以直接调用本插件；不需要新建 Worker 或更改账号绑定。只在用户给出的账号、内容和互动范围内执行。任务要求直接发布时按授权完成，无需重复询问；仅要求草稿时不得提交。
 
+在 DSH 中，开始搜索、发布或发送评论前先调用 `ipollo_xiaohongshu_ops` 的 `describe`，检查 `profileBrowser`。`profileBrowser.desktop=true` 时优先使用 `ipollo_xiaohongshu_browser`，它会复用所选账号的桌面登录。先通过业务工具创建或读取搜索记录，再调用 `action=search`，传入 `accountId` 和 `searchId`。该工具会读取可见搜索卡片并写回。发帖和发表评论先准备原有任务，再逐个调用 `action=execute`，传入 `accountId` 和 `jobId`。执行器核验账号并发起宿主确认，成功或结果待核对时自动保存回执。只对用户要求发送的明确目标调用执行，等待确认或结果待核对时查看原任务。使用此桌面工具时不调用下方旧版浏览器、领取或完成接口。
+
+工作台 action=sync-analytics 或用户要求同步数据时，核对所选 accountId，调用 `ipollo_xiaohongshu_browser` 的 `action=analytics`。工具使用该账号现有登录，读取平台可见累计指标并回写数据页。无可靠指标时按工具返回说明原因。
+
+如果当前会话无法操作所选账号，保留草稿和候选数据，发布与评论停在准备任务之前。已建立的搜索记录用 `set-search-error` 回写实际原因。运营台提供「在网页搜索」「打开创作平台」供用户继续处理。浏览器缺失不影响文案和素材操作。
+
 1. 调用本插件 `list-accounts`，按用户指定的小红书号或唯一账号名称选定账号。多个账号且指令未指明时报告缺少账号，不默认选第一个。
 2. 使用 `ipollowork_browser_open_url` 打开账号的 `profileUrl`，同时传入返回的 `browserProfileId` 作为 `profileId`。旧账号该值为空则省略。后续打开目标帖子仍传同一个 profileId，使用每次返回的 tabId。
 3. 用 `ipollowork_browser_snapshot` 从可见页面核对真实账号名称和小红书号。未登录、验证码、身份不符时停止并报告。不能读取 Cookie、本地存储或隐藏接口，也不能替换成其他账号。

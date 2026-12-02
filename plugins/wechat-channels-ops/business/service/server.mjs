@@ -32,8 +32,8 @@ export async function startServer({ dataDir, workspaceRoot, port = 0, token = ra
     assets.set(path, { body: name === 'index.html' ? (await readFile(resolve(uiRoot, name), 'utf8')).replace('__UI_NONCE__', nonce) : await readFile(resolve(uiRoot, name)), type });
   }
   const signature = (id, expires) => createHmac('sha256', token).update(`${id}:${expires}`).digest('hex');
-  const state = () => {
-    const result = operations.state(), expires = String(Date.now() + 30 * 60_000);
+  const state = (scope) => {
+    const result = operations.state(scope), expires = String(Date.now() + 30 * 60_000);
     result.assets = result.assets.map(asset => ({ ...asset, previewUrl: `/api/media/${asset.id}?expires=${expires}&signature=${signature(asset.id, expires)}` }));
     result.localOnly = !executorToken;
     return result;
@@ -78,10 +78,15 @@ export async function startServer({ dataDir, workspaceRoot, port = 0, token = ra
       const authorization = request.headers.authorization || '';
       const executor = executorToken && equal(authorization, `Bearer ${executorToken}`);
       if (!executor && !equal(authorization, `Bearer ${token}`)) fail('请使用启动时提供的本地页面地址', 'unauthorized');
-      if (request.method === 'GET' && url.pathname === '/api/state') return json(200, state());
+      if (request.method === 'GET' && url.pathname === '/api/state') {
+        const accountId = url.searchParams.get('accountId');
+        return json(200, state(accountId === null ? undefined : { accountId, videoId: url.searchParams.get('videoId') }));
+      }
       if (request.method === 'POST' && /^\/api\/actions\/[a-z-]+$/.test(url.pathname)) {
         const context = executor ? { trusted: true, sessionId: request.headers['x-session-id'],
-          nativeChannels: request.headers['x-ipw-channels-native'] === '1' } : {};
+          nativeChannels: request.headers['x-ipw-channels-native'] === '1',
+          nativeAutomation: request.headers['x-ipw-channels-automation'] === '1',
+          desktopReceipt: request.headers['x-ipw-channels-desktop-receipt'] === '1' } : { workbenchOwner: true };
         return json(200, await operations.action(url.pathname.split('/').pop(), await jsonBody(request), context));
       }
       if (request.method === 'POST' && url.pathname === '/api/media') {
