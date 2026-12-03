@@ -60,7 +60,8 @@ export async function stageDesktopSources(stage) {
   await link(join(root, '.upstream'), join(stage, '.upstream'))
   for (const name of ['runtime', 'tooling']) await link(join(root, 'integrations', name), join(stage, 'integrations', name))
   await link(join(upstream, 'packages/boot/plugin-manager/node_modules/yaml'), join(stage, 'integrations/node_modules/yaml'))
-  await link(join(root, 'plugins/ipollowork-suite'), join(stage, 'plugins/ipollowork-suite'))
+  // Suite builds resolve and verify the bundled workbenches beside it.
+  await link(join(root, 'plugins'), join(stage, 'plugins'))
   await link(join(root, 'services/ipollowork/deploy'), join(stage, 'services/ipollowork/deploy'))
   await cp(join(root, 'package.json'), join(stage, 'package.json'))
 }

@@ -47,7 +47,9 @@ export function desktopTargetBuildPaths(target, environment = process.env) {
   if (!cacheRoot.trim() || !isAbsolute(cacheRoot) || cacheRoot.includes('\0')) {
     throw new Error('desktop package: DSH_DESKTOP_PACKAGE_CACHE_DIR must be a nonempty absolute directory')
   }
-  const root = join(BUILD_ROOT, 'targets', target)
+  const buildRoot = environment.IPOLLOWORK_DESKTOP_BUILD_DIR ?? BUILD_ROOT
+  if (!isAbsolute(buildRoot)) throw new Error('desktop package: the build directory must be absolute')
+  const root = join(buildRoot, 'targets', target)
   const packed = join(root, 'packed')
   return {
     root,

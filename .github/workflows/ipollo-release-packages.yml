@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: Existing numeric draft release receiving the verified installers
+        description: Numeric draft tag, or benchmark/v1.0.24/<name> for an Intel cache comparison
         required: true
       signed_macos:
         description: Build Developer ID signed and notarized Mac installers and update ZIPs
@@ -34,7 +34,16 @@ on:
         description: Build and attach signed draft packages without installed-app acceptance
         type: boolean
         default: false
+      retry_upload_run:
+        description: Completed packaging run ID with retained attachments. Leave blank to build.
+        type: string
+      retry_upload_artifact:
+        description: Artifact to reattach from that run
+        type: choice
+        options: [iPollo-windows-x64, website-linux-x64, iPollo-mac-arm64, iPollo-mac-x64]
+        default: iPollo-windows-x64
 permissions:
+  actions: read
   contents: write
 concurrency:
   group: ipollo-release-packages-${{ inputs.release_tag }}
@@ -45,8 +54,9 @@ jobs:
     outputs:
       source: ${{ steps.release.outputs.source }}
       version: ${{ steps.release.outputs.version }}
+      benchmark: ${{ steps.release.outputs.benchmark }}
     steps:
-      - name: Resolve the draft and its source commit
+      - name: Resolve the source commit and package version
         id: release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -54,13 +64,13 @@ jobs:
           SOURCE_REF: ${{ inputs.source_ref || github.sha }}
         run: |
           set -euo pipefail
+          benchmark=''
+          if [[ "$RELEASE_TAG" =~ ^benchmark/(v[0-9.]+)/([a-z0-9][a-z0-9-]{0,31})$ ]]; then
+            RELEASE_TAG="${BASH_REMATCH[1]}"
+            benchmark="${BASH_REMATCH[2]}"
+          fi
           if [[ ! "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
             echo 'Use a numeric tag such as v1.0.5.' >&2
-            exit 1
-          fi
-          draft=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,targetCommitish)
-          if ! jq -e '.isDraft and (.isPrerelease | not)' <<< "$draft" >/dev/null; then
-            echo "$RELEASE_TAG must be a stable draft." >&2
             exit 1
           fi
           resolve_commit() {
@@ -69,6 +79,15 @@ jobs:
             gh api "repos/$GITHUB_REPOSITORY/commits/$ref" --jq .sha
           }
           source=$(resolve_commit "$SOURCE_REF")
+          if [[ -n "$benchmark" ]]; then
+            printf 'source=%s\nversion=%s\nbenchmark=%s\n' "$source" "${RELEASE_TAG#v}" "$benchmark" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          draft=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,targetCommitish)
+          if ! jq -e '.isDraft and (.isPrerelease | not)' <<< "$draft" >/dev/null; then
+            echo "$RELEASE_TAG must be a stable draft." >&2
+            exit 1
+          fi
           target=$(jq -r .targetCommitish <<< "$draft")
           if [[ "$target" != "$source" ]]; then
             if [[ "$(resolve_commit "$target")" != "$source" ]]; then
@@ -79,8 +98,37 @@ jobs:
           fi
           printf 'source=%s\nversion=%s\n' "$source" "${RELEASE_TAG#v}" >> "$GITHUB_OUTPUT"
 
+  retry-upload:
+    if: needs.release.outputs.benchmark == '' && inputs.retry_upload_run != ''
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.workflow_sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Reattach retained assets to their exact draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          RELEASE_SOURCE: ${{ needs.release.outputs.source }}
+          PRIOR_RUN: ${{ inputs.retry_upload_run }}
+          ARTIFACT: ${{ inputs.retry_upload_artifact }}
+        run: |
+          set -euo pipefail
+          [[ "$PRIOR_RUN" =~ ^[1-9][0-9]*$ ]]
+          workflow=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ipollo-release-packages.yml" --jq .id)
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PRIOR_RUN" |
+            jq -e --argjson workflow "$workflow" '.workflow_id == $workflow and .status == "completed"' >/dev/null
+          directory=$(mktemp -d "$RUNNER_TEMP/release-upload.XXXXXX")
+          gh run download "$PRIOR_RUN" --repo "$GITHUB_REPOSITORY" --name "$ARTIFACT" --dir "$directory"
+          node integrations/tooling/release-attach.mjs "$GITHUB_REPOSITORY" "$RELEASE_TAG" "$RELEASE_SOURCE" --retry "$directory"
+
   windows:
-    if: inputs.windows
+    if: needs.release.outputs.benchmark == '' && inputs.windows && inputs.retry_upload_run == ''
     needs: release
     runs-on: windows-2025
     timeout-minutes: 120
@@ -121,6 +169,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.release_tag }}
           RELEASE_VERSION: ${{ needs.release.outputs.version }}
+          RELEASE_SOURCE: ${{ needs.release.outputs.source }}
         run: |
           $directory = 'integrations/desktop/.desktop-build/targets/win-x64/unsigned-artifacts'
           $base = "ipollowork-win-x64-$env:RELEASE_VERSION-unsigned.exe"
@@ -129,26 +178,33 @@ jobs:
           $blockmap = Join-Path $directory "website-installers/$base.blockmap"
           Copy-Item -LiteralPath $website -Destination $installer
           Copy-Item -LiteralPath (Join-Path $directory "iPollo-$env:RELEASE_VERSION-win-x64-unsigned.exe.blockmap") -Destination $blockmap
-          gh release upload $env:RELEASE_TAG $website $installer $blockmap --repo $env:GITHUB_REPOSITORY --clobber
+          if (Test-Path -LiteralPath 'integrations/tooling/release-attach.mjs') {
+            node integrations/tooling/release-attach.mjs $env:GITHUB_REPOSITORY $env:RELEASE_TAG $env:RELEASE_SOURCE --retain $website $installer $blockmap
+          } else {
+            gh release upload $env:RELEASE_TAG $website $installer $blockmap --repo $env:GITHUB_REPOSITORY --clobber
+          }
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: iPollo-windows-x64
           path: |
             integrations/desktop/.desktop-build/targets/win-x64/unsigned-artifacts/website-installers/*.exe
+            integrations/desktop/.desktop-build/targets/win-x64/unsigned-artifacts/website-installers/*.blockmap
+            integrations/desktop/.desktop-build/targets/win-x64/unsigned-artifacts/website-installers/release-attachment-receipt.json
             integrations/desktop/.desktop-build/targets/win-x64/unsigned-artifacts/*.blockmap
           if-no-files-found: error
           include-hidden-files: true
           compression-level: 0
 
   linux:
-    if: inputs.linux
+    if: needs.release.outputs.benchmark == '' && inputs.linux && inputs.retry_upload_run == ''
     needs: release
     runs-on: ubuntu-22.04
     timeout-minutes: 120
     env:
       RELEASE_TAG: ${{ inputs.release_tag }}
       RELEASE_VERSION: ${{ needs.release.outputs.version }}
+      RELEASE_SOURCE: ${{ needs.release.outputs.source }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -166,28 +222,36 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           directory=integrations/desktop/.desktop-build/targets/linux-x64/unsigned-artifacts/website-installers
-          gh release upload "$RELEASE_TAG" "$directory/ipollowork-linux-x86_64-$RELEASE_VERSION.AppImage" --repo "$GITHUB_REPOSITORY" --clobber
+          installer="$directory/ipollowork-linux-x86_64-$RELEASE_VERSION.AppImage"
+          if [[ -f integrations/tooling/release-attach.mjs ]]; then
+            node integrations/tooling/release-attach.mjs "$GITHUB_REPOSITORY" "$RELEASE_TAG" "$RELEASE_SOURCE" --retain "$installer"
+          else
+            gh release upload "$RELEASE_TAG" "$installer" --repo "$GITHUB_REPOSITORY" --clobber
+          fi
       - uses: actions/upload-artifact@v4
         if: failure() && steps.upload.outcome == 'failure'
         with:
           name: website-linux-x64
-          path: integrations/desktop/.desktop-build/targets/linux-x64/unsigned-artifacts/website-installers/*.AppImage
+          path: |
+            integrations/desktop/.desktop-build/targets/linux-x64/unsigned-artifacts/website-installers/*.AppImage
+            integrations/desktop/.desktop-build/targets/linux-x64/unsigned-artifacts/website-installers/release-attachment-receipt.json
           if-no-files-found: error
           include-hidden-files: true
           compression-level: 0
 
   macos:
-    if: inputs.signed_macos
+    if: needs.release.outputs.benchmark != '' || (inputs.signed_macos && inputs.retry_upload_run == '')
     needs: release
     strategy:
       fail-fast: false
       matrix:
-        target: ${{ fromJSON(inputs.macos_target == 'both' && '["mac-arm64","mac-x64"]' || inputs.macos_target == 'mac-arm64' && '["mac-arm64"]' || '["mac-x64"]') }}
+        target: ${{ fromJSON(needs.release.outputs.benchmark != '' && '["mac-x64"]' || inputs.macos_target == 'both' && '["mac-arm64","mac-x64"]' || inputs.macos_target == 'mac-arm64' && '["mac-arm64"]' || '["mac-x64"]') }}
     runs-on: ${{ matrix.target == 'mac-arm64' && (inputs.macos_arm_runner || 'macos-15') || 'macos-15-intel' }}
     timeout-minutes: 120
     env:
       RELEASE_TAG: ${{ inputs.release_tag }}
       RELEASE_VERSION: ${{ needs.release.outputs.version }}
+      RELEASE_SOURCE: ${{ needs.release.outputs.source }}
       PACKAGE_TARGET: ${{ matrix.target }}
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
@@ -198,12 +262,16 @@ jobs:
         with:
           node-version: '24.22.3'
       - name: Verify the selected macOS SDK and Swift compiler
+        id: sdk
         run: |
+          set -euo pipefail
           expected_arch=x86_64
           if [[ "$PACKAGE_TARGET" == mac-arm64 ]]; then expected_arch=arm64; fi
           test "$(uname -m)" = "$expected_arch"
           xcodebuild -version
           xcrun swift --version
+          toolchain=$( { sw_vers -buildVersion; xcodebuild -version -sdk macosx; xcrun clang --version; } | shasum -a 256 | cut -d ' ' -f 1)
+          echo "toolchain=$toolchain" >> "$GITHUB_OUTPUT"
       - name: Restore notarized helpers for the identical pinned DSH release
         id: cua_helper
         env:
@@ -345,11 +413,29 @@ jobs:
             })
           })
           NODE
+      - name: Restore compiled Intel DSH outputs
+        if: matrix.target == 'mac-x64' && hashFiles('integrations/desktop/scripts/official-build-cache.ts') != ''
+        id: official_dsh
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/ipollo-official-build
+          key: ipollo-official-dsh-${{ matrix.target }}-node24.22.3-${{ steps.sdk.outputs.toolchain }}-${{ hashFiles('integrations/runtime/upstream.json', 'integrations/desktop/scripts/official-build-cache.ts') }}${{ needs.release.outputs.benchmark != '' && format('-benchmark-{0}', needs.release.outputs.benchmark) || '' }}
       - name: Build and verify macOS DMG
+        env:
+          DSH_DESKTOP_OFFICIAL_BUILD_CACHE_DIR: ${{ steps.official_dsh.outputs.cache-primary-key != '' && format('{0}/ipollo-official-build', runner.temp) || '' }}
+          DSH_DESKTOP_OFFICIAL_BUILD_TOOLCHAIN: ${{ steps.sdk.outputs.toolchain }}
         # Keep the GUI session awake for native Office rendering and signing.
         run: caffeinate -dimsu node integrations/desktop/run.mjs package-target.ts "$PACKAGE_TARGET" --build-version "$RELEASE_VERSION"
+      - name: Save compiled Intel DSH outputs
+        if: steps.official_dsh.outputs.cache-primary-key != '' && steps.official_dsh.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/ipollo-official-build
+          key: ${{ steps.official_dsh.outputs.cache-primary-key }}
       - name: Install the DMG and open the real application with an old plugin dependency
-        if: ${{ !inputs.package_only }}
+        if: needs.release.outputs.benchmark == '' && !inputs.package_only
         run: |
           set -euo pipefail
           dmg="integrations/desktop/.desktop-build/targets/$PACKAGE_TARGET/artifacts/website-installers/ipollowork-$PACKAGE_TARGET-$RELEASE_VERSION.dmg"
@@ -361,13 +447,14 @@ jobs:
           ditto "$mount/iPollo.app" "$installed"
           caffeinate -dimsu node integrations/desktop/scripts/smoke-installed-macos.mjs "$installed" installed-macos-evidence
       - uses: actions/upload-artifact@v4
-        if: always() && !inputs.package_only
+        if: always() && needs.release.outputs.benchmark == '' && !inputs.package_only
         with:
           name: installed-${{ matrix.target }}-${{ github.run_id }}
           path: installed-macos-evidence/
           if-no-files-found: ignore
           retention-days: 7
       - name: Attach verified macOS installer and update files
+        if: needs.release.outputs.benchmark == ''
         id: upload
         env:
           GH_TOKEN: ${{ github.token }}
@@ -375,24 +462,60 @@ jobs:
           set -euo pipefail
           directory="integrations/desktop/.desktop-build/targets/$PACKAGE_TARGET/artifacts"
           base="iPollo-$RELEASE_VERSION-$PACKAGE_TARGET"
-          gh release upload "$RELEASE_TAG" \
-            "$directory/website-installers/ipollowork-$PACKAGE_TARGET-$RELEASE_VERSION.dmg" \
-            "$directory/$base.zip" "$directory/$base.zip.blockmap" "$directory/$PACKAGE_TARGET-release.json" \
-            --repo "$GITHUB_REPOSITORY" --clobber
+          assets=("$directory/website-installers/ipollowork-$PACKAGE_TARGET-$RELEASE_VERSION.dmg"
+            "$directory/$base.zip" "$directory/$base.zip.blockmap" "$directory/$PACKAGE_TARGET-release.json")
+          if [[ -f integrations/tooling/release-attach.mjs ]]; then
+            node integrations/tooling/release-attach.mjs "$GITHUB_REPOSITORY" "$RELEASE_TAG" "$RELEASE_SOURCE" --retain "${assets[@]}"
+          else
+            gh release upload "$RELEASE_TAG" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+          fi
       - uses: actions/upload-artifact@v4
         if: failure() && steps.upload.outcome == 'failure'
         with:
           name: iPollo-${{ matrix.target }}
           path: |
             integrations/desktop/.desktop-build/targets/${{ matrix.target }}/artifacts/website-installers/*.dmg
+            integrations/desktop/.desktop-build/targets/${{ matrix.target }}/artifacts/website-installers/release-attachment-receipt.json
             integrations/desktop/.desktop-build/targets/${{ matrix.target }}/artifacts/*.zip
             integrations/desktop/.desktop-build/targets/${{ matrix.target }}/artifacts/*.zip.blockmap
             integrations/desktop/.desktop-build/targets/${{ matrix.target }}/artifacts/*-release.json
           if-no-files-found: error
           include-hidden-files: true
           compression-level: 0
+      - name: Record the Intel benchmark candidate and timings
+        if: needs.release.outputs.benchmark != ''
+        env:
+          OFFICIAL_CACHE_HIT: ${{ steps.official_dsh.outputs.cache-hit }}
+          SDK_FINGERPRINT: ${{ steps.sdk.outputs.toolchain }}
+        run: |
+          set -euo pipefail
+          build=integrations/desktop/.desktop-build
+          artifact="$build/targets/mac-x64/artifacts/website-installers/ipollowork-mac-x64-$RELEASE_VERSION.dmg"
+          digest=$(shasum -a 256 "$artifact" | cut -d ' ' -f 1)
+          node --input-type=module - "$build" "$digest" <<'NODE'
+          import { globSync, readFileSync, writeFileSync } from 'node:fs'
+          import { join } from 'node:path'
+          const [build, sha256] = process.argv.slice(2)
+          const [record] = globSync(join(build, 'packaging-runs/*/result.json'))
+          const { elapsedMs, stages, success } = JSON.parse(readFileSync(record, 'utf8'))
+          if (!success) throw new Error('The benchmark candidate did not pass packaging checks')
+          const { RELEASE_SOURCE, RELEASE_VERSION, OFFICIAL_CACHE_HIT, SDK_FINGERPRINT, RUNNER_TEMP } = process.env
+          const timings = Object.fromEntries(stages.map(({ stage, elapsedMs }) => [stage, elapsedMs])
+            .filter(([stage]) => /^(macos-package|official-build:|run build:official$|run prepare:dsh$)/u.test(stage)))
+          const sample = { commit: RELEASE_SOURCE, version: RELEASE_VERSION, sha256,
+            toolchain: SDK_FINGERPRINT, cacheHit: OFFICIAL_CACHE_HIT === 'true', elapsedMs, timings }
+          writeFileSync(join(RUNNER_TEMP, 'intel-cache-benchmark.json'), JSON.stringify(sample, null, 2) + '\n')
+          NODE
+      - name: Retain Intel benchmark measurements
+        if: needs.release.outputs.benchmark != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: intel-cache-${{ needs.release.outputs.benchmark }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/intel-cache-benchmark.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Preserve the signed application when any macOS packaging check fails
-        if: failure()
+        if: failure() && needs.release.outputs.benchmark == '' && steps.upload.outcome != 'failure'
         run: |
           set -euo pipefail
           directory="integrations/desktop/.desktop-build/targets/$PACKAGE_TARGET/artifacts"
@@ -406,7 +529,7 @@ jobs:
             shasum -a 256 retained-application/application.zip > retained-application/SHA256SUMS.txt
           fi
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: failure() && needs.release.outputs.benchmark == '' && steps.upload.outcome != 'failure'
         with:
           name: retained-${{ matrix.target }}-${{ github.run_id }}
           path: retained-application/

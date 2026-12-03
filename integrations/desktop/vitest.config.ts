@@ -10,6 +10,7 @@ export default defineConfig({
       'integrations/desktop/tests/web-document.spec.ts',
       'integrations/desktop/tests/file-actions.spec.ts',
       'integrations/desktop/tests/prepare-runtime-patches.spec.ts',
+      'integrations/desktop/tests/release-packaging-stages.spec.ts',
       'integrations/desktop/tests/published-cua-helper.spec.ts',
       'integrations/desktop/tests/account-origin.spec.ts',
       'integrations/desktop/tests/development-project.spec.ts',

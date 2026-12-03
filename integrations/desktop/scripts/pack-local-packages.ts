@@ -4,7 +4,7 @@ import { stageWindowsCuaHelper } from './stage-windows-cua-helper.ts'
 
 import { resolve, join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { cpSync, mkdirSync, mkdtempDisposableSync, mkdtempSync, writeFileSync, rmSync, readFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempDisposableSync, mkdtempSync, writeFileSync, rmSync, readFileSync, realpathSync } from 'node:fs'
 import { x, c } from 'tar'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -79,8 +79,10 @@ async function main(): Promise<void> {
     await writeDesktopComposition(host.path, resolveDesktopAccountOrigin(), enterprise)
     execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['pack', '--pack-destination', destination], { cwd: host.path, stdio: 'inherit', shell: process.platform === 'win32' })
   } finally { host.remove() }
-  execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['run', 'build'], { cwd: resolve(root, 'plugins/ipollowork-suite'), stdio: 'inherit', shell: process.platform === 'win32' })
-  execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['pack', '--pack-destination', destination], { cwd: resolve(root, 'plugins/ipollowork-suite'), stdio: 'inherit', shell: process.platform === 'win32' })
+  // The local desktop staging directory can contain a junction to the Suite checkout.
+  const suite = realpathSync(resolve(root, 'plugins/ipollowork-suite'))
+  execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['run', 'build'], { cwd: suite, stdio: 'inherit', shell: process.platform === 'win32' })
+  execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['pack', '--pack-destination', destination], { cwd: suite, stdio: 'inherit', shell: process.platform === 'win32' })
   // Keep checked Studio archives available to the market without installing either plugin by default.
   const suiteName = JSON.parse(readFileSync(resolve(root, 'plugins/ipollowork-suite/package.json'), 'utf8'))
   const suiteArchive = resolve(destination, `ipollo-dsh-suite-${suiteName.version}.tgz`)

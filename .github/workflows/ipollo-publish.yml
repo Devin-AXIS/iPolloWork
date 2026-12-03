@@ -59,10 +59,16 @@ jobs:
           gh release download "$RELEASE_TAG" --dir release-assets
           node integrations/tooling/release-publication.mjs prepare release.json release-assets previous-release.json
       - name: Attach verified update feeds and checksums
+        env:
+          PROMOTE_PREVIEW: ${{ inputs.promote_preview }}
         run: |
           version="${RELEASE_TAG#v}"
-          gh release upload "$RELEASE_TAG" release-assets/stable-mac.yml release-assets/stable.yml release-assets/IPOLLO-SHA256SUMS.txt \
-            "release-assets/ipollowork-win-x64-$version.exe" release-assets/ipollowork-*-latest.* --clobber
+          source=$(node -p 'require("./release.json").target_commitish')
+          args=()
+          if [[ "$PROMOTE_PREVIEW" == true ]]; then args+=(--preview); fi
+          node integrations/tooling/release-attach.mjs "$GITHUB_REPOSITORY" "$RELEASE_TAG" "$source" "${args[@]}" \
+            release-assets/stable-mac.yml release-assets/stable.yml release-assets/IPOLLO-SHA256SUMS.txt \
+            "release-assets/ipollowork-win-x64-$version.exe" release-assets/ipollowork-*-latest.*
       - name: Install CI-only OSS transport
         working-directory: integrations/tooling/oss
         run: npm ci --ignore-scripts --registry=https://registry.npmjs.org

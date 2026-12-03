@@ -163,6 +163,14 @@ pnpm run package:desktop:win:x64:unsigned
 
 先运行 `pnpm install --frozen-lockfile`，再运行 `pnpm run package:desktop:win:x64:unsigned --check` 校验配置和工具，最后执行上面的完整命令。打包自行执行完整构建和隔离的运行时 smoke，不调用在线模型。阶段日志保留在 `.desktop-build/packaging-runs/`；仅构建成功不代表安装包验证通过。依赖安装和运行时准备需要访问 npm、GitHub release 资源和 nodejs.org；网络需要时使用现有 registry 和代理配置。缓存与工具位置属于构建机器配置，不在跟踪文件中固定个人路径。
 
+只更新内置插件市场时，可以传入上次成功打包的 Windows 构建根目录绝对路径。常见路径是 `integrations/desktop/.desktop-build`。如果命令打印了专用打包工作区，请使用其内部的构建根目录。
+
+```powershell
+pnpm run package:desktop:win:x64 --unsigned --refresh-market-from C:/path/to/verified/build
+```
+
+该命令复用已准备的 Electron 和 DSH 运行时，核验内置插件归档与版本，重新组装并测试安装器。DSH 固定版本、Desktop Host、Suite 代码或原生助手有改动时，请执行完整构建。
+
 <a id="local-macos-dmg-without-release-signing"></a>
 
 ## 无发布签名的本地 macOS DMG
@@ -297,6 +305,12 @@ macOS 签名打包在组装 App 时、代码签名前写入 `Contents/Resources/
 <a id="verification"></a>
 
 ## 安装与发布验收
+
+GitHub Release 工作流为 Intel macOS 缓存官方 DSH 编译产物。冷缓存运行完整官方构建。热缓存核对源码 pin、runner 工具链、产物哈希和上游客户端构建记录后复用产物。产品打包、安装器检查、签名和公证照常执行。用同一候选版本的冷缓存和热缓存运行对比耗时。
+
+只测 Intel 时，在 `release_tag` 填入 `benchmark/v1.0.24/<名称>`，在 `source_ref` 填入候选包的完整提交。冷缓存运行用新名称，热缓存运行沿用名称和提交。Actions 会记录验证过的 DMG 哈希和阶段耗时，并跳过 Release 附件上传。
+
+已验收的安装包上传草稿失败时，重新运行 [iPollo release packages](../../../.github/workflows/ipollo-release-packages.yml)，填写原 `release_tag`、完整的 `source_ref`、失败运行的 ID `retry_upload_run` 和留存产物 `retry_upload_artifact`。重试校验留存的 SHA-256 回执后上传原文件，GitHub 上哈希和大小相同的附件会复用。
 
 Windows 以不带版本后缀的产品名称显示已安装应用，版本保留在单独的版本字段中。Desktop 的 `package.json` 中的 `author.name` 提供安装包发布者和可执行文件公司名称，与签名证书相互独立。Windows 和 macOS 的版权文本仍使用产品名称。重新构建的安装包在安装或升级时写入新元数据；既有安装在此之前保留原值。
 

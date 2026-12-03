@@ -3,7 +3,7 @@
 import { spawn } from 'node:child_process'
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
-import { join, resolve } from 'node:path'
+import { isAbsolute, join, resolve } from 'node:path'
 import {
   desktopBuildRecordFilename,
   desktopUpdateMetadataFilename,
@@ -28,6 +28,8 @@ import { desktopBuildCommitEnvironment, readDesktopBuildCommit, resolveDesktopBu
 import { requireDesktopToolchain } from './desktop-toolchain-preflight.ts'
 import { withMacOSNotarizationProxy } from './macos-notarization-proxy.ts'
 import { stageWebsiteInstaller } from './stage-website-installer.ts'
+import { officialBuildCache } from './official-build-cache.ts'
+import { readClientBuildRecord } from '../../../scripts/client-build-environment.ts'
 import { parse } from 'yaml'
 import { pluginUpdateMetadata } from '../../tooling/plugin-update-metadata.mjs'
 import { desktopArtifactName, desktopProductName, readDesktopReleaseConfig } from '../../tooling/desktop-release-config.mjs'
@@ -230,6 +232,7 @@ interface DesktopPackageInvocation {
   readonly unsigned: boolean
   readonly skipNotarization: boolean
   readonly check: boolean
+  readonly refreshMarketFrom?: string
   /** Build identifier to publish under, when this build does not publish the product version. */
   readonly requestedBuildVersion: string | undefined
 }
@@ -264,12 +267,17 @@ export function parseDesktopPackageInvocation(
       'skip-notarization': { type: 'boolean', default: false },
       check: { type: 'boolean', default: false },
       'build-version': { type: 'string' },
+      'refresh-market-from': { type: 'string' },
     },
   })
   if (positionals.length > 1) throw new Error('desktop package: expected at most one target')
   const name = positionals[0] ?? hostTargetName(hostPlatform, hostArch)
   if (values.unsigned && values['prepare-only']) throw new Error('desktop package: --unsigned cannot use --prepare-only')
   const target = resolveDesktopPackageTarget(name, hostPlatform, hostArch)
+  const refreshMarketFrom = values['refresh-market-from']
+  if (refreshMarketFrom !== undefined && (target.name !== 'win-x64' || !values.unsigned || !isAbsolute(refreshMarketFrom))) {
+    throw new Error('desktop package: --refresh-market-from requires unsigned Windows and an absolute prepared build directory')
+  }
   if (values['skip-notarization'] && (target.platform !== 'darwin' || values.unsigned || values['prepare-only'])) {
     throw new Error('desktop package: --skip-notarization requires a signed macOS build, without --prepare-only')
   }
@@ -284,6 +292,7 @@ export function parseDesktopPackageInvocation(
     unsigned: values.unsigned || target.platform === 'linux',
     skipNotarization: values['skip-notarization'],
     check: values.check,
+    ...(refreshMarketFrom !== undefined && { refreshMarketFrom }),
     requestedBuildVersion,
   }
 }
@@ -377,6 +386,7 @@ async function main(): Promise<void> {
     : loadDesktopPackageEnvironment(target.platform, process.env, process.env.IPOLLOWORK_DESKTOP_SETTINGS_ROOT ?? APP_ROOT, {
       unsigned: invocation.unsigned, prepareOnly: invocation.prepareOnly,
     })
+  if (invocation.refreshMarketFrom !== undefined) environment.IPOLLOWORK_DESKTOP_BUILD_DIR = invocation.refreshMarketFrom
   const productVersion = packageVersion(join(APP_ROOT, 'package.json'), 'desktop package')
   // Release settings come from the selected configuration files, so the version this run publishes is an
   // argument; the environment variable below only carries it to the child processes that build.
@@ -421,7 +431,7 @@ async function main(): Promise<void> {
     const distribution = readDesktopReleaseConfig(environment)
     const enterprise = distribution.name || distribution.appId || distribution.installerName || distribution.dataDirectoryName
       || distribution.protocol || distribution.accountOrigin || distribution.update.feedUrl || distribution.plugins.length || Object.keys(distribution.icons).length
-    if (!enterprise && !invocation.directory && !invocation.prepareOnly && !invocation.skipNotarization
+    if (!enterprise && invocation.refreshMarketFrom === undefined && !invocation.directory && !invocation.prepareOnly && !invocation.skipNotarization
       && (target.platform !== 'darwin' || !invocation.unsigned)) {
       await packagingStep(run.directory, 'website-installer', async () => {
         const output = desktopArtifactOutput(desktopTargetBuildPaths(target.name, environment), invocation)
@@ -521,10 +531,25 @@ export async function packageTarget(
     })
   }
   await execute(['exec', 'node', 'integrations/tooling/verify.mjs'], buildEnv, REPOSITORY_ROOT)
-  await execute(['run', 'build:official'], buildEnv, resolve(REPOSITORY_ROOT, '.upstream/dsh'))
+  if (invocation.refreshMarketFrom === undefined) {
+    const cachePath = process.env.DSH_DESKTOP_OFFICIAL_BUILD_CACHE_DIR
+    const cacheToolchain = process.env.DSH_DESKTOP_OFFICIAL_BUILD_TOOLCHAIN
+    const cache = target.name === 'mac-x64' && cachePath && cacheToolchain
+      ? officialBuildCache(REPOSITORY_ROOT, cachePath, cacheToolchain, readClientBuildRecord)
+      : undefined
+    const restored = cache !== undefined && await packagingStep(journal, 'official-build:restore', async () => cache.restore())
+    if (restored) console.log('desktop package: verified cached official DSH build')
+    else {
+      await execute(['run', 'build:official'], buildEnv, resolve(REPOSITORY_ROOT, '.upstream/dsh'))
+      if (cache !== undefined) {
+        try { await packagingStep(journal, 'official-build:retain', async () => cache.retain()) }
+        catch (error) { console.warn(`desktop package: could not retain the official DSH build (${String(error)})`) }
+      }
+    }
+  }
   await execute(['exec', 'tsc', '-b', 'integrations/desktop', 'integrations/desktop-host'], buildEnv, REPOSITORY_ROOT)
   await execute(['exec', 'tsdown', '--config-loader', 'native', '--config', 'integrations/desktop/tsdown.config.ts'], buildEnv, REPOSITORY_ROOT)
-  await execute(['exec', 'tsdown', '--config-loader', 'native', '--config', 'integrations/desktop-host/tsdown.config.ts'], buildEnv, REPOSITORY_ROOT)
+  if (invocation.refreshMarketFrom === undefined) await execute(['exec', 'tsdown', '--config-loader', 'native', '--config', 'integrations/desktop-host/tsdown.config.ts'], buildEnv, REPOSITORY_ROOT)
   let preparationFailure: { error: unknown } | undefined
   const executePreparation = async (args: readonly string[], env: NodeJS.ProcessEnv, cwd?: string): Promise<void> => {
     if (preparationFailure !== undefined) throw preparationFailure.error
@@ -549,18 +574,22 @@ export async function packageTarget(
     ], buildEnv, resolve(REPOSITORY_ROOT, '.upstream/dsh'))
   }
   const prepareRuntime = () => executePreparation(
-    ['run', 'prepare:runtime', ...(signPrimaryRuntime ? ['--defer-primary-runtime-smoke'] : [])], downloadEnv)
-  if (target.platform === 'win32') {
+    ['run', 'prepare:runtime', ...(target.platform === 'win32' ? ['--defer-primary-runtime-smoke'] : [])], downloadEnv)
+  if (invocation.refreshMarketFrom !== undefined) {
+    await execute(['exec', 'tsx', 'scripts/refresh-bundled-market.ts'], targetEnv)
+  } else if (target.platform === 'win32') {
     const results = await Promise.allSettled([pack(), prepareRuntime()])
     for (const result of results) if (result.status === 'rejected') throw result.reason
   } else {
     await pack()
     await prepareRuntime()
   }
-  if (signPrimaryRuntime) await execute(['run', 'sign:primary-runtime'], electronBuilderEnv)
-  await execute(['run', 'prepare:packages'], targetEnv)
-  await execute(['run', 'prepare:dsh', ...(signPrimaryRuntime ? ['--defer-runtime-smoke'] : [])], downloadEnv)
-  if (signPrimaryRuntime) await execute(['run', 'sign:primary-runtime', '--dsh'], electronBuilderEnv)
+  if (invocation.refreshMarketFrom === undefined) {
+    if (signPrimaryRuntime) await execute(['run', 'sign:primary-runtime'], electronBuilderEnv)
+    await execute(['run', 'prepare:packages'], targetEnv)
+    await execute(['run', 'prepare:dsh', ...(signPrimaryRuntime ? ['--defer-runtime-smoke'] : [])], downloadEnv)
+    if (signPrimaryRuntime) await execute(['run', 'sign:primary-runtime', '--dsh'], electronBuilderEnv)
+  }
   if (invocation.prepareOnly) return
   const buildMacArtifact = (artifact: DesktopPrepackagedArtifact) => execute(
     desktopElectronBuilderArguments(target, false, artifact), artifact.format === 'zip'
