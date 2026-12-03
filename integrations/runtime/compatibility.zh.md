@@ -6,6 +6,8 @@ DSH 基准由[运行时固定记录](upstream.json)指定：`dsh-v0.2.3-alpha.2`
 
 ## 升级前复核的功能
 
+[Intel macOS 构建缓存](../desktop/scripts/official-build-cache.ts)依赖当前 pin 的 `build:official` 生成的库、原生组件、Web 产物和 `readClientBuildRecord` 接口。更换 pin 时，用同一个 Intel 候选版本对比冷缓存和热缓存构建。确认热缓存能恢复完整的上游客户端构建记录，并继续打包和校验最终 DMG 与更新 ZIP。复核缓存损坏时会重新执行官方构建。
+
 Windows 原生安装器从 `integrations/desktop/installer/assets` 加载明暗主题的产品图。NSIS 将随包交付的 DSH 运行时和应用一并解压，安装器品牌图不依赖 DSH 客户端界面。更换运行时固定版本后，复核普通和高 DPI 下的安装页与空桌面 profile 的首次启动。覆盖升级沿用现有 profile 的 DSH 凭据记录。Office 打包使用固定 DSH 源码中的 `scripts/libreoffice-packages.mjs` 提供的 `selectOfficeEngine` 和 `officePackageDirectories`，更换版本时一并复核。
 
 新客户端或切换账号后，组织空间默认打开「部门」。通知链接继续打开对应标签页。升级时从 DSH 侧栏验证默认入口和通知跳转。

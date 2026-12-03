@@ -36,10 +36,14 @@ async function publicResponse(site, key, method = 'GET') {
 export async function stageMirrors(manifest, directory, stores, fetchPublic = publicResponse) {
   const pointer = websiteManifest(manifest)
   const prefix = `downloads/${pointer.tag}/${pointer.revision}`
-  for (const store of stores) {
+  const stages = await Promise.allSettled(stores.map(async store => {
     for (const asset of manifest.assets) {
       releasePath(manifest.tag, asset.name)
       const key = `${prefix}/${asset.name}`
+      if (await hasVerifiedCopy(store.site, key, asset, fetchPublic)) {
+        console.log(`Reused verified OSS asset ${store.site.bucket}/${key}`)
+        continue
+      }
       await store.upload(key, join(directory, asset.name), {
         'Cache-Control': 'public, max-age=31536000, immutable',
         'Content-Disposition': `attachment; filename="${asset.name}"`,
@@ -51,8 +55,24 @@ export async function stageMirrors(manifest, directory, stores, fetchPublic = pu
       if (actual.sha256 !== asset.sha256 || actual.size !== asset.size) throw new Error(`OSS digest/size mismatch: ${store.site.bucket}/${asset.name}`)
       console.log(`Verified ${store.site.bucket}/${key}`)
     }
-  }
+  }))
+  const failures = stages.filter(stage => stage.status === 'rejected').map(stage => stage.reason)
+  if (failures.length === 1) throw failures[0]
+  if (failures.length > 1) throw new AggregateError(failures, `OSS staging failed: ${failures.map(String).join('; ')}`)
   return pointer
+}
+
+async function hasVerifiedCopy(site, key, asset, fetchPublic) {
+  try {
+    const head = await fetchPublic(site, key, 'HEAD')
+    if (!head.ok || Number(head.headers.get('content-length')) !== asset.size) return false
+    const response = await fetchPublic(site, key)
+    if (!response.ok || !response.body) return false
+    const actual = await digest(response.body)
+    return actual.sha256 === asset.sha256 && actual.size === asset.size
+  } catch {
+    return false
+  }
 }
 
 export async function activateMirrors(pointer, stores, isLatest, fetchPublic = publicResponse) {

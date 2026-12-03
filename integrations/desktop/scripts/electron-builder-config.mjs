@@ -84,10 +84,10 @@ export function createElectronBuilderConfig(
   const trayFilename = 'tray' + extname(trayIcon).toLowerCase()
   if (packagesLinux && !unsigned) throw new Error('desktop package: Linux requires unsigned packaging mode')
   const policy = packagesLinux || (packagesMacOS && unsigned) ? undefined : resolveDesktopPolicyEnvironment(env)
-  if (resolvedPlatform === 'win32') installWindowsDirectoryInstaller()
   const macOSSigning = packagesMacOS && !unsigned ? resolveMacOSSigningEnvironment(env) : undefined
   if (packagesMacOS && !unsigned && !skipNotarization) resolveMacOSNotarizationEnvironment(env)
   const buildPaths = desktopTargetBuildPaths(resolveDesktopBuildTarget(env, hostPlatform, hostArch), env)
+  if (packagesWindows) installWindowsDirectoryInstaller(join(buildPaths.root, 'installer-ui'))
   const output = desktopArtifactOutput(buildPaths, { unsigned, skipNotarization })
   let primaryRuntimeDestination
   let dshDestination
@@ -220,11 +220,13 @@ export function createElectronBuilderConfig(
       notarize: !unsigned && !skipNotarization,
       target: unsigned ? ['dmg'] : ['dmg', 'zip'],
     },
-    dmg: {
-      format: 'ULMO',
-      sign: !unsigned,
-      writeUpdateInfo: false,
-    },
+    ...(packagesMacOS ? {
+      dmg: {
+        format: 'ULMO',
+        sign: !unsigned,
+        writeUpdateInfo: false,
+      },
+    } : {}),
     beforePack: async context => {
       const office = await officePackageDirectories(buildPaths.dsh, { platform: resolvedPlatform, arch: resolvedArch })
       const patterns = office.map(directory => `**/${relative(buildPaths.dsh, directory).split(sep).join('/')}/**/*`)

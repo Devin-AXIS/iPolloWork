@@ -163,6 +163,14 @@ The command reads `.env.windows` and requires `DSH_DESKTOP_APP_ID` and the [mand
 
 Run `pnpm install --frozen-lockfile`, then `pnpm run package:desktop:win:x64:unsigned --check` to validate configuration and tooling before the full command above. Packaging performs its own complete build and isolated runtime smoke without an online model. Stage logs remain under `.desktop-build/packaging-runs/`; a successful build alone does not qualify the installer. Dependency installation and runtime preparation need access to npm, GitHub release assets and nodejs.org; use the existing registry and proxy configuration when the network requires it. Caches and tool locations belong to the build machine, not tracked personal paths.
 
+For a local installer that only changes the bundled market, pass the absolute build root of a successful Windows package. For most checkouts this is `integrations/desktop/.desktop-build`. Use the root inside the reported packaging workspace if the build used one.
+
+```powershell
+pnpm run package:desktop:win:x64 --unsigned --refresh-market-from C:/path/to/verified/build
+```
+
+The command reuses the prepared Electron and DSH runtime, checks the bundled archives and their versions, and assembles and tests a new installer. Use a full build when changing the pinned runtime, Desktop Host, Suite code, or native helpers.
+
 <a id="local-macos-dmg-without-release-signing"></a>
 
 ## Local macOS DMG without release signing
@@ -297,6 +305,12 @@ An unpacked artifact contains Electron, the materialized dsh production tree, pn
 <a id="verification"></a>
 
 ## Installation and release verification
+
+The GitHub Release workflow caches compiled official DSH outputs for Intel macOS. Cold builds run the complete official build. Warm builds reuse the output only after verifying the pin, runner toolchain, artifact hashes and the upstream client build record. Product packages, final installer checks, signing and notarization still run. Compare a cold and warm run of the same candidate to measure the time saved.
+
+For an Intel-only benchmark, enter `benchmark/v1.0.24/<name>` in `release_tag` and set `source_ref` to the exact candidate commit. Use a new name for the cold run and the same name and commit for the warm run. A benchmark records the verified DMG's hash and stage timings in Actions and skips Release attachments.
+
+If a verified installer fails to attach to its draft, run [iPollo release packages](../../../.github/workflows/ipollo-release-packages.yml) with the original `release_tag`, exact `source_ref`, and the failed run ID and retained artifact in `retry_upload_run` and `retry_upload_artifact`. The retry rechecks the retained SHA-256 receipt and attaches the original bytes. It skips assets GitHub already reports with the same hash and size.
 
 Windows lists the installed application by product name without a version suffix; the version remains in the separate version field. Desktop's `package.json` `author.name` supplies the installer publisher and executable company name, independently of the signing certificate. Windows and macOS retain product-name copyright text. Installation or upgrade with a rebuilt installer applies the new metadata; existing installations retain their previous values until then.
 

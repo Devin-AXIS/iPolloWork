@@ -21,5 +21,5 @@ export function directoryInstallerExits(source: string): string
  */
 export function directoryUninstaller(source: string): string
 
-/** Install the build-only adapter while retaining signed uninstaller generation. */
-export function installWindowsDirectoryInstaller(): void
+/** Install the build-only adapter with the selected target's installer UI assets. */
+export function installWindowsDirectoryInstaller(installerAssets: string): void

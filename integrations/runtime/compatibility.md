@@ -6,6 +6,8 @@ The [runtime pin](upstream.json) defines the DSH baseline: `dsh-v0.2.3-alpha.2`,
 
 ## Features to verify when upgrading
 
+[The Intel macOS build cache](../desktop/scripts/official-build-cache.ts) consumes the current pin's `build:official` generated library and native outputs, Web distribution and `readClientBuildRecord` contract. When changing the pin, compare cold and warm builds of the same Intel candidate. Verify that the warm run restores the complete upstream client record and still packages and validates the final DMG and update ZIP. Check that a corrupted cache falls back to the official build.
+
 The native Windows installer uses product artwork from `integrations/desktop/installer/assets` for light and dark themes. NSIS extracts the bundled DSH runtime with the application. The artwork uses no DSH UI surface. With a new runtime pin, verify the install window at normal and high DPI and the first launch with an empty desktop profile. Existing profiles retain their DSH credential-provider records during an update. Office packaging reads `selectOfficeEngine` and `officePackageDirectories` from the pinned checkout's `scripts/libreoffice-packages.mjs`. Recheck both when replacing the pin.
 
 The Suite organization controller opens Departments for a new client or account session. Explicit notification links still open their target tabs. Verify defaults and notification navigation from the DSH sidebar.

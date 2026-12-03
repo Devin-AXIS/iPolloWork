@@ -58,6 +58,25 @@ test('missing or corrupted OSS bytes prevent completion of staging', async () =>
   await assert.rejects(stageMirrors(manifest, '/assets', targets, async () => new Response(payload)), /second region/)
 })
 
+test('a mirror retry transfers only missing or byte-mismatched objects', async () => {
+  const targets = stores()
+  const corrupt = manifest.assets[1].name
+  const missing = manifest.assets[2].name
+  const validKeys = new Set()
+  const get = async (site, key, method) => {
+    const available = site === sites[0] || !key.endsWith(missing) || validKeys.has(key)
+    if (!available) return new Response(null, { status: 404 })
+    if (method === 'HEAD') return new Response(null, { headers: { 'content-length': String(payload.length) } })
+    return new Response(site === sites[1] && key.endsWith(corrupt) && !validKeys.has(key)
+      ? Buffer.alloc(payload.length) : payload)
+  }
+  const upload = targets[1].upload.bind(targets[1])
+  targets[1].upload = async (...args) => { validKeys.add(args[0]); await upload(...args) }
+  await stageMirrors(manifest, '/assets', targets, get)
+  assert.equal(targets[0].uploads.length, 0)
+  assert.deepEqual(targets[1].uploads.map(([key]) => key.split('/').at(-1)), [corrupt, missing])
+})
+
 test('only the current GitHub Latest can activate website pointers', async () => {
   const targets = stores()
   const pointer = websiteManifest(manifest)

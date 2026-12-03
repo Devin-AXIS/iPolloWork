@@ -53,7 +53,7 @@ export function directoryInstallerExits(source) {
 }
 
 /** Install the build-only NSIS adapter without replacing electron-builder's signed bootstrap path. */
-export function installWindowsDirectoryInstaller() {
+export function installWindowsDirectoryInstaller(installerAssets) {
   // The package entry initializes the platform classes before their mutually dependent leaves.
   require('app-builder-lib')
   const { NsisTarget } = require('app-builder-lib/out/targets/nsis/NsisTarget.js')
@@ -61,6 +61,10 @@ export function installWindowsDirectoryInstaller() {
   const prototype = NsisTarget.prototype
   if (prototype[patched]) return
   prototype[patched] = true
+  const commonHeader = prototype.computeCommonInstallerScriptHeader
+  prototype.computeCommonInstallerScriptHeader = async function (...args) {
+    return `!define INSTALLER_BUILD_DIR "${installerAssets.replaceAll('$', '$$$$')}"\n${await commonHeader.apply(this, args)}`
+  }
   const compute = prototype.computeFinalScript
   prototype.computeFinalScript = async function (source, ...args) {
     const directory = join(this.outDir, '.nsis-directory-installer')
