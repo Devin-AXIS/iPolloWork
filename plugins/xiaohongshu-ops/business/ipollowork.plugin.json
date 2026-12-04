@@ -340,6 +340,10 @@
               "resultUrl": {
                 "type": "string"
               },
+              "analyticsWorksObserved": {
+                "type": "boolean",
+                "description": "页面已核对当前显示的已发布笔记列表，允许保存已明确为空的列表。"
+              },
               "analyticsCsv": {
                 "type": "string",
                 "maxLength": 500000

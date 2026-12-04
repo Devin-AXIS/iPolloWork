@@ -18,7 +18,7 @@ test('desktop-confirmed failures can retry while uncertain submissions block wri
     const token = new URLSearchParams(page.hash.slice(1)).get('token');
     return fetch(new URL(`/api/actions/${name}`, page), {
       method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json',
-        'X-Ipw-Channels-Desktop-Receipt': '1' }, body: JSON.stringify(input),
+        'X-Ipw-Channels-Desktop-Receipt': '1', 'X-Ipw-Channels-Video-Reuse': input.approvedVideoReuse || '' }, body: JSON.stringify(input),
     });
   }
 
@@ -107,6 +107,41 @@ test('desktop-confirmed failures can retry while uncertain submissions block wri
     assert.equal(queued.blockedByStatus, 'uncertain');
     assert.equal(queued.requiresReconciliation, true);
     assert.equal((await call('get-job', { jobId: uncertain.id })).job.status, 'uncertain');
+
+    const { asset: reimported } = await call('import-media', { sourcePath: 'fixture.mp4' });
+    const { draft: duplicateMedia } = await call('save-draft', { accountId, title: '另存同一视频', description: '另外写过的文案', assetId: reimported.id });
+    const { job: duplicateJob } = await call('prepare-job', { accountId, draftId: duplicateMedia.id, type: 'publish', operationKey: 'duplicate-media' }, next);
+    const readiness = await call('get-job', { jobId: duplicateJob.id }, next);
+    assert.equal(readiness.videoReuse.priorCount, 1);
+    assert.match(readiness.videoReuse.key, /^[a-f0-9]{64}$/);
+    assert.equal(readiness.job.status, 'prepared');
+    const unprivileged = await request('get-job', { jobId: duplicateJob.id });
+    assert.equal(unprivileged.status, 200);
+    assert.equal((await unprivileged.json()).videoReuse, undefined);
+    const duplicateIds = { ...ids, jobId: duplicateJob.id };
+    assert.equal((await call('claim-job', duplicateIds, next)).blockedByJobId, uncertain.id);
+    const approval = { ...next, approvedVideoReuse: readiness.videoReuse.key };
+    assert.equal((await request('claim-job', { ...duplicateIds, approvedVideoReuse: readiness.videoReuse.key })).status, 403);
+    assert.equal((await call('claim-job', duplicateIds, { ...approval, trusted: false })).blockedByJobId, uncertain.id);
+    const { draft: sameBody } = await call('save-draft', { accountId, title: '改了标题和话题', description: draft.description, topics: '#新话题', assetId: reimported.id });
+    const { job: sameBodyJob } = await call('prepare-job', { accountId, draftId: sameBody.id, type: 'publish', operationKey: 'same-body' }, next);
+    assert.equal((await call('get-job', { jobId: sameBodyJob.id }, next)).blockedByJobId, uncertain.id);
+    assert.equal((await call('claim-job', { ...ids, jobId: sameBodyJob.id }, approval)).blockedByJobId, uncertain.id);
+    const { draft: otherBody } = await call('save-draft', { accountId, title: '另一个稿件', description: '第三份正文', assetId: reimported.id });
+    const { job: otherBodyJob } = await call('prepare-job', { accountId, draftId: otherBody.id, type: 'publish', operationKey: 'third-body' }, next);
+    assert.equal((await call('claim-job', { ...ids, jobId: otherBodyJob.id }, approval)).blockedByJobId, uncertain.id);
+    assert.equal((await call('claim-job', duplicateIds, approval)).job.status, 'running');
+    await call('report-job', { ...duplicateIds, status: 'failed', evidence: '测试到此结束，尚未提交' }, next);
+    assert.equal((await call('get-job', { jobId: uncertain.id })).job.status, 'uncertain');
+    await writeFile(join(directory, 'another.mp4'), Buffer.from('0000ftyp1111'));
+    const { asset: newMedia } = await call('import-media', { sourcePath: 'another.mp4' });
+    const { draft: distinct } = await call('save-draft', { accountId, title: '不同作品', description: '另一段不同视频的文案', assetId: newMedia.id });
+    const { job: otherPublish } = await call('prepare-job', { accountId, draftId: distinct.id, type: 'publish', operationKey: 'distinct-media' }, next);
+    const unrelated = { ...ids, jobId: otherPublish.id };
+    assert.deepEqual(await call('get-job', { jobId: otherPublish.id }, next), { job: otherPublish });
+    assert.equal((await call('claim-job', unrelated, next)).job.status, 'running');
+    assert.equal((await call('get-job', { jobId: uncertain.id })).job.status, 'uncertain');
+    await call('report-job', { ...unrelated, status: 'failed', evidence: '测试到此结束，尚未提交' }, next);
 
     const verified = { ...ids, jobId: uncertain.id, status: 'reviewing', resultUrl: 'https://channels.weixin.qq.com/platform/post/list',
       evidence: '固定作品回执', platformWorkId: video.remoteId };

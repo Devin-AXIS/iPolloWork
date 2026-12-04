@@ -1,5 +1,6 @@
 /** Account-specific browser views for the social workbenches. */
 import { createHash } from 'node:crypto'
+import { setTimeout as delay } from 'node:timers/promises'
 import { WebContentsView, session, shell, type BrowserWindow, type WebContents, type WebPreferences } from 'electron'
 import { z } from 'zod'
 import { isSocialLoginReload, mountSocialLoginChrome } from './social-login-feedback.ts'
@@ -32,7 +33,7 @@ const platforms = {
   'douyin-ops': {
     label: '抖音账号登录',
     url: 'https://www.douyin.com/user/self',
-    origins: ['https://www.douyin.com', 'https://sso.douyin.com', 'https://login.douyin.com'],
+    origins: ['https://www.douyin.com', 'https://sso.douyin.com', 'https://login.douyin.com', 'https://creator.douyin.com'],
     page: /^\/user\/[\w-]+\/?$/,
   },
   'xiaohongshu-ops': {
@@ -60,6 +61,17 @@ export function xhsBrowseUrl(address: string): boolean {
     && [...url.searchParams.keys()].every(key => key === 'keyword' || key === 'source')
 }
 
+function douyinCreatorBrowseUrl(address: string): boolean {
+  const url = URL.parse(address)
+  return Boolean(url && url.origin === 'https://creator.douyin.com'
+    && url.pathname === '/creator-micro/content/upload' && !url.username && !url.password && !url.search && !url.hash)
+}
+
+function socialBrowseUrl(plugin: 'douyin-ops' | 'wechat-channels-ops' | 'xiaohongshu-ops', address: string): boolean {
+  return plugin === 'xiaohongshu-ops' ? xhsBrowseUrl(address)
+    : plugin === 'douyin-ops' && douyinCreatorBrowseUrl(address)
+}
+
 export const socialLoginRequest = z.object({
   plugin: z.enum(['douyin-ops', 'wechat-channels-ops', 'xiaohongshu-ops']),
   browserProfileId: z.uuid(),
@@ -68,14 +80,14 @@ export const socialLoginRequest = z.object({
   startAtQr: z.literal(true).optional(),
   keepOpen: z.literal(true).optional(),
   browseUrl: z.string().max(2000).optional(),
-}).strict().refine(value => value.browseUrl === undefined || (value.plugin === 'xiaohongshu-ops' && xhsBrowseUrl(value.browseUrl)))
+}).strict().refine(value => value.browseUrl === undefined || socialBrowseUrl(value.plugin, value.browseUrl))
 export type SocialLoginRequest = z.infer<typeof socialLoginRequest>
 export type SocialLoginObservation = Omit<SocialLoginRequest, 'startAtQr' | 'keepOpen' | 'browseUrl'> & {
-  readonly url: string; readonly tree: string; readonly nativeChannels?: true
+  readonly url: string; readonly tree: string; readonly nativeChannels?: true; readonly channelsSidebar?: true
 }
 export type SocialLoginObservationResult = 'waiting' | 'connected' | 'mismatch' | 'duplicate'
 export type SocialLoginResult = Exclude<SocialLoginObservationResult, 'waiting'> | 'closed' | 'expired' | 'unavailable' | 'external' | 'opened'
-type ObserveSocialLogin = (sample: SocialLoginObservation, signal: AbortSignal) => Promise<SocialLoginObservationResult>
+export type ObserveSocialLogin = (sample: SocialLoginObservation, signal: AbortSignal) => Promise<SocialLoginObservationResult>
 type OpenNativeChannels = (owner: BrowserWindow, input: SocialLoginRequest, observe: ObserveSocialLogin) =>
   { focus(): void; result: Promise<SocialLoginResult> }
 
@@ -87,6 +99,8 @@ interface AXNode {
   name?: { value?: unknown }
   properties?: { name: string; value?: { value?: unknown } }[]
 }
+
+export const xiaohongshuAccountId = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/
 
 /** Keep the rendered identity and account-owner controls in the format the business observers expect. */
 export function socialLoginTree(nodes: readonly AXNode[], plugin?: SocialLoginRequest['plugin']): string {
@@ -118,9 +132,18 @@ export function socialLoginTree(nodes: readonly AXNode[], plugin?: SocialLoginRe
   const xiaohongshuId = /^小红书(?:账号|号)(?:\s*[:：]|$)/
   const wechatName = /^(?:视频号(?:名称|昵称)|账号名称|帐号名称|账户名称)(?:\s*[:：]|$)/
   const isText = (role: string): boolean => role === 'StaticText' || role === 'heading'
-  const marker = entries.findIndex(entry => {
+  const xiaohongshuField = (index: number) => {
+    const entry = entries[index]
+    if (!entry || !isText(entry.role) || !xiaohongshuId.test(entry.text)) return undefined
+    const inline = entry.text.replace(xiaohongshuId, '').trim()
+    const next = entries[index + (/^[:：]$/.test(entries[index + 1]?.text ?? '') ? 2 : 1)]
+    const value = inline || (next && isText(next.role) ? next.text : '')
+    return xiaohongshuAccountId.test(value) ? value : undefined
+  }
+  if (xiaohongshu && new Set(entries.flatMap((_entry, index) => xiaohongshuField(index) ?? [])).size !== 1) return ''
+  const marker = entries.findIndex((entry, index) => {
     if (wechat) return isText(entry.role) && wechatId.test(entry.text)
-    if (xiaohongshu) return isText(entry.role) && xiaohongshuId.test(entry.text)
+    if (xiaohongshu) return xiaohongshuField(index) !== undefined
     return /^(?:抖音号\s*[:：]|视频号\s*ID|小红书(?:账号|号)\s*[:：])/i.test(entry.text)
   })
   if (marker < 0) return ''
@@ -164,9 +187,101 @@ export function socialLoginTree(nodes: readonly AXNode[], plugin?: SocialLoginRe
       : []).join('\n')
 }
 
+export type ElectronSocialPlatform = keyof typeof platforms
+
+export function socialAccountPage(plugin: ElectronSocialPlatform, address: string): boolean {
+  const url = URL.parse(address)
+  return url !== null && platforms[plugin].origins.includes(url.origin) && !url.username && !url.password
+}
+
+const configuredAccountSessions = new WeakSet<Electron.Session>()
+
+export function configureSocialAccountSession(browserSession: Electron.Session, plugin: ElectronSocialPlatform): void {
+  if (configuredAccountSessions.has(browserSession)) return
+  configuredAccountSessions.add(browserSession)
+  browserSession.setPermissionCheckHandler(() => false)
+  browserSession.setPermissionRequestHandler((_contents, _permission, done) => done(false))
+  browserSession.setDevicePermissionHandler(() => false)
+  browserSession.setDisplayMediaRequestHandler((_request, done) => done({}))
+  browserSession.on('will-download', event => event.preventDefault())
+  browserSession.webRequest.onBeforeRequest(({ url, resourceType }, done) => {
+    const address = new URL(url)
+    const network = ['https:', 'wss:'].includes(address.protocol)
+    const remoteName = /[a-z]/i.test(address.hostname) && !address.hostname.includes(':')
+      && address.hostname.includes('.') && !/\.(localhost|local|internal)\.?$/i.test(address.hostname)
+    const inert = address.protocol === 'about:' && address.pathname === 'blank'
+    done({ cancel: resourceType === 'mainFrame' ? !inert && !socialAccountPage(plugin, url)
+      : network ? !remoteName || Boolean(address.username || address.password)
+        : !['about:', 'data:', 'blob:'].includes(address.protocol) })
+  })
+}
+
+/* The sidebar and the earlier account view report identity through the same trusted observer. */
+export async function observeSocialSidebar(guest: WebContents, popup: () => WebContents | undefined,
+  request: SocialLoginRequest, observe: ObserveSocialLogin, closed: AbortSignal): Promise<SocialLoginResult> {
+  const { plugin, workspace, sessionId, browserProfileId, browseUrl } = request
+  if (plugin === 'wechat-channels-ops') return 'unavailable'
+  const platform = platforms[plugin]
+  const identityOrigin = new URL(platform.url).origin
+  const expiry = AbortSignal.timeout(5 * 60_000)
+  const signal = AbortSignal.any([closed, expiry])
+  const navigate = async (url: string) => {
+    signal.throwIfAborted()
+    try { await guest.loadURL(url) }
+    catch (error) {
+      if (!(error instanceof Error && 'code' in error && error.code === 'ERR_ABORTED')) throw error
+    }
+  }
+  const lastObserved = new WeakMap<WebContents, string>()
+  let fallbackAt = plugin === 'xiaohongshu-ops' ? Date.now() + 12_000 : Infinity
+  try {
+    await navigate(browseUrl ?? platform.url)
+    if (browseUrl) return signal.aborted ? 'closed' : 'opened'
+    while (!signal.aborted && !guest.isDestroyed()) {
+      for (const page of [guest, popup()]) {
+        if (!page || page.isDestroyed() || page.isLoadingMainFrame()) continue
+        const address = URL.parse(page.getURL())
+        if (address?.origin !== identityOrigin || !platform.page.test(address.pathname)) continue
+        const debug = page.debugger
+        let tree: string
+        try {
+          if (debug.isAttached()) continue
+          debug.attach()
+          try {
+            const { nodes } = await debug.sendCommand('Accessibility.getFullAXTree') as { nodes: AXNode[] }
+            tree = socialLoginTree(nodes, plugin)
+          } finally { if (debug.isAttached()) debug.detach() }
+        } catch { continue }
+        if (signal.aborted || page.isDestroyed() || page.getURL() !== address.href || !tree) continue
+        const key = address.origin + address.pathname + tree
+        if (lastObserved.get(page) === key) continue
+        const observed = await observe({ plugin, workspace, sessionId, browserProfileId,
+          url: address.origin + address.pathname, tree }, signal).catch(() => undefined)
+        if (!observed) continue
+        lastObserved.set(page, key)
+        if (observed === 'connected') {
+          guest.session.flushStorageData()
+          await guest.session.cookies.flushStore().catch(() => undefined)
+          return observed
+        }
+        if (observed !== 'waiting') return observed
+      }
+      if (Date.now() >= fallbackAt && plugin === 'xiaohongshu-ops' && guest.getURL() === platform.url && !guest.isLoadingMainFrame()) {
+        fallbackAt = Infinity
+        const blank = await guest.executeJavaScriptInIsolatedWorld(1006, [{ code:
+          '!(document.body?.innerText.trim() || document.querySelector("iframe,canvas,input,button"))' }]).catch(() => false)
+        if (blank === true && guest.getURL() === platform.url) await navigate(platforms['xiaohongshu-ops'].loginEntry)
+      }
+      await delay(1000, undefined, { signal, ref: false })
+    }
+  } catch {
+    if (!signal.aborted && !guest.isDestroyed()) return 'unavailable'
+  }
+  return expiry.aborted ? 'expired' : 'closed'
+}
+
 export class DesktopSocialLogin {
   private active: { focus(): void; key: string; result: Promise<SocialLoginResult> } | undefined
-  private readonly configured = new WeakSet<Electron.Session>()
   constructor(private readonly nativeChannels?: OpenNativeChannels) {}
 
   open(
@@ -175,7 +290,7 @@ export class DesktopSocialLogin {
   ): Promise<SocialLoginResult> {
     if (owner.isDestroyed()) return Promise.resolve('unavailable')
     const key = `${input.plugin}:${input.browserProfileId}`
-    if (browseUrl !== undefined && (input.plugin !== 'xiaohongshu-ops' || !xhsBrowseUrl(browseUrl))) return Promise.resolve('unavailable')
+    if (browseUrl !== undefined && !socialBrowseUrl(input.plugin, browseUrl)) return Promise.resolve('unavailable')
     const activeKey = browseUrl ? `${key}:${browseUrl}` : key
     if (this.active?.key === activeKey) {
       this.active.focus()
@@ -190,30 +305,12 @@ export class DesktopSocialLogin {
       return result
     }
     const ownerContents = owner.webContents
-    const platform = platforms[input.plugin]
-    const approved = (address: string): boolean => {
-      const url = URL.parse(address)
-      return url !== null && platform.origins.includes(url.origin) && !url.username && !url.password
-    }
-    const partition = socialBrowserPartition(input.plugin, input.browserProfileId)
+    const plugin = input.plugin
+    const platform = platforms[plugin]
+    const approved = (address: string): boolean => socialAccountPage(plugin, address)
+    const partition = socialBrowserPartition(plugin, input.browserProfileId)
     const browserSession = session.fromPartition(partition)
-    if (!this.configured.has(browserSession)) {
-      this.configured.add(browserSession)
-      browserSession.setPermissionCheckHandler(() => false)
-      browserSession.setPermissionRequestHandler((_contents, _permission, done) => done(false))
-      browserSession.setDevicePermissionHandler(() => false)
-      browserSession.setDisplayMediaRequestHandler((_request, done) => done({}))
-      browserSession.on('will-download', event => event.preventDefault())
-      browserSession.webRequest.onBeforeRequest(({ url, resourceType }, done) => {
-        const address = new URL(url)
-        const network = ['https:', 'wss:'].includes(address.protocol)
-        const remoteName = /[a-z]/i.test(address.hostname) && !address.hostname.includes(':')
-          && address.hostname.includes('.') && !/\.(localhost|local|internal)\.?$/i.test(address.hostname)
-        done({ cancel: resourceType === 'mainFrame' ? !approved(url)
-          : network ? !remoteName || Boolean(address.username || address.password)
-            : !['about:', 'data:', 'blob:'].includes(address.protocol) })
-      })
-    }
+    configureSocialAccountSession(browserSession, plugin)
     const webPreferences = {
       session: browserSession, sandbox: true, contextIsolation: true, nodeIntegration: false,
       webSecurity: true, webviewTag: false, devTools: false, navigateOnDragDrop: false, disableDialogs: true,
@@ -289,7 +386,7 @@ export class DesktopSocialLogin {
       remove(child)
     }
     const chrome = mountSocialLoginChrome(owner, {
-      label: browseUrl ? '小红书账号浏览器' : platform.label,
+      label: browseUrl ? (input.plugin === 'douyin-ops' ? '抖音创作者后台' : '小红书账号浏览器') : platform.label,
       hostname: new URL(entry).hostname,
     }, browser, {
       leave: () => {

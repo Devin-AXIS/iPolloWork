@@ -516,6 +516,7 @@
             "properties": {
               "attempt": { "type": "integer", "minimum": 2 },
               "retryableBeforeSubmit": { "type": "boolean" },
+              "completeSnapshot": { "type": "boolean", "description": "桌面执行器已核对官方作品总数与读取结果一致。" },
               "jobId": {
                 "type": "string",
                 "minLength": 1,

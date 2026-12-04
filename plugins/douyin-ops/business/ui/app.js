@@ -18,6 +18,7 @@ if (location.hash)
 let hostPromise,
   hostReady = false,
   nativeReadJobs = false,
+  nativeCreatorBrowser = false,
   requestId = 0,
   ui,
   h,
@@ -49,7 +50,8 @@ function hostRequest(method, params) {
     return Promise.reject(
       new Error("请从 iPolloWork 当前会话打开运营台以使用 AI 和账号浏览器。"),
     );
-  const timeout = method === "ui/native-run-job" ? 270_000
+  const timeout = method === "ui/native-reply" ? 490_000
+    : method === "ui/native-run-job" ? 270_000
     : method === "ui/account-login" ? 310_000 : 15_000;
   return new Promise((resolve, reject) => {
     const id = ++requestId,
@@ -70,6 +72,7 @@ function getHost() {
     .then((host) => {
       hostReady = true;
       nativeReadJobs = host.hostCapabilities?.experimental?.["ai.ipollo/douyin-direct-jobs"] === true;
+      nativeCreatorBrowser = host.hostCapabilities?.experimental?.["ai.ipollo/douyin-creator-browser"] === true;
       applyTheme(host.hostContext);
       parent.postMessage(
         { jsonrpc: "2.0", method: "ui/notifications/initialized", params: {} },
@@ -216,7 +219,7 @@ async function run(key, task) {
   }
 }
 let aiQueue = Promise.resolve();
-function sendAI(text, context) {
+function sendAI(text, context, foreground = false) {
   const delivery = aiQueue.then(async () => {
     const host = await getHost();
     const modelContext = {
@@ -231,7 +234,7 @@ function sendAI(text, context) {
     const sent = await hostRequest("ui/message", {
       role: "user",
       content: [{ type: "text", text }],
-      ...(background ? { modelContext } : {}),
+      ...(background ? { modelContext, foreground } : {}),
     });
     if (sent?.isError) throw new Error("当前 AI 会话未接收命令，任务已保留。");
     notify(sent?.background ? "AI 已接收任务，可在工作台查看进度。" : "已发送到 AI 对话。");
@@ -370,7 +373,7 @@ function refresh() {
     .then((data) => {
       model.data = data;
       if (!data.accounts.some((item) => item.id === model.accountId))
-        model.accountId = data.accounts[0]?.id || "";
+        model.accountId = (data.accounts.find(item => item.webIdentity || item.capabilities?.listVideos?.transport === "api") ?? data.accounts[0])?.id || "";
       if (!model.dirty && !pending.has("draft") && !pending.has("publish"))
         model.draft =
           data.drafts.find(
@@ -386,7 +389,22 @@ function refresh() {
         if (job) entry.status = job.status;
       }
       rememberOperations();
-      for (const job of items("jobs").slice().reverse()) {
+      const readJobs = items('jobs').slice().reverse();
+      if (!model.videos.length && !model.readJobs.videos && !pending.has('videos')) {
+        const previous = readJobs.findLast((job) =>
+          job.status === 'succeeded' && job.browserAction === 'list-videos' && Array.isArray(job.result?.list),
+        );
+        if (previous) model.videos = previous.result.list;
+      }
+      const metricsByVideo = new Map();
+      for (const job of readJobs) {
+        if (job.status === 'succeeded' && job.browserAction === 'video-data') {
+          for (const detail of job.result?.list || []) {
+            const id = videoId(detail);
+            if (id) metricsByVideo.set(id, mergeMetrics(metricsByVideo.get(id) || {}, detail));
+          }
+          continue;
+        }
         if (
           job.status !== "succeeded" ||
           !job.result?.list ||
@@ -397,23 +415,12 @@ function refresh() {
         if (field && model.readJobs[field] !== job.id) continue;
         model.appliedJobs.add(job.id);
         if (field) model[field] = job.result.list;
-        if ((job.browserAction || job.kind) === "video-data") {
-          for (const detail of job.result.list) {
-            const id = videoId(detail),
-              index = model.videos.findIndex(
-                (item) =>
-                  videoId(item) === id ||
-                  item.link === detail.link ||
-                  (job.payload.itemIds.length === 1 &&
-                    job.payload.itemIds[0] === videoId(item)),
-              );
-            if (index >= 0)
-              model.videos[index] = {
-                ...model.videos[index],
-                statistics: detail.statistics || detail,
-              };
-          }
-        }
+      }
+      if (metricsByVideo.size) {
+        model.videos = model.videos.map((item) => {
+          const statistics = metricsByVideo.get(videoId(item));
+          return mergeMetrics(item, statistics);
+        });
       }
       render();
     })
@@ -427,13 +434,9 @@ function requireAccount() {
   return model.accountId;
 }
 function capability(name) {
-  return (
-    account()?.capabilities?.[name] ??
-    model.data.capabilities[name] ?? {
-      available: false,
-      reason: "请先添加并登录账号。",
-    }
-  );
+  const selected = account()?.capabilities?.[name] ?? model.data.capabilities[name];
+  if (selected?.transport === "browser" && selected.status === "login_required") return { ...selected, available: false };
+  return selected ?? { available: false, reason: "请先添加并登录账号。" };
 }
 function editDraft(key, value) {
   model.draft = { ...model.draft, [key]: value };
@@ -448,13 +451,14 @@ const draftLocked = () =>
         operations[`publish:${model.accountId}:${model.draft.id}`]?.status,
       )),
   );
-async function saveDraft() {
+async function saveDraft(copyFailedDraft = false) {
   const { draft } = await action("save-draft", {
-    id: model.draft.id || undefined,
+    ...(copyFailedDraft ? { runKey: `retry-draft:${model.draft.id}` } : { id: model.draft.id || undefined }),
     accountId: requireAccount(),
     title: model.draft.title || "未命名草稿",
     text: model.draft.text || "",
     assetId: model.draft.assetId || undefined,
+    previewCoverId: model.draft.previewCoverId || "",
   });
   model.draft = draft;
   model.dirty = false;
@@ -483,6 +487,8 @@ async function selectAccount(id) {
   model.commentUrl = "";
   model.notice = null;
   render();
+  await refreshing?.catch(() => {});
+  await refresh();
 }
 async function openTarget(target) {
   const url = new URL(target.url);
@@ -530,6 +536,14 @@ async function connect(id) {
     expired: "暂未识别到登录。请重新打开窗口，扫码后停留在「我的」主页。",
   }[status] || "登录窗口暂不可用，请关闭其他登录窗口后重试。");
 }
+async function openCreatorBrowser(item) {
+  const { status } = await hostRequest("ui/account-login", {
+    browserProfileId: item.browserProfileId,
+    browseUrl: "https://creator.douyin.com/creator-micro/content/upload",
+  });
+  if (status !== "opened") throw new Error("创作者后台未打开，请关闭其他账号窗口后重试。");
+  notify("请在创作者后台核对登录账号，返回后再发布。");
+}
 const dispatchKey = (job, reconcile = false) =>
   reconcile
     ? `reconcile:${job.id}:${job.status}:${job.updatedAt || job.finishedAt}`
@@ -551,11 +565,25 @@ async function executeJob(job, reconcile = false) {
         if (result?.status === "succeeded" && Number.isSafeInteger(count) && count >= 0)
           notify(`读取完成，共 ${count} 条。`);
         else notify(result?.message || "读取未完成，请从任务记录查看进度。", true);
+        return result;
       } finally {
         dispatchedJobs.delete(key);
         render();
       }
       return;
+    }
+  }
+  if (!reconcile && job.transport === "browser" && ["reply-comment", "comment-video"].includes(job.browserAction)) {
+    const host = await getHost();
+    if (host.hostCapabilities?.experimental?.["ai.ipollo/direct-reply"] === true) {
+      notify("正在核对账号，请确认要发送的内容…");
+      const result = await hostRequest("ui/native-reply", { accountId: job.accountId, jobId: job.id });
+      await refresh();
+      if (model.accountId !== job.accountId) return result;
+      if (["succeeded", "replied"].includes(result?.status)) notify("评论已发送。");
+      else if (result?.status === "waiting_approval") notify("本次未确认发送，可以从任务记录继续。");
+      else notify(result?.message || "评论未取得回执，请查看任务记录。", true);
+      return result;
     }
   }
   await sendAI(
@@ -567,6 +595,7 @@ async function executeJob(job, reconcile = false) {
       accountId: job.accountId,
       jobId: job.id,
     },
+    !reconcile && job.browserAction === "publish-draft",
   );
   dispatchedJobs.add(key);
 }
@@ -613,7 +642,9 @@ async function perform(name, args) {
   await refresh();
   if (result.browserTask && result.job.status === "pending") {
     try {
-      await executeJob(result.job);
+      const executed = await executeJob(result.job);
+      if (isBrowserRead(result.job) && executed?.status)
+        result.job.status = executed.status;
     } catch (error) {
       notify(`${error.message} 可从任务记录继续。`, true);
     }
@@ -685,11 +716,12 @@ async function load(field, more = false) {
   if (field === "comments" && !args.itemId)
     throw new Error("请输入作品 ID 或作品链接。");
   delete model.readJobs[field];
-  if (!more) {
+  if (!more && field !== "videos") {
     model[field] = [];
     delete model.pages[field];
   }
   const result = await perform(name, args);
+  if (model.accountId !== args.accountId) return result;
   if (!result.browserTask) {
     const merged = new Map();
     for (const item of [
@@ -705,27 +737,51 @@ async function load(field, more = false) {
     model[field] = [...merged.values()];
     model.pages[field] = result;
     notify(result.list?.length ? "读取完成。" : "没有读取到结果。");
+  } else if (field === "videos" && result.job.status === "succeeded") {
+    delete model.pages.videos;
   }
+  return result;
 }
-async function upload(file) {
+
+async function syncVideoData() {
+  const accountId = requireAccount();
+  const list = await load("videos");
+  if (model.accountId !== accountId || (list.browserTask && list.job.status !== "succeeded")) return;
+  const itemIds = [...new Set(model.videos.map(videoId).filter(Boolean))].slice(0, 20);
+  if (!itemIds.length) return;
+  if (!capability("videoData").available) {
+    notify(capability("videoData").reason || "作品已同步，当前账号未提供作品详情指标。", true);
+    return;
+  }
+  const result = await perform("video-data", { accountId, itemIds });
+  if (model.accountId !== accountId || (result.browserTask && result.job.status !== "succeeded")) return;
+  if (!result.browserTask) {
+    const details = new Map((result.list || []).map(item => [videoId(item), item]));
+    model.videos = model.videos.map(item => mergeMetrics(item, details.get(videoId(item))));
+  }
+  const measured = model.videos.filter(item => itemIds.includes(videoId(item)) &&
+    metricDisplay(metricValue(item, "play_count")) !== "—").length;
+  notify(`读取完成，${itemIds.length} 条作品中有 ${measured} 条显示播放量。`);
+}
+const coverTypes = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp" };
+async function upload(file, isCover = false) {
   if (!file) return;
-  if (
-    !file.name.toLowerCase().endsWith(".mp4") ||
-    file.size > 128 * 1024 * 1024
-  )
-    throw new Error("请选择不超过 128 MiB 的 MP4 视频。");
+  const extension = file.name.split(".").at(-1)?.toLowerCase();
+  const contentType = isCover ? coverTypes[extension] : extension === "mp4" ? "video/mp4" : null;
+  if (!contentType || file.size > (isCover ? 10 : 128) * 1024 * 1024)
+    throw new Error(isCover ? "请选择不超过 10 MiB 的 PNG / JPG / WebP 封面。" : "请选择不超过 128 MiB 的 MP4 视频。");
   const { asset } = await request("/api/media", {
     method: "POST",
     headers: {
-      "Content-Type": "video/mp4",
+      "Content-Type": contentType,
       "X-File-Name": encodeURIComponent(file.name),
     },
     body: file,
   });
-  editDraft("assetId", asset.id);
+  editDraft(isCover ? "previewCoverId" : "assetId", asset.id);
   await saveDraft();
   await refresh();
-  notify("视频已上传并保存到草稿。");
+  notify(isCover ? "预览封面已保存到草稿。" : "视频已上传并保存到草稿。");
 }
 function Accounts() {
   return h(
@@ -812,6 +868,11 @@ function Accounts() {
                 },
                 item.webIdentity ? "检查登录" : "继续登录",
               ),
+              nativeCreatorBrowser && item.browserProfileId && item.webIdentity &&
+                h(ui.Button, {
+                  variant: "outline", size: "sm", disabled: pending.size > 0,
+                  onClick: () => run("connect", () => openCreatorBrowser(item)),
+                }, "打开创作者后台"),
               !window.ipolloPortedHost && item.connection === "browser" &&
                 h(
                   ui.Button,
@@ -976,9 +1037,19 @@ function Accounts() {
     ),
   );
 }
+function DraftMediaPreview({ video, cover }) {
+  const [failed, setFailed] = ui.React.useState(false);
+  if (failed) return h("p", { className: "caption", role: "status" }, "素材无法预览，请重新选择或导入。");
+  if (video) return h("video", { controls: true, playsInline: true, preload: "metadata", src: video, poster: cover,
+    "aria-label": "视频预览", onError: () => setFailed(true) });
+  if (cover) return h("img", { src: cover, alt: "预览封面", onError: () => setFailed(true) });
+  return h(ui.Icon, { name: "Play", size: "l" });
+}
+
 function Studio() {
   const draft = model.draft,
     asset = model.data.assets.find((item) => item.id === draft.assetId),
+    cover = model.data.assets.find((item) => item.id === draft.previewCoverId),
     immutable = draftLocked(),
     busy =
       pending.has("draft") ||
@@ -1016,17 +1087,19 @@ function Studio() {
         h(
           "div",
           null,
-          h("h2", null, "视频草稿"),
+          h("h2", null, "作品草稿"),
           h(
             "p",
             { className: "caption" },
-            immutable
-              ? "此草稿已提交，请查看任务结果或新建草稿"
-              : model.dirty
+            draft.status === "failed"
+              ? "上次发布失败，可另存草稿后重试"
+              : immutable
+                ? "此草稿已提交，请查看任务结果或新建草稿"
+                : model.dirty
                 ? "有未保存的修改"
                 : draft.id
                   ? "已保存到本地"
-                  : "准备内容，确认后交给 AI 发布",
+                  : "准备内容，核对账号和作品后发布",
           ),
         ),
         h(
@@ -1044,13 +1117,13 @@ function Studio() {
               }),
           },
           h(ui.Icon, { name: "Plus" }),
-          "新草稿",
+          "新建草稿",
         ),
       ),
       h(
         ui.Field,
         null,
-        h(ui.FieldLabel, { htmlFor: "draft-title" }, "草稿标题"),
+        h(ui.FieldLabel, { htmlFor: "draft-title" }, "草稿名称"),
         h(ui.Input, {
           id: "draft-title",
           value: draft.title || "",
@@ -1098,7 +1171,7 @@ function Studio() {
             ui.SelectContent,
             null,
             h(ui.SelectItem, { value: "" }, "不选择视频"),
-            ...model.data.assets.map((item) =>
+            ...model.data.assets.filter((item) => item.kind !== "image").map((item) =>
               h(ui.SelectItem, { key: item.id, value: item.id }, item.name),
             ),
           ),
@@ -1132,6 +1205,44 @@ function Studio() {
         }),
       ),
       h(
+        ui.Field,
+        null,
+        h(ui.FieldLabel, { htmlFor: "draft-preview-cover" }, "预览封面"),
+        h(
+          ui.Select,
+          {
+            value: draft.previewCoverId || "",
+            disabled: locked,
+            onValueChange: (value) => editDraft("previewCoverId", value),
+          },
+          h(ui.SelectTrigger, { id: "draft-preview-cover", className: "full-width", "aria-label": "选择预览封面" },
+            h(ui.SelectValue, null, cover?.name || "不选择封面")),
+          h(
+            ui.SelectContent,
+            null,
+            h(ui.SelectItem, { value: "" }, "不选择封面"),
+            ...model.data.assets.filter((item) => item.kind === "image").map((item) =>
+              h(ui.SelectItem, { key: item.id, value: item.id }, item.name),
+            ),
+          ),
+        ),
+        h("div", { className: "actions" },
+          h(ui.Button, {
+            variant: "outline", size: "sm", disabled: locked,
+            onClick: () => document.getElementById("file-preview-cover").click(),
+          }, h(ui.Icon, { name: "Upload" }), "上传封面"),
+          h("span", { className: "caption" }, "PNG / JPG / WebP · 最大 10 MiB"),
+        ),
+        h("input", {
+          id: "file-preview-cover", type: "file", className: "file-input", accept: ".png,.jpg,.jpeg,.webp",
+          onChange: (event) => {
+            const file = event.target.files[0];
+            event.target.value = "";
+            void run("upload", () => upload(file, true));
+          },
+        }),
+      ),
+      h(
         ui.Collapsible,
         null,
         h(
@@ -1149,7 +1260,7 @@ function Studio() {
             h(ui.Input, {
               id: "source-path",
               value: model.sourcePath,
-              placeholder: "当前工作区中的 MP4 路径",
+              placeholder: "当前工作区里的视频或图片路径",
               onChange: (event) => {
                 model.sourcePath = event.target.value;
                 render();
@@ -1166,7 +1277,7 @@ function Studio() {
                   const { asset: imported } = await action("import-media", {
                     sourcePath: model.sourcePath.trim(),
                   });
-                  editDraft("assetId", imported.id);
+                  editDraft(imported.kind === "image" ? "previewCoverId" : "assetId", imported.id);
                   await saveDraft();
                   model.sourcePath = "";
                   await refresh();
@@ -1196,6 +1307,20 @@ function Studio() {
             h(ui.Icon, { name: "Save" }),
             "保存草稿",
           ),
+          draft.status === "failed"
+            ? h(
+                ui.Button,
+                {
+                  variant: "outline",
+                  disabled: busy || !account(),
+                  onClick: () => run("draft", async () => {
+                    await saveDraft(true);
+                    notify("已另存草稿，可以核对内容后重新发布。");
+                  }),
+                },
+                "另存草稿后重试",
+              )
+            : null,
           h(
             ui.Button,
             {
@@ -1221,19 +1346,17 @@ function Studio() {
             "aria-describedby": publishHint ? "publish-hint" : undefined,
             onClick: () =>
               run("publish", async () => {
-                await getHost();
                 const saved = await saveDraft();
-                await externalWrite(
-                  "publish-draft",
-                  { accountId: saved.accountId, draftId: saved.id },
-                  `publish:${saved.accountId}:${saved.id}`,
-                );
-                model.view = "jobs";
-                await refresh();
+                await sendAI("帮我发布这条抖音草稿，并核对平台回执。", {
+                  action: "publish-draft",
+                  accountId: saved.accountId,
+                  draftId: saved.id,
+                  operationKey: `publish:${saved.id}`,
+                }, true);
               }),
           },
           h(ui.Icon, { name: "Send" }),
-          pending.has("publish") ? "正在准备…" : "发布视频",
+          pending.has("publish") ? "正在处理…" : "发布作品",
         ),
       ),
     ),
@@ -1247,7 +1370,11 @@ function Studio() {
         h(
           "div",
           { className: "preview" },
-          h(ui.Icon, { name: "Play", size: "l" }),
+          h(DraftMediaPreview, {
+            key: [asset?.previewUrl, cover?.previewUrl].join("|"),
+            video: asset?.previewUrl,
+            cover: cover?.previewUrl,
+          }),
           h("strong", null, draft.title || "未命名草稿"),
           h(
             "p",
@@ -1293,12 +1420,32 @@ function Studio() {
   );
 }
 const videoId = (item) => item.item_id || item.itemId || item.id || item.link;
+function openWorkComments(item, own) {
+  return run("comment-selection", async () => {
+    model.commentItem = videoId(item);
+    model.commentUrl = item.link || "";
+    model.ownVideo = own;
+    model.comments = [];
+    model.view = "comments";
+    render();
+  });
+}
 const metricFields = [
   ["play_count", "播放"],
   ["digg_count", "点赞"],
   ["comment_count", "评论"],
   ["share_count", "分享"],
 ];
+const metricValue = (item, key) => item.statistics?.[key] ?? item[key];
+function mergeMetrics(item, detail) {
+  if (!detail) return item;
+  const statistics = { ...item.statistics };
+  for (const [key] of metricFields) {
+    const value = metricValue(detail, key);
+    if (value != null && value !== "") statistics[key] = value;
+  }
+  return { ...item, statistics };
+}
 const metricNumber = (value) => {
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
   if (typeof value !== "string") return null;
@@ -1312,12 +1459,124 @@ const metricDisplay = (value) => {
   if (count !== null) return count.toLocaleString();
   return typeof value === "string" && /^\d[\d,.]*\s*[万亿kK]$/.test(value.trim()) ? value.trim() : "—";
 };
+function VideoActions({ item, own }) {
+  const id = videoId(item);
+  const key = `${own ? "own" : "search"}:${id}`;
+  const reply = model.videoComments[key] || "";
+  return h("div", { className: "stack compact" },
+    h(
+      "div",
+      { className: "actions" },
+      item.link &&
+        h(
+          ui.Button,
+          {
+            variant: "ghost",
+            size: "sm",
+            onClick: () =>
+              run(`open:${id}`, () => openTarget({ url: item.link })),
+          },
+          "打开作品",
+          h(ui.Icon, { name: "ExternalLink" }),
+        ),
+      h(
+        ui.Button,
+        {
+          variant: "outline",
+          size: "sm",
+          disabled: !id || pending.has("comments"),
+          onClick: () => openWorkComments(item, own),
+        },
+        "查看评论",
+      ),
+      own &&
+        capability("videoData").available &&
+        h(
+          ui.Button,
+          {
+            variant: "outline",
+            size: "sm",
+            disabled: pending.has(`data:${id}`),
+            onClick: () =>
+              run(`data:${id}`, async () => {
+                const result = await perform("video-data", {
+                  accountId: requireAccount(),
+                  itemIds: [id],
+                });
+                if (!result.browserTask) {
+                  const detail = result.list?.[0];
+                  if (detail) {
+                    model.videos = model.videos.map(value =>
+                      videoId(value) === id ? mergeMetrics(value, detail) : value);
+
+                  }
+                }
+                render();
+              }),
+          },
+          "读取数据",
+        ),
+    ),
+    item.link &&
+      h(
+        ui.Collapsible,
+        null,
+        h(
+          ui.CollapsibleTrigger,
+          { render: h(ui.Button, { variant: "ghost", size: "sm" }) },
+          "发表评论",
+        ),
+        h(
+          ui.CollapsibleContent,
+          { className: "stack compact" },
+          h(ui.Textarea, {
+            "aria-label": `评论 ${item.title || "作品"}`,
+            rows: 2,
+            maxLength: 300,
+            value: reply,
+            placeholder: "输入针对这条作品的评论",
+            onChange: (event) => {
+              model.videoComments[key] = event.target.value;
+              render();
+            },
+          }),
+          h(
+            ui.Button,
+            {
+              variant: "outline",
+              size: "sm",
+              disabled: !reply.trim() || pending.has(`comment:${id}`),
+              onClick: () =>
+                run(`comment:${id}`, async () => {
+                  await getHost();
+                  await externalWrite(
+                    "comment-video",
+                    {
+                      accountId: requireAccount(),
+                      targetUrl: item.link,
+                      content: reply.trim(),
+                    },
+                    JSON.stringify([
+                      "comment-video",
+                      model.accountId,
+                      item.link,
+                      reply.trim(),
+                    ]),
+                  );
+                  model.view = "jobs";
+                }),
+            },
+            "发送评论",
+          ),
+        ),
+      ),
+  );
+}
 function VideoRecords({ list, own }) {
   return list.length
     ? list.map((item) => {
         const id = videoId(item),
-          key = `${own ? "own" : "search"}:${id}`,
-          reply = model.videoComments[key] || "";
+          key = `${own ? "own" : "search"}:${id}`;
         return h(
           "article",
           { key, className: "record stack compact" },
@@ -1332,133 +1591,11 @@ function VideoRecords({ list, own }) {
             "p",
             { className: "caption" },
             metricFields
-              .filter(([field]) => (item.statistics || item)[field] != null)
-              .map(
-                ([field, label]) =>
-                  `${label} ${(item.statistics || item)[field]}`,
-              )
+              .filter(([field]) => metricDisplay(metricValue(item, field)) !== "—")
+              .map(([field, label]) => `${label} ${metricDisplay(metricValue(item, field))}`)
               .join(" · ") || "暂无可见指标",
           ),
-          h(
-            "div",
-            { className: "actions" },
-            item.link &&
-              h(
-                ui.Button,
-                {
-                  variant: "ghost",
-                  size: "sm",
-                  onClick: () =>
-                    run(`open:${id}`, () => openTarget({ url: item.link })),
-                },
-                "打开作品",
-                h(ui.Icon, { name: "ExternalLink" }),
-              ),
-            h(
-              ui.Button,
-              {
-                variant: "outline",
-                size: "sm",
-                disabled: !id || pending.has("comments"),
-                onClick: () =>
-                  run("comments", async () => {
-                    model.commentItem = id;
-                    model.commentUrl = item.link || "";
-                    model.ownVideo = own;
-                    model.comments = [];
-                    model.view = "comments";
-                    render();
-                    await load("comments");
-                  }),
-              },
-              "查看评论",
-            ),
-            own &&
-              capability("videoData").available &&
-              h(
-                ui.Button,
-                {
-                  variant: "outline",
-                  size: "sm",
-                  disabled: pending.has(`data:${id}`),
-                  onClick: () =>
-                    run(`data:${id}`, async () => {
-                      const result = await perform("video-data", {
-                        accountId: requireAccount(),
-                        itemIds: [id],
-                      });
-                      if (!result.browserTask) {
-                        const detail = result.list?.[0];
-                        if (detail) {
-                          const index = model.videos.findIndex(
-                            (value) => videoId(value) === id,
-                          );
-                          model.videos[index] = {
-                            ...item,
-                            statistics: detail.statistics || detail,
-                          };
-                        }
-                      }
-                      model.view = "data";
-                      render();
-                    }),
-                },
-                "读取数据",
-              ),
-          ),
-          item.link &&
-            h(
-              ui.Collapsible,
-              null,
-              h(
-                ui.CollapsibleTrigger,
-                { render: h(ui.Button, { variant: "ghost", size: "sm" }) },
-                "发表评论",
-              ),
-              h(
-                ui.CollapsibleContent,
-                { className: "stack compact" },
-                h(ui.Textarea, {
-                  "aria-label": `评论 ${item.title || "作品"}`,
-                  rows: 2,
-                  maxLength: 300,
-                  value: reply,
-                  placeholder: "输入针对这条作品的评论",
-                  onChange: (event) => {
-                    model.videoComments[key] = event.target.value;
-                    render();
-                  },
-                }),
-                h(
-                  ui.Button,
-                  {
-                    variant: "outline",
-                    size: "sm",
-                    disabled: !reply.trim() || pending.has(`comment:${id}`),
-                    onClick: () =>
-                      run(`comment:${id}`, async () => {
-                        await getHost();
-                        await externalWrite(
-                          "comment-video",
-                          {
-                            accountId: requireAccount(),
-                            targetUrl: item.link,
-                            content: reply.trim(),
-                          },
-                          JSON.stringify([
-                            "comment-video",
-                            model.accountId,
-                            item.link,
-                            reply.trim(),
-                          ]),
-                        );
-                        model.view = "jobs";
-                      }),
-                  },
-                  "发送评论",
-                ),
-              ),
-            ),
+          h(VideoActions, { item, own }),
         );
       })
     : h(
@@ -1469,167 +1606,82 @@ function VideoRecords({ list, own }) {
       );
 }
 function Videos() {
-  return h(
-    "section",
-    { className: "panel" },
-    h(
-      "div",
-      { className: "section-head" },
-      h(
-        "div",
-        null,
-        h("h2", null, "账号作品"),
-        h("p", { className: "caption" }, "读取当前账号可见的作品与指标"),
+  const videos = model.videos;
+  const synchronizedAt = items("jobs").find(job => job.status === "succeeded" && job.browserAction === "list-videos")?.finishedAt;
+  const listCapability = capability("listVideos");
+  const syncing = pending.has("videos");
+  return h("section", { className: "stack social-overview", "aria-labelledby": "works-overview-title" },
+    h("header", { className: "section-head social-overview-head" },
+      h("div", null,
+        h("h2", { id: "works-overview-title" }, "作品数据"),
+        h("p", { className: "caption" }, synchronizedAt ? `最近同步 ${date(synchronizedAt)}` : "同步当前账号的作品和可见指标"),
       ),
-      h(
-        ui.Button,
-        {
+      h("div", { className: "actions" },
+        h(ui.Button, {
           variant: "outline",
-          disabled:
-            !account() ||
-            !capability("listVideos").available ||
-            pending.has("videos"),
-          onClick: () => run("videos", () => load("videos")),
-        },
-        h(ui.Icon, { name: "RefreshCw" }),
-        "读取作品",
-      ),
-    ),
-    h(VideoRecords, { list: model.videos, own: true }),
-    model.pages.videos?.has_more &&
-      h(
-        ui.Button,
-        {
+          disabled: !account() || !listCapability.available || syncing,
+          title: listCapability.available ? undefined : listCapability.reason,
+          onClick: () => run("videos", syncVideoData),
+        }, h(ui.Icon, { name: "RefreshCw" }), syncing ? "同步中…" : "同步作品和数据"),
+        h(ui.Button, {
           variant: "outline",
-          disabled: pending.has("videos"),
-          onClick: () => run("videos", () => load("videos", true)),
-        },
-        "加载更多",
-      ),
-  );
-}
-function Data() {
-  return h(
-    "div",
-    null,
-    h(
-      "div",
-      { className: "section-head" },
-      h(
-        "div",
-        null,
-        h("h2", null, "作品数据"),
-        h(
-          "p",
-          { className: "caption" },
-          "保留平台可见指标，仅汇总精确数值",
-        ),
-      ),
-      h(
-        "div",
-        { className: "actions" },
-        h(
-          ui.Button,
-          {
-            variant: "outline",
-            disabled: !account() || pending.has("videos"),
-            onClick: () => run("videos", () => load("videos")),
-          },
-          "读取作品",
-        ),
-        h(
-          ui.Button,
-          {
-            variant: "outline",
-            disabled: !model.videos.length || pending.has("ai"),
-            onClick: () =>
-              run("ai", () =>
-                sendAI("分析当前抖音作品数据，给出改进建议。", {
-                  action: "review",
-                  accountId: requireAccount(),
-                  observations: model.videos.slice(0, 100).map((item) => ({
-                    title: item.title || item.text || "作品",
-                    statistics:
-                      item.statistics ||
-                      Object.fromEntries(
-                        metricFields.map(([key]) => [key, item[key] ?? null]),
-                      ),
-                  })),
-                }),
-              ),
-          },
-          "AI 复盘",
-        ),
+          disabled: !videos.length || syncing || pending.has("ai"),
+          onClick: () => run("ai", () =>
+            sendAI("根据当前抖音账号已同步的指标复盘作品，指出数据缺口并给出改进建议。", {
+              action: "review",
+              accountId: requireAccount(),
+              observations: videos.slice(0, 100).map(item => ({
+                title: String(item.title || item.text || "作品").slice(0, 200),
+                statistics: Object.fromEntries(metricFields.map(([key]) => [key, metricValue(item, key) ?? null])),
+              })),
+            })),
+        }, "AI 复盘"),
       ),
     ),
-    h(
-      "div",
-      { className: "metrics" },
-      ...metricFields.map(([key, label]) => {
-        const known = model.videos
-          .map((item) => metricNumber((item.statistics || item)[key]))
-          .filter(Number.isFinite);
-        return h(
-          "div",
-          { key, className: "metric" },
-          h("span", { className: "caption" }, label),
-          h(
-            "strong",
-            null,
-            known.length
-              ? known.reduce((a, b) => a + b, 0).toLocaleString()
-              : "—",
-          ),
-          h(
-            "p",
-            { className: "caption" },
-            `${known.length} / ${model.videos.length} 条可汇总`,
-          ),
-        );
-      }),
-    ),
-    h(
-      "div",
-      { className: "panel table-scroll" },
-      h(
-        ui.Table,
-        null,
-        h(
-          ui.TableHeader,
-          null,
-          h(
-            ui.TableRow,
-            null,
-            ...["作品", ...metricFields.map((item) => item[1])].map((label) =>
-              h(ui.TableHead, { key: label }, label),
-            ),
-          ),
+    h("section", { className: "panel social-overview-panel", "aria-labelledby": "works-summary-title" },
+      h("h3", { id: "works-summary-title" }, "整体数据"),
+      h("div", { className: "metrics" },
+        h("div", { className: "metric" },
+          h("span", { className: "caption" }, "已同步作品"),
+          h("strong", null, synchronizedAt || model.pages.videos || videos.length ? videos.length.toLocaleString() : "—"),
         ),
-        h(
-          ui.TableBody,
-          null,
-          ...model.videos.map((item) =>
-            h(
-              ui.TableRow,
-              { key: videoId(item) },
-              h(ui.TableCell, null, item.title || item.text || "作品"),
-              ...metricFields.map(([key]) =>
-                h(
-                  ui.TableCell,
-                  { key },
-                  metricDisplay((item.statistics || item)[key]),
-                ),
+        ...metricFields.map(([key, label]) => {
+          const known = videos.map(item => metricNumber(metricValue(item, key))).filter(Number.isFinite);
+          return h("div", { key, className: "metric" },
+            h("span", { className: "caption" }, label),
+            h("strong", null, known.length ? known.reduce((sum, value) => sum + value, 0).toLocaleString() : "—"),
+            h("p", { className: "caption" }, `${known.length} / ${videos.length} 条可汇总`),
+          );
+        }),
+      ),
+    ),
+    h("section", { className: "panel social-overview-panel", "aria-labelledby": "works-list-title" },
+      h("h3", { id: "works-list-title" }, "作品列表"),
+      h("div", { className: "table-scroll social-overview-table", role: "region", tabIndex: 0, "aria-label": "作品指标" },
+        h(ui.Table, null,
+          h(ui.TableHeader, null, h(ui.TableRow, null,
+            ...["作品", ...metricFields.map(([, label]) => label), "操作"].map(label => h(ui.TableHead, { key: label }, label)),
+          )),
+          h(ui.TableBody, null,
+            ...videos.map(item => h(ui.TableRow, { key: videoId(item) },
+              h(ui.TableCell, { className: "social-work-title" },
+                h("strong", null, item.title || item.text || "作品"),
+                (item.create_time || item.createdAt) && h("p", { className: "caption" }, date(item.create_time || item.createdAt)),
               ),
+              ...metricFields.map(([key]) => h(ui.TableCell, { key }, metricDisplay(metricValue(item, key)))),
+              h(ui.TableCell, { className: "social-work-controls" }, h(VideoActions, { item, own: true })),
+            )),
+            !videos.length && h(ui.TableRow, null,
+              h(ui.TableCell, { colSpan: metricFields.length + 2 }, synchronizedAt ? "当前同步范围内没有作品。" : "同步后可查看作品和指标。"),
             ),
           ),
-          !model.videos.length &&
-            h(
-              ui.TableRow,
-              null,
-              h(ui.TableCell, { colSpan: 5 }, "读取作品后可查看数据。"),
-            ),
         ),
       ),
+      model.pages.videos?.has_more && h(ui.Button, {
+        variant: "outline",
+        disabled: syncing,
+        onClick: () => run("videos", () => load("videos", true)),
+      }, "加载更多"),
     ),
   );
 }
@@ -1721,7 +1773,7 @@ function Comments() {
               !account() ||
               pending.has("comments"),
           },
-          "读取评论",
+          pending.has("comments") ? "同步中…" : "同步评论",
         ),
       ),
     ),
@@ -1787,7 +1839,6 @@ function Comments() {
                             reply.trim(),
                           ]),
                         );
-                        model.view = "jobs";
                       }),
                   },
                   "发送回复",
@@ -1812,11 +1863,11 @@ function Comments() {
       ),
   );
 }
-function Search() {
+function PlatformSearch() {
   return h(
     "section",
     { className: "panel stack" },
-    h("h2", null, "搜索作品"),
+    h("h2", null, "搜索平台作品"),
     h(
       "form",
       {
@@ -2128,10 +2179,37 @@ function Jobs() {
         ),
   );
 }
+const socialViews = { publish: "studio", works: "videos", comments: "comments", search: "search", tasks: "jobs" };
+function Search() {
+  const shared = window.ipolloSocialWorkbench;
+  if (!shared) return h(PlatformSearch);
+  return h("div", { className: "social-stack" },
+    h("div", { ref: node => {
+      if (!node) return;
+      shared.mountSearch(node, {
+        account: model.accountId,
+        works: model.videos.map(item => ({ title: item.title || item.text || "未命名作品",
+          ...(item.link && { open: () => run("open:search", () => openTarget({ url: item.link })) }),
+          ...(videoId(item) && { comments: () => openWorkComments(item, true) }),
+        })),
+        syncing: pending.has("videos"),
+        sync: account() && capability("listVideos").available ? () => run("videos", () => load("videos")) : undefined,
+        syncHint: capability("listVideos").reason,
+      });
+    } }),
+    h("details", { className: "panel social-extra" }, h("summary", null, "搜索平台作品"), h(PlatformSearch)),
+  );
+}
 function App() {
+  const socialTabs = window.ipolloSocialWorkbench?.tabs.map(([key, label]) => [socialViews[key], label]) ?? [
+          ["studio", "发布"],
+          ["videos", "作品数据"],
+          ["jobs", "任务"],
+        ];
+  const labels = Object.fromEntries(socialTabs);
   return h(
     "main",
-    { className: "app-shell" },
+    { className: "app-shell", "data-social-workbench": "" },
     h(
       "header",
       { className: "topbar" },
@@ -2139,7 +2217,6 @@ function App() {
         "div",
         null,
         h("h1", null, pluginName),
-        h("p", { className: "caption" }, "内容、账号和运营任务，一个地方管理"),
       ),
       h(
         "div",
@@ -2239,21 +2316,19 @@ function App() {
       {
         value: model.view,
         onValueChange: (value) => {
-          model.view = value;
-          render();
+          if (value === model.view || pending.has("navigation")) return;
+          void run("navigation", async () => {
+            if (model.view === "studio" && model.dirty && account() && !draftLocked()) await saveDraft();
+            model.view = value;
+            model.notice = null;
+            render();
+          });
         },
       },
       h(
         ui.TabsList,
         { className: "navigation", "aria-label": "运营功能" },
-        ...[
-          ["studio", "发布"],
-          ["videos", "作品"],
-          ["data", "数据"],
-          ["comments", "评论"],
-          ["search", "搜索"],
-          ["jobs", "任务"],
-        ].map(([value, label]) =>
+        ...socialTabs.map(([value, label]) =>
           h(ui.TabsTrigger, { key: value, value, "data-view": value }, label),
         ),
       ),
@@ -2261,20 +2336,12 @@ function App() {
         ui.TabsContent,
         {
           value: model.view,
-          "aria-label": {
-            studio: "发布",
-            videos: "作品",
-            data: "数据",
-            comments: "评论",
-            search: "搜索",
-            jobs: "任务",
-          }[model.view],
+          "aria-label": labels[model.view] ?? (model.view === "comments" ? "评论" : "搜索"),
         },
         h(
           {
             studio: Studio,
             videos: Videos,
-            data: Data,
             comments: Comments,
             search: Search,
             jobs: Jobs,

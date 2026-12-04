@@ -1078,6 +1078,19 @@ async function main(): Promise<void> {
     assertProductSender(event)
     return browserGuests.release(event.sender, lease)
   })
+  ipcMain.handle(DESKTOP_IPC.channelsSidebarAcquire, (event, request: unknown) => {
+    assertProductSender(event)
+    const host = backend.host
+    const input = socialLoginRequest.parse(request)
+    if (process.platform !== 'win32' || !host || quitting || shuttingDown || isMandatory()) {
+      throw new Error('会话账号浏览器暂不可用')
+    }
+    return browserGuests.acquireSocial(event.sender, input, join(nativeChannelsDirectory, 'identity.js'), host.observeSocialLogin)
+  })
+  ipcMain.handle(DESKTOP_IPC.channelsSidebarResult, (event, lease: unknown) => {
+    assertProductSender(event)
+    return browserGuests.socialResult(event.sender, lease)
+  })
   ipcMain.handle(DESKTOP_IPC.socialLogin, (event, request: unknown) => {
     const owner = assertProductSender(event)
     const host = backend.host

@@ -558,6 +558,17 @@ export class OpsDatabase {
     return account
   }
 
+  /** Replaces the known scan placeholder only after verification in the saved browser profile. */
+  repairScannedProfileId(id: number, browserProfileId: string, profileId: string): AccountBinding | null {
+    const row = this.database.prepare(`UPDATE accounts SET expected_profile_id = ?, updated_at = ?
+      WHERE id = ? AND enabled = 1 AND deleted_at IS NULL AND browser_profile_id = ? AND expected_profile_id = ?
+      AND NOT EXISTS (SELECT 1 FROM accounts WHERE expected_profile_id = ?) RETURNING id`)
+      .get(profileId, now(), id, browserProfileId, '你已达成', profileId)
+    if (!row) return null
+    this.audit({ accountId: id, action: 'account_profile_id_corrected', status: 'succeeded', detail: { source: 'creator-login' } })
+    return this.getAccount(id)
+  }
+
   setAccountAvatar(id: number, avatarUrl: string): void {
     this.database.prepare('UPDATE accounts SET avatar_url = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL AND avatar_url IS NOT ?')
       .run(avatarUrl, now(), id, avatarUrl)

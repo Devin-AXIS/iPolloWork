@@ -46,6 +46,36 @@ test('missing session browser blocks only the browser fallback before making a j
   assert.deepEqual(await operations.action('search-videos', { keyword: 'fixture', deviceId: 'fixture' }, context), { videos: [] });
 });
 
+test('workbench publication prepares a browser job for an OAuth account without calling the API', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'ipw-douyin-browser-publish-'));
+  const store = new Store(directory);
+  try {
+    const operations = new Operations({ store, dataDir: directory, workspaceRoot: directory });
+    const { account } = operations.browser.connect({});
+    store.put('account', { ...account, connection: 'oauth', openId: 'fixture-oauth' });
+    store.put('asset', { id: 'fixture-asset' });
+    const draft = store.put('draft', {
+      id: 'fixture-draft', accountId: account.id, title: '回归测试', text: '保存的文案', assetId: 'fixture-asset',
+    });
+    operations.apiAction = async () => assert.fail('browserOnly must never call the official API');
+    const input = { accountId: account.id, draftId: draft.id, operationKey: 'fixture-publish', browserOnly: true };
+    await assert.rejects(operations.action('publish-draft', input, { profileBrowserAvailable: false }),
+      { code: 'browser_executor_unavailable' });
+    assert.equal(store.list('job').length, 0);
+    const first = await operations.action('publish-draft', input, { profileBrowserAvailable: true });
+    assert.equal(first.job.status, 'pending');
+    assert.equal(first.job.transport, 'browser');
+    assert.equal(first.browserTask.jobId, first.job.id);
+    assert.equal(first.job.payload.text, draft.text);
+    const repeated = await operations.action('publish-draft', input, { profileBrowserAvailable: true });
+    assert.equal(repeated.job.id, first.job.id);
+    assert.equal(store.list('job').length, 1);
+  } finally {
+    store.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 test('renewing the same OAuth account preserves its verified browser binding', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'ipw-douyin-renewal-'));
   const store = new Store(directory);

@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events'
-import type { BrowserWindow, HandlerDetails, WebContentsViewConstructorOptions, WindowOpenHandlerResponse } from 'electron'
+import type { BrowserWindow, HandlerDetails, WebContents, WebContentsViewConstructorOptions, WindowOpenHandlerResponse } from 'electron'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { DesktopSocialLogin, socialLoginRequest, socialLoginTree, type SocialLoginRequest } from '../src/social-login.ts'
+import { DesktopSocialLogin, observeSocialSidebar, socialAccountPage, socialBrowserPartition, socialLoginRequest, socialLoginTree, type SocialLoginRequest } from '../src/social-login.ts'
 
 const native = vi.hoisted(() => ({
   window: vi.fn(),
@@ -115,6 +115,31 @@ const platforms: ReadonlyArray<[SocialLoginRequest['plugin'], string, string]> =
   ['xiaohongshu-ops', 'https://creator.xiaohongshu.com/new/home', 'https://creator.xiaohongshu.com/login'],
 ]
 
+it.each([
+  ['douyin-ops', 'https://www.douyin.com/user/self', '抖音号：fixture'],
+  ['xiaohongshu-ops', 'https://creator.xiaohongshu.com/new/home', '小红书号：fixture'],
+] as const)('verifies the visible %s sidebar using its original account partition', async (plugin, url, marker) => {
+  const old = start(plugin)
+  const partition = socialBrowserPartition(plugin, source.browserProfileId)
+  expect(native.partition).toHaveBeenCalledWith(partition)
+  const accountSession = native.partition.mock.results.at(-1)!.value
+  await leave()
+  await old
+  const contents = makeContents()
+  const attach = vi.fn()
+  const detach = vi.fn()
+  contents.debugger.isAttached = () => attach.mock.calls.length > detach.mock.calls.length
+  contents.debugger.sendCommand.mockResolvedValue({ nodes: [{ role: { value: 'StaticText' }, name: { value: marker } }] })
+  const guest = Object.assign(contents, { session: accountSession, debugger: { ...contents.debugger, attach, detach } })
+  const observe = vi.fn().mockResolvedValue('connected')
+  expect(await observeSocialSidebar(guest as unknown as WebContents, () => undefined,
+    { ...source, plugin }, observe, new AbortController().signal)).toBe('connected')
+  expect(observe).toHaveBeenCalledExactlyOnceWith({ ...source, plugin, url, tree: expect.stringContaining(marker) }, expect.any(AbortSignal))
+  expect(detach).toHaveBeenCalledOnce()
+  expect(socialAccountPage(plugin, 'http://127.0.0.1:8100')).toBe(false)
+  expect(socialAccountPage(plugin, 'https://example.com')).toBe(false)
+})
+
 it('opens a Xiaohongshu search with the saved login partition and leaves the page under user control', async () => {
   const login = start('xiaohongshu-ops')
   const expectedPartition = native.partition.mock.lastCall?.[0]
@@ -140,6 +165,31 @@ it('opens a Xiaohongshu search with the saved login partition and leaves the pag
   expect(socialLoginRequest.safeParse({ ...parsed, plugin: 'douyin-ops' }).success).toBe(false)
 })
 
+it('opens the Douyin creator backend in the same browser profile without changing the binding', async () => {
+  const base = { ...source, plugin: 'douyin-ops' as const }
+  const login = start(base.plugin)
+  const savedPartition = native.partition.mock.lastCall?.[0]
+  await leave()
+  await login
+  browser = makeView()
+  toolbar = makeView()
+  native.view.mockReturnValueOnce(browser).mockReturnValueOnce(toolbar)
+  const browseUrl = 'https://creator.douyin.com/creator-micro/content/upload'
+  const request = socialLoginRequest.parse({ ...base, browseUrl })
+  const observe = vi.fn(async () => 'waiting' as const)
+  expect(await social.open(owner as unknown as BrowserWindow, request, observe)).toBe('opened')
+  expect(native.partition).toHaveBeenLastCalledWith(savedPartition)
+  expect(browser.webContents.loadURL).toHaveBeenCalledWith(browseUrl)
+  await vi.advanceTimersByTimeAsync(600_000)
+  expect(observe).not.toHaveBeenCalled()
+  expect(browser.webContents.isDestroyed()).toBe(false)
+  action('leave')
+  expect(browser.webContents.isDestroyed()).toBe(true)
+  expect(socialLoginRequest.safeParse({ ...base, browseUrl: browseUrl + '?redirect=https://example.com' }).success).toBe(false)
+  expect(socialLoginRequest.safeParse({ ...base, browseUrl: 'https://example.com/creator-micro/content/upload' }).success).toBe(false)
+  expect(socialLoginRequest.safeParse({ ...base, plugin: 'wechat-channels-ops', browseUrl }).success).toBe(false)
+})
+
 it('forwards a visible Xiaohongshu creator identity with a separately rendered ID', () => {
   const nodes = [
     { role: { value: 'heading' }, name: { value: '创作服务平台' } },
@@ -155,6 +205,11 @@ it('forwards a visible Xiaohongshu creator identity with a separately rendered I
   expect(tree).toContain('StaticText "示例创作者"')
   expect(tree).toContain('StaticText "小红书号"\nStaticText "："\nStaticText "creator-1"')
   expect(tree).not.toContain('粉丝数')
+  const milestone = { role: { value: 'StaticText' }, name: { value: '你已达成' } }
+  const incomplete = [...nodes.slice(0, 6), milestone]
+  expect(socialLoginTree(incomplete, 'xiaohongshu-ops')).toBe('')
+  const withRealId = [...incomplete, { role: { value: 'StaticText' }, name: { value: '小红书号：creator-1' } }]
+  expect(socialLoginTree(withRealId, 'xiaohongshu-ops')).toContain('小红书号：creator-1')
 })
 
 it.each(platforms)('opens %s and its authorization inside the owner with one account partition', async (plugin, entry, authorization) => {

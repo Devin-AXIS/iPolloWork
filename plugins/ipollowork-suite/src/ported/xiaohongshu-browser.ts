@@ -1,5 +1,5 @@
 import type { Context } from '@deepseek-ai/cordis'
-import type {} from '@deepseek-ai/dsh-user-approval'
+import { confirmSocialWrite } from './workbench-publish-approval.ts'
 import { defineTool, type ToolExecution } from '@deepseek-ai/dsh-tools'
 import { basename } from 'node:path'
 import { z } from 'zod'
@@ -31,15 +31,17 @@ const job = z.object({
     targetUrl: z.string().optional(), commentBody: z.string().optional(), targetCommentId: remoteCommentId.optional(),
     targetAuthor: z.string().min(1).max(200).optional(), targetCommentText: z.string().min(1).max(4000).optional(),
     evidence: z.object({ sessionExecution: z.literal(true), inboxInteractionId: inboxInteractionId.optional() }) }),
-  resultUrl: z.string().nullable().optional(),
+  resultUrl: z.string().nullish(), error: z.string().nullish(),
 })
 const identity = z.object({ state: z.literal('verified'), actualAccount: z.string(), actualProfileId: z.string() })
 const blocked = z.object({ state: z.literal('blocked'), message: z.string() })
 const commentsResult = identity.extend({ state: z.literal('comments'),
   comments: z.array(z.object({ remoteCommentId, remoteAuthor: z.string().min(1).max(200), body: z.string().min(1).max(4000),
     targetUrl: z.url().max(2000) })).max(100) })
+const xhsReviewReceipt = '已在小红书创作服务平台核对到笔记，当前审核中。'
 const receipt = z.discriminatedUnion('state', [
   blocked, z.object({ state: z.literal('unknown'), message: z.string() }), z.object({ state: z.literal('complete'), url: z.url() }),
+  z.object({ state: z.literal('reviewing') }),
 ])
 const searchResults = z.discriminatedUnion('state', [
   blocked, z.object({ state: z.literal('found'), results: z.array(z.object({
@@ -126,7 +128,8 @@ export function xiaohongshuBrowserTool(ctx: Context, lifetime: AbortSignal, sess
             ...result.articles.map(row => ['文章', result.actualProfileId, row.title, row.url, '', row.views, row.likes, row.collections, row.comments])]
           const analyticsCsv = ['类型,小红书号,标题,链接,粉丝数,阅读量,点赞数,收藏数,评论数', ...rows.map(row => row.map(quoted).join(','))].join('\n')
           await call('complete-job', { jobId, actualAccount: result.actualAccount, actualProfileId: result.actualProfileId,
-            resultUrl: 'https://creator.xiaohongshu.com/new/home', analyticsCsv })
+            resultUrl: 'https://creator.xiaohongshu.com/new/home', analyticsCsv,
+            ...(result.worksObserved === true && { analyticsWorksObserved: true }) })
           return { status: 'succeeded', jobId, ...(result.worksObserved !== undefined && { worksObserved: result.worksObserved }),
             ...(result.worksObserved !== false && { articleCount: result.articles.length }) }
         } catch {
@@ -162,15 +165,25 @@ export function xiaohongshuBrowserTool(ctx: Context, lifetime: AbortSignal, sess
       }
 
       const pending = job.parse(z.object({ job: z.unknown() }).parse(await call('get-job', { jobId: input.jobId })).job)
-      if (pending.accountId !== input.accountId || pending.workerThreadId !== id) throw new Error('该任务不属于所选账号或当前会话')
+      if (pending.accountId !== input.accountId) throw new Error('该任务不属于所选账号')
+      if (pending.type === 'publish_note') {
+        const status = pending.status
+        if (status === 'succeeded') return { status, jobId: pending.id, resultUrl: pending.resultUrl ?? null }
+        if (status === 'needs_reconcile' && pending.error === xhsReviewReceipt)
+          return { status: 'reviewing', jobId: pending.id, message: xhsReviewReceipt }
+        if (status === 'blocked' || status === 'failed' || status === 'needs_reconcile') {
+          const fallback = status === 'needs_reconcile' ? '请先在小红书作品列表核对原任务' : '原发布任务已停止，请查看任务记录'
+          return { status, jobId: pending.id, message: pending.error?.trim().slice(0, 1000) || fallback }
+        }
+      }
+      if (pending.workerThreadId !== id) throw new Error('该任务不属于当前会话')
       if (pending.status === 'succeeded') return { status: 'succeeded', jobId: pending.id, resultUrl: pending.resultUrl ?? null }
       if (!['queued', 'dispatched'].includes(pending.status) || pending.attempts > 0)
         throw new Error('任务已有执行记录，请查看当前状态，避免重复发布或评论')
       const planned = describeJob(pending, bound.name)
       const verified = z.union([identity, blocked]).parse(await run({ action: 'probe' }))
       if (verified.state === 'blocked') return { status: 'blocked', message: verified.message }
-      if (!exec.agent || await ctx.get('approval')?.request({ agent: exec.agent, toolName, callId: exec.callId,
-        reason: planned.reason, displayReason: { en: planned.detail, 'zh-CN': planned.detail }, signal }) !== 'allowed-once') {
+      if (!await confirmSocialWrite(ctx, exec, toolName, planned.reason, planned.detail, signal, pending.type === 'publish_note')) {
         return { status: 'waiting_approval', jobId: pending.id }
       }
       signal.throwIfAborted()
@@ -192,6 +205,11 @@ export function xiaohongshuBrowserTool(ctx: Context, lifetime: AbortSignal, sess
         if (result.state === 'complete') {
           await call('complete-job', { jobId: claimed.id, resultUrl: result.url, ...actual })
           return { status: 'succeeded', jobId: claimed.id, resultUrl: result.url }
+        }
+        if (result.state === 'reviewing') {
+          if (execution.action.action !== 'publish') throw new Error('收到与任务类型不符的审核回执')
+          await call('uncertain-job', { jobId: claimed.id, message: xhsReviewReceipt })
+          return { status: 'reviewing', jobId: claimed.id, message: xhsReviewReceipt }
         }
         await call('uncertain-job', { jobId: claimed.id, message: result.message })
         return { status: 'needs_reconcile', jobId: claimed.id, message: result.message }

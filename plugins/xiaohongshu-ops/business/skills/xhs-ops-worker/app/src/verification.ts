@@ -5,6 +5,7 @@ import type { AccountBinding } from './types.js'
 import { config } from './config.js'
 
 const profileLabel = /^小红书(?:账号|号)(?:\s*[:：]\s*|$)/
+const observedProfileId = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/
 const scannedAccountSettings = {
   position: '品牌日常与产品实践', audience: '关注产品体验和实用技巧的用户',
   noteTone: '真实、清楚、自然', commentTone: '友好、具体、不夸张',
@@ -50,7 +51,7 @@ export function observeBrowserSession(db: OpsDatabase, sessionId: string, addres
   const url = new URL(address)
   if (url.origin !== 'https://creator.xiaohongshu.com' || url.username || url.password) throw new Error('不是小红书创作平台页面')
   const accounts = db.listAccounts()
-  const bound = browserProfileId
+  let bound = browserProfileId
     ? accounts.find(account => account.browserProfileId === browserProfileId)
     : accounts.find(account => !account.browserProfileId && account.workerThreadId === sessionId)
   if (url.pathname === '/login') {
@@ -63,14 +64,20 @@ export function observeBrowserSession(db: OpsDatabase, sessionId: string, addres
   if (marker < 0) return { connected: false }
   const following = /^[:：]$/.test(texts[marker + 1] ?? '') ? texts[marker + 2] : texts[marker + 1]
   const profileId = texts[marker]!.replace(profileLabel, '') || following
-  if (!profileId || !/^\S{1,200}$/.test(profileId) || profileLabel.test(profileId) || /^[:：]$/.test(profileId)) return { connected: false }
+  if (!profileId || !observedProfileId.test(profileId)) return { connected: false }
   const brandIndex = texts.indexOf('创作服务平台')
   const actualName = brandIndex >= 0 ? texts[brandIndex + 1] : undefined
   if (allowNewAccount && browserProfileId && !bound) {
     if (!actualName || actualName.length > 100 || brandIndex + 1 >= marker || actualName === '创作服务平台') return { connected: false }
     return addScannedAccount(db, sessionId, url, browserProfileId, profileId, actualName)
   }
-  const account = accounts.find(item => item.enabled && item.expectedProfileId === profileId)
+  if (bound?.enabled && browserProfileId && bound.expectedProfileId === '你已达成'
+      && actualName?.toLocaleLowerCase() === bound.handle.toLocaleLowerCase()
+      && !accounts.some(item => item.expectedProfileId === profileId)) {
+    bound = db.repairScannedProfileId(bound.id, browserProfileId, profileId) ?? bound
+  }
+  const account = bound?.enabled && bound.expectedProfileId === profileId
+    ? bound : accounts.find(item => item.enabled && item.expectedProfileId === profileId)
   if (avatarUrl && account && actualName?.toLocaleLowerCase() === account.handle.toLocaleLowerCase()) {
     const avatar = new URL(avatarUrl)
     if (avatar.protocol !== 'https:' || avatar.username || avatar.password || (avatar.port && avatar.port !== '443')

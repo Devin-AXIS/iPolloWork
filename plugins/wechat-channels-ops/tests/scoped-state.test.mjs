@@ -18,12 +18,16 @@ test('the workbench scopes records by account and latest selected-work comments'
     url: 'https://channels.weixin.qq.com/platform/',
     tree: `StaticText "视频号名称：测试账号"\nStaticText "视频号ID：${actualChannelId}"` }, context);
 
-  const sync = async (type, operationKey, records, videoId) => {
+  const sync = async (type, operationKey, records, videoId, completeSnapshot = false) => {
     const { job } = await operations.prepareJob({ accountId: account.id, type, operationKey, videoId }, context);
     const identity = { jobId: job.id, actualChannelId, profileId };
     await operations.jobs.claim(identity, context);
     const key = type === 'sync-videos' ? 'videos' : 'comments';
-    return operations.jobs.report({ ...identity, status: 'succeeded', evidence: '本地隔离测试记录', [key]: records }, context);
+    const receipt = { ...identity, status: 'succeeded', evidence: '本地隔离测试记录', [key]: records };
+    if (!completeSnapshot) return operations.jobs.report(receipt, context);
+    receipt.completeSnapshot = true;
+    assert.throws(() => operations.jobs.report(receipt, context), /完整作品列表必须由账号桌面浏览器核对/);
+    return operations.jobs.report(receipt, { ...context, desktopReceipt: true });
   };
   const rows = [
     { remoteId: 'work-1', title: '所选视频号作品一', status: '已发布', metrics: { plays: 0, likes: 82 } },
@@ -73,4 +77,14 @@ test('the workbench scopes records by account and latest selected-work comments'
   assert(operations.store.get('comment', reply.commentId));
   assert.equal((await scope(account.id, second)).comments[0].remoteId, 'other-comment-id');
   assert.deepEqual((await scope(other.id, first)).comments, []);
+
+  await sync('sync-videos', 'partial-visible-page', [rows[1]]);
+  assert.equal((await scope(account.id)).videos.length, 2);
+  await sync('sync-videos', 'complete-visible-list', [rows[1]], undefined, true);
+  assert.deepEqual((await scope(account.id)).videos.map(row => row.id), [second]);
+  assert(operations.store.get('comment', reply.commentId));
+  assert(operations.store.get('job', savedReply.id));
+  await sync('sync-videos', 'complete-empty-list', [], undefined, true);
+  assert.deepEqual((await scope(account.id)).videos, []);
+  assert.equal((await scope(other.id)).videos.length, 100);
 });

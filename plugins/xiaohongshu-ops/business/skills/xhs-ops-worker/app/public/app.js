@@ -90,22 +90,6 @@
     } catch (error) { toast(error.message, true) }
     finally { loginPending = false }
   }))
-  document.querySelector('[data-analytics-import]')?.addEventListener('submit', async event => {
-    event.preventDefault()
-    const form = event.currentTarget
-    const feedback = form.querySelector('[data-import-status]')
-    const button = form.querySelector('button[type="submit"]')
-    const file = form.querySelector('input[type="file"]').files[0]
-    if (!file) return
-    button.disabled = true
-    feedback.textContent = '正在导入…'
-    try {
-      if (file.size > 500_000) throw new Error('CSV 不能超过 500 KB')
-      const result = await request(`/api/accounts/${form.dataset.analyticsImport}/analytics`, { method: 'POST', body: JSON.stringify({ csv: await file.text() }) })
-      feedback.textContent = `已导入 ${result.articles} 篇文章的数据`
-      window.location.reload()
-    } catch (error) { feedback.textContent = error.message; button.disabled = false }
-  })
   const toastRegion = document.querySelector('#toast-region')
   const pageData = (() => {
     const node = document.querySelector('#page-data')
@@ -199,6 +183,7 @@
   }
   document.querySelectorAll('[data-open-account-form]').forEach(button => button.addEventListener('click', async event => {
     event.preventDefault()
+    if (settingsDialog?.open) settingsDialog.close()
     if (!window.ipolloPortedHost) { setAccountPanel(true); return }
     if (loginPending) return
     loginPending = true
@@ -285,13 +270,17 @@
       window.location.reload()
     } catch (error) { toast(error.message, true); restore() }
   }))
-  document.querySelectorAll('[data-verify-account]').forEach((button) => button.addEventListener('click', async () => {
+  async function verifyAccount(button) {
     if (verificationPending) return
     verificationPending = true
-    const restore = busy(button, button.hasAttribute('data-sync-analytics') ? '正在发起同步' : '正在发起验证')
+    mountAccountWorkSearch()
+    const syncAnalytics = button.hasAttribute('data-sync-analytics')
+    const review = syncAnalytics ? document.querySelector('[data-review-analytics]') : null
+    const reviewWasDisabled = review?.disabled
+    if (review) review.disabled = true
+    const restore = busy(button, syncAnalytics ? '同步中…' : '正在发起验证')
     try {
       const host = await getHost()
-      const syncAnalytics = button.hasAttribute('data-sync-analytics')
       if (!syncAnalytics && window.ipolloPortedHost) {
         if (await signInAccount(button.dataset.verifyAccount, host) === 'connected') window.location.reload()
         return
@@ -308,7 +297,8 @@
           if (result.worksObserved === false) { toast('已同步账号指标，本次未读到可核对的作品数据'); return }
           if (!Number.isInteger(result.observedCount) || result.observedCount < 0)
             throw new Error('同步回执缺少作品读取数量，请查看任务记录')
-          toast(`同步完成，本次读取 ${result.observedCount} 篇作品的数据`)
+          toast(`同步完成，本次读取 ${result.observedCount} 条作品`)
+          if (['works', 'search'].includes(document.body.dataset.page)) location.reload()
           return
         }
         if (!host.hostCapabilities?.experimental?.['ai.ipollo/xhs-browser-automation'])
@@ -335,7 +325,28 @@
       toast(button.hasAttribute('data-sync-analytics') ? '已打开所选账号，正在同步可见数据' : '已打开所选账号，正在核对登录状态')
       window.setTimeout(() => window.location.reload(), 450)
     } catch (error) { toast(error.message, true) }
-    finally { verificationPending = false; restore() }
+    finally {
+      verificationPending = false
+      if (review) review.disabled = reviewWasDisabled
+      restore()
+      mountAccountWorkSearch()
+    }
+  }
+  document.querySelectorAll('[data-verify-account]').forEach(button => button.addEventListener('click', () => void verifyAccount(button)))
+  document.querySelector('[data-review-analytics]')?.addEventListener('click', event => {
+    void runStudio(event.currentTarget, async () => {
+      const result = await hostRequest('ui/message', { role: 'user',
+        content: [{ type: 'text', text: '根据当前小红书账号已同步的指标复盘作品，指出数据缺口并给出改进建议。' }],
+        modelContext: { content: [], structuredContent: { extensionId: 'xiaohongshu-ops', action: 'review',
+          accountId: pageData.accountId, observations: (pageData.accountMetrics ?? []).slice(0, 100) } },
+      })
+      if (result?.isError) throw new Error('当前会话未接收复盘请求')
+      toast('AI 已接收复盘请求，可在工作台查看进度')
+    })
+  })
+  document.querySelector('[data-refresh-workbench]')?.addEventListener('click', () => runStudio(null, async () => {
+    if (draftForm && studioDirty) await saveDraft()
+    location.reload()
   }))
 
   const studioApi = (action, data = {}) => request(`/api/studio/${action}`, { method: 'POST', body: JSON.stringify({ accountId: pageData.accountId, ...data }) })
@@ -368,6 +379,13 @@
     const input = form.elements.namedItem('body')
     if (!input.value.trim()) { input.focus(); return }
     inboxAction(event.submitter, '正在发起回复确认…', async () => {
+      const host = await getHost()
+      if (host.hostCapabilities?.experimental?.['ai.ipollo/direct-reply'] === true) {
+        const result = await hostRequest('ui/native-reply', { accountId: pageData.accountId, interactionId: form.dataset.inboxReply, body: input.value }, 490000)
+        if (result?.status === 'succeeded') { location.reload(); return }
+        if (result?.status === 'waiting_approval') { inboxFeedback.textContent = '本次未确认发送，可以继续确认'; return }
+        throw new Error(result?.message || '评论未取得回执，请查看任务记录')
+      }
       const { prompt } = await studioApi('request-action', { kind: 'inbox-reply', interactionId: form.dataset.inboxReply, body: input.value })
       const result = await hostRequest('ui/message', {
         role: 'user', content: [{ type: 'text', text: '回复选中的小红书评论。' }],
@@ -379,8 +397,34 @@
   }))
   const draftForm = document.querySelector('#post-draft-form')
   const searchForm = document.querySelector('#post-search-form')
+  const commentPicker = document.querySelector('[data-comment-work-picker]')
+  function openWorkComments(work) {
+    const url = new URL('comments', document.baseURI)
+    url.searchParams.set('account', pageData.accountId)
+    if (work) url.searchParams.set('work', work)
+    navigateStudio(url.href)
+  }
+  commentPicker?.addEventListener('change', () => openWorkComments(commentPicker.value))
+  function mountAccountWorkSearch() {
+    const mount = document.querySelector('[data-account-work-search]')
+    const shared = window.ipolloSocialWorkbench
+    if (!mount || !shared) return
+    const sync = document.querySelector('[data-sync-analytics]')
+    shared.mountSearch(mount, {
+      account: String(pageData.accountId ?? ''),
+      works: (pageData.accountWorks ?? []).map(item => ({ title: item.title,
+        ...(item.url && { open: () => void openAccountBrowser(pageData.accountId, item.url).catch(error => toast(error.message, true)),
+          comments: () => openWorkComments(item.url) }),
+      })),
+      syncing: verificationPending,
+      sync: sync ? () => void verifyAccount(sync) : undefined,
+    })
+  }
   const draftState = draftForm?.querySelector('[data-draft-state]')
   const draftMediaKind = draftForm?.elements.namedItem('mediaKind')
+  const videoAsset = draftForm?.querySelector('[data-video-asset]')
+  const imageAssets = draftForm?.querySelector('[data-image-assets]')
+  const bodyLabel = draftForm?.querySelector('[data-body-label]')
   const workspaceImport = draftForm?.querySelector('[data-workspace-import]')
   const importPath = draftForm?.elements.namedItem('sourcePath')
   const importButton = draftForm?.querySelector('[data-import-media]')
@@ -394,7 +438,6 @@
   const mediaLimit = kind => kind === 'video' ? 1 : 9
   const acceptsMedia = (kind, mimeType) => kind === 'video' ? mimeType === 'video/mp4' : imageMimeTypes.includes(mimeType)
   const isVideoDraft = () => draftMediaKind?.value === 'video'
-  const matchingInputs = kind => mediaInputs.filter(input => input.closest('[data-draft-asset-kind]').dataset.draftAssetKind === kind)
   if (workspaceImport) workspaceImport.hidden = !window.ipolloPortedHost || window === parent
   const feedback = message => document.querySelectorAll('[data-studio-feedback]').forEach(node => { node.textContent = message })
   const markEdited = () => {
@@ -406,9 +449,6 @@
     if (draftForm?.contains(event.target)) {
       if (event.target === importPath) { importButton.disabled = !importPath.value.trim() || uploadButton.disabled; return }
       if (event.target === uploadInput || event.target === draftMediaKind || !event.target.matches('input,textarea')) return
-      if (isVideoDraft() && event.target.matches('[name="assetIds"]:checked')) {
-        for (const input of matchingInputs('video')) if (input !== event.target) input.checked = false
-      }
       markEdited()
       updateDraft()
       return
@@ -416,7 +456,9 @@
     if (event.target.matches('input,textarea,select') && event.target.closest('.studio-form,.candidate-card')) markEdited()
     updateSelection()
   })
-  draftMediaKind?.addEventListener('change', () => { markEdited(); updateDraft() })
+  for (const select of [draftMediaKind, videoAsset]) {
+    select?.addEventListener('change', () => { markEdited(); updateDraft() })
+  }
   window.addEventListener('beforeunload', event => { if (studioDirty) { event.preventDefault(); event.returnValue = '' } })
   function updateSelection() {
     syncControls()
@@ -426,7 +468,7 @@
   function draftInput() {
     const form = new FormData(draftForm)
     const mediaKind = isVideoDraft() ? 'video' : 'image'
-    const selected = matchingInputs(mediaKind).filter(node => node.checked).map(node => node.value)
+    const selected = mediaKind === 'video' ? [videoAsset.value].filter(Boolean) : mediaInputs.filter(node => node.checked).map(node => node.value)
     const assetIds = [...new Set([...(pageData.draft?.assetIds || []).filter(id => selected.includes(id)), ...selected])]
     return { id: pageData.draft?.id, name: form.get('name'), brief: form.get('brief'), title: form.get('title'), body: form.get('body'), topics: lines(form.get('topics')), mediaKind, assetIds }
   }
@@ -436,42 +478,46 @@
     const draft = draftInput()
     const video = draft.mediaKind === 'video'
     const limit = mediaLimit(draft.mediaKind)
-    const compatible = matchingInputs(draft.mediaKind)
-    for (const input of mediaInputs) {
-      const matches = compatible.includes(input)
-      input.closest('[data-draft-asset-kind]').hidden = !matches
-      input.disabled = !matches || (!video && !input.checked && draft.assetIds.length >= limit)
-    }
+    videoAsset.closest('.field').hidden = !video
+    imageAssets.hidden = video
+    for (const input of mediaInputs) input.disabled = video || (!input.checked && draft.assetIds.length >= limit)
+    const copyLabel = video ? '视频文案' : '正文'
+    bodyLabel.textContent = copyLabel
     uploadInput.accept = video ? 'video/mp4' : imageMimeTypes.join(',')
     uploadInput.multiple = !video
     uploadButton.textContent = video ? '上传视频' : '上传图片'
     uploadButton.disabled = !video && draft.assetIds.length >= limit
     if (importButton) importButton.disabled = !importPath.value.trim() || uploadButton.disabled
-    draftForm.querySelector('[data-media-count]').textContent = `已选 ${draft.assetIds.length} / ${limit}`
-    draftForm.querySelector('[data-media-hint]').textContent = video ? '1 个 MP4，最大 200 MB。上传新视频会替换当前选择。' : '最多 9 张 JPG、PNG 或 WebP，每张最大 15 MB。'
-    const empty = draftForm.querySelector('[data-media-empty]')
-    empty.hidden = compatible.length > 0
-    empty.textContent = video ? '暂无视频素材' : '暂无图片素材'
+    draftForm.querySelector('[data-media-count]').textContent = `已选 ${video ? 0 : draft.assetIds.length} / 9`
+    draftForm.querySelector('[data-media-hint]').textContent = video ? 'MP4 · 最大 200 MB' : '最多 9 张 JPG、PNG 或 WebP · 每张最大 15 MB'
     for (const item of draftForm.querySelectorAll('[data-generate-kind]')) item.hidden = item.dataset.generateKind !== draft.mediaKind
 
-    const missing = [!draft.title.trim() && '标题', !draft.body.trim() && '描述', !draft.assetIds.length && (video ? '视频' : '图片')].filter(Boolean)
+    const missing = [!draft.title.trim() && '标题', !draft.body.trim() && copyLabel, !draft.assetIds.length && (video ? '视频' : '图片')].filter(Boolean)
     publishButton.disabled = missing.length > 0
     publishNote.hidden = !missing.length
     publishNote.textContent = missing.length ? `发布前请补全${missing.join('、')}` : ''
     document.querySelector('[data-preview-title]').textContent = draft.title || '未填写标题'
-    document.querySelector('[data-preview-body]').textContent = draft.body || '描述将在这里显示'
+    document.querySelector('[data-preview-body]').textContent = draft.body || '文案将在这里显示'
+    document.querySelector('[data-preview-filename]').textContent = video ? (videoAsset.value ? videoAsset.selectedOptions[0].textContent : '尚未选择视频') : (draft.assetIds.length ? `已选择 ${draft.assetIds.length} 张图片` : '尚未选择图片')
     document.querySelector('[data-preview-topics]').textContent = draft.topics.map(t => '#' + t.replace(/^#/, '')).join(' ')
     const ids = draft.assetIds.join(',')
     if (ids === previewAssetIds) return
     previewAssetIds = ids
     const media = draft.assetIds.map(id => {
-      const node = compatible.find(input => input.value === id)
-      const clone = node.closest('label').querySelector('img,video').cloneNode(true)
-      if (clone.tagName === 'VIDEO') clone.controls = true
-      return clone
+      if (video) {
+        const player = document.createElement('video')
+        player.src = new URL('media/' + encodeURIComponent(id), document.baseURI)
+        player.controls = true
+        player.preload = 'metadata'
+        player.setAttribute('aria-label', videoAsset.selectedOptions[0].textContent)
+        return player
+      }
+      const input = mediaInputs.find(node => node.value === id)
+      return input.closest('label').querySelector('img').cloneNode(true)
     })
-    const placeholder = Object.assign(document.createElement('span'), { textContent: '选择素材后在这里预览' })
-    document.querySelector('[data-preview-media]').replaceChildren(...(media.length ? media : [placeholder]))
+    const preview = document.querySelector('[data-preview-media]')
+    preview.hidden = !media.length
+    preview.replaceChildren(...media)
   }
   function setLocation(key, id) {
     const url = new URL(location.href)
@@ -619,7 +665,7 @@
         data = { draftId: id, name, brief, mediaKind, assetIds }
       } else {
         const draft = await saveDraft()
-        if (kind === 'publish' && (!draft.title || !draft.body || !draft.assetIds.length)) throw new Error('请先填写标题、描述并选择素材')
+        if (kind === 'publish' && (!draft.title || !draft.body || !draft.assetIds.length)) throw new Error('请先填写标题和文案并选择素材')
         data = { draftId: draft.id }
       }
     } else {
@@ -650,6 +696,20 @@
     let recordSearchError = kind === 'search' || kind === 'auto-comment'
     try {
       const host = await getHost()
+      const background = host.hostCapabilities?.experimental?.['ai.ipollo/background-workbench-task']
+      if (kind === 'publish' && background) {
+        const result = await hostRequest('ui/message', {
+          role: 'user',
+          content: [{ type: 'text', text: '帮我发布这条小红书草稿，并核对平台回执。' }],
+          modelContext: { content: [], structuredContent: {
+            extensionId: 'xiaohongshu-ops', action: 'publish-draft', accountId: pageData.accountId, draftId: data.draftId,
+          } },
+          foreground: true,
+        })
+        if (result?.isError) throw new Error('当前会话未接收任务，请重试')
+        feedback('已发送到 AI 对话。')
+        return
+      }
       previousState = (await request('/api/state')).state
       let requestKind = kind
       if (searching && window.ipolloPortedHost && hasDirectSync(host)) {
@@ -684,7 +744,6 @@
         feedback('旧文案已清空，正在按当前预设和创作要求重新生成…')
       }
       const modelContext = { content: [], structuredContent: { extensionId: 'xiaohongshu-ops', instructions: prompt } }
-      const background = host.hostCapabilities?.experimental?.['ai.ipollo/background-workbench-task']
       if (!background) {
         const context = await hostRequest('ui/update-model-context', modelContext)
         if (context?.isError) throw new Error('任务上下文未送达，请重试')
@@ -814,6 +873,7 @@
     ui = window.ipolloworkUi.requireRuntime(1, ['createRoot', 'Button', 'Input', 'Textarea', 'Select', 'SelectTrigger', 'SelectValue', 'SelectContent', 'SelectItem', 'Checkbox', 'Icon', 'Tabs', 'TabsList', 'TabsTrigger', 'TabsContent', 'Dialog', 'DialogContent', 'DialogTitle', 'Toaster', 'toast', 'enhance'], 5);
     enhanceControls();
     installNavigation();
+    mountAccountWorkSearch();
     document.addEventListener('change', syncControls);
     document.addEventListener('reset', () => queueMicrotask(syncControls));
     const toaster = document.createElement('div'); document.body.append(toaster);

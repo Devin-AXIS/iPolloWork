@@ -11,6 +11,7 @@ import { syncNativeTheme } from './preload-theme.ts'
 import { syncWindowsAppearance } from './preload-windows.ts'
 import { installMandatoryUpdateOverlay } from './preload-mandatory-overlay.ts'
 import { createDesktopBrowserBridge } from './preload-browser.ts'
+import type { SocialLoginRequest } from './social-login.ts'
 import type { FileDragHandle } from '@deepseek-ai/dsh-util-file-drag'
 
 function createProductApi(): DshDesktopProductApi {
@@ -27,6 +28,11 @@ function createProductApi(): DshDesktopProductApi {
           return () => { ipcRenderer.off(DESKTOP_IPC.updatesChannelChanged, handle) }
         },
       }
+  const socialSidebar = process.platform === 'win32' ? {
+    acquire: (request: SocialLoginRequest) => ipcRenderer.invoke(DESKTOP_IPC.channelsSidebarAcquire, request),
+    result: (lease: string) => ipcRenderer.invoke(DESKTOP_IPC.channelsSidebarResult, lease),
+    release: (lease: string) => ipcRenderer.invoke(DESKTOP_IPC.browserRelease, lease),
+  } satisfies NonNullable<DshDesktopProductApi['socialSidebar']> : undefined
   return {
     protocolVersion: 1,
     ...(version ? { version } : {}),
@@ -38,10 +44,12 @@ function createProductApi(): DshDesktopProductApi {
     },
     browser: createDesktopBrowserBridge(),
     socialLogin: request => ipcRenderer.invoke(DESKTOP_IPC.socialLogin, request) as ReturnType<DshDesktopProductApi['socialLogin']>,
+    ...(socialSidebar && { channelsSidebar: socialSidebar, socialSidebar }),
     socialLoginQrEntry: true,
     socialLoginNativeChannels: process.platform === 'win32' || process.platform === 'darwin',
     socialChannelsAutomation: process.platform === 'win32',
     socialLoginXhsBrowse: true,
+    socialLoginDouyinCreatorBrowse: true,
     organizationBrowser: true,
     organizationPackageSaveAs: true,
     fileDrag: {

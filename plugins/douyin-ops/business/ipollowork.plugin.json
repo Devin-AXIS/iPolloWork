@@ -145,6 +145,11 @@
                 "type": "string",
                 "maxLength": 100
               },
+              "previewCoverId": {
+                "type": "string",
+                "description": "草稿本地预览封面的素材 ID，空值清除。",
+                "maxLength": 100
+              },
               "runKey": {
                 "type": "string",
                 "description": "本次草稿创建的稳定去重标识，即时发布与日程都适用；重试保持不变。不是草稿 id。",
@@ -163,7 +168,7 @@
         {
           "id": "publish-draft",
           "title": "发布抖音视频",
-          "description": "所有抖音发布的统一入口，先保存草稿再用返回的 draft.id 调用，创建可追踪记录。仅用户授权后执行；有 API 权限走 API，否则用已有账号的 browserTask，无需开放平台配置。operationKey 重试不变。网页发布必须 claim-browser-job → 浏览器操作 → finish-browser-job → get-job；验证码或不确定结果也必须记录，禁止跳过插件直接发布。",
+          "description": "所有抖音发布的统一入口，先保存草稿再用返回的 draft.id 调用，创建可追踪记录。仅用户授权后执行；browserOnly=true 时只建立已有账号的网页任务。其余请求按账号权限选择 API 或网页。operationKey 重试不变。网页发布必须 claim-browser-job → 浏览器操作 → finish-browser-job → get-job；验证码或不确定结果也必须记录，禁止跳过插件直接发布。",
           "effect": "write",
           "inputSchema": {
             "type": "object",
@@ -177,6 +182,10 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 100
+              },
+              "browserOnly": {
+                "type": "boolean",
+                "description": "只准备账号浏览器任务，由用户确认后执行。"
               },
               "operationKey": {
                 "type": "string",

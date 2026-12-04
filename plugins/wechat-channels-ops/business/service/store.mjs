@@ -31,6 +31,10 @@ export class Store {
       : this.db.prepare('SELECT data FROM records WHERE kind=? AND account_id=? ORDER BY updated_at DESC,rowid DESC LIMIT ?').all(kind, accountId, limit);
     return rows.map(row => JSON.parse(row.data));
   }
+  removeUnobservedVideos(accountId, observedIds) {
+    this.db.prepare(`DELETE FROM records WHERE kind='video' AND account_id=?
+      AND id NOT IN (SELECT value FROM json_each(?))`).run(accountId, JSON.stringify(observedIds));
+  }
   videoComments(accountId, videoId, syncJobId) {
     return this.db.prepare(`SELECT data FROM records
       WHERE kind='comment' AND account_id=? AND json_extract(data,'$.videoId')=?

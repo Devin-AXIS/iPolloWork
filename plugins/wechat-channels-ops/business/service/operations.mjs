@@ -74,9 +74,13 @@ export class Operations {
     const browserProfileId = text(input.browserProfileId, '浏览器环境', 36);
     const account = this.store.list('account', null, 50).find(item => item.browserProfileId === browserProfileId);
     if (!account) return { connected: false };
-    if (account.nativeChannels && !context.nativeChannels) return { connected: false, accountId: account.id };
+    if ((account.nativeChannels && !context.nativeChannels) || (account.channelsSidebar && !context.channelsSidebar)) {
+      return { connected: false, accountId: account.id };
+    }
     if (url.pathname === '/login.html' || url.pathname.startsWith('/platform/login')) {
-      if (account.status === 'verified') this.store.put('account', { ...account, status: 'expired', verifiedAt: null,
+      // A first visit to the new partition does not invalidate an existing WebView login.
+      if (account.status === 'verified' && !!account.channelsSidebar === !!context.channelsSidebar)
+        this.store.put('account', { ...account, status: 'expired', verifiedAt: null,
         verifiedSessionId: null, connectionError: '视频号登录已失效，请重新扫码登录', updatedAt: now() });
       return { connected: false, accountId: account.id };
     }
@@ -111,7 +115,7 @@ export class Operations {
     const saved = this.store.put('account', { ...account, name: account.autoNamed ? observedName : account.name,
       autoNamed: false, channelId: actualChannelId, observedName, status: 'verified', verifiedAt: now(),
       verifiedSessionId: context.sessionId, connectionError: '', updatedAt: now(),
-      ...(context.nativeChannels && { nativeChannels: true }) });
+      ...(context.nativeChannels && { nativeChannels: true, ...(context.channelsSidebar && { channelsSidebar: true }) }) });
     return { connected: true, accountId: saved.id };
   }
   verifyAccount(input, context) {
@@ -217,7 +221,7 @@ export class Operations {
       case 'save-draft': return this.saveDraft(input);
       case 'import-media': return { asset: await this.media.import(input.sourcePath) };
       case 'prepare-job': return this.prepareJob(input, context);
-      case 'get-job': return { job: record(this.store, 'job', input.jobId) };
+      case 'get-job': return this.jobs.get(input, context);
       case 'retry-job': {
         if (!context.workbenchOwner) fail('请在视频号运营台重新发起发布', 'forbidden');
         return this.jobs.retry(input);

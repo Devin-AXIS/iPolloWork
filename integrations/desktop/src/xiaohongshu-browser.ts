@@ -3,7 +3,7 @@ import { readdir, realpath, stat } from 'node:fs/promises'
 import { dirname, extname, isAbsolute, join, relative } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { z } from 'zod'
-import { socialBrowserPartition, socialLoginTree } from './social-login.ts'
+import { socialBrowserPartition, socialLoginTree, xiaohongshuAccountId } from './social-login.ts'
 
 const creator = 'https://creator.xiaohongshu.com'
 const community = 'https://www.xiaohongshu.com'
@@ -33,8 +33,17 @@ function platformUrl(raw: string): URL | undefined {
   if (url && !url.username && !url.password && [creator, community].includes(url.origin)) return url
 }
 
+/** The community profile search may percent-encode a keyword before its router encodes it again. */
+function matchesSearchKeyword(params: URLSearchParams, expected: string): boolean {
+  const [keyword, duplicate] = params.getAll('keyword')
+  if (keyword === undefined || duplicate !== undefined) return false
+  if (keyword === expected) return true
+  try { return decodeURIComponent(keyword) === expected }
+  catch { return false }
+}
+
 /** Runs in an isolated world on the platform page. It reads visible controls and never sees host storage. */
-function visiblePage(command: string, expected: string = '', currentText?: string) {
+function visiblePage(command: string, expected: string, currentText: string | null, matchesKeyword: typeof matchesSearchKeyword) {
   const visible = (element: Element) => {
     const style = getComputedStyle(element)
     return element.getClientRects().length > 0 && style.visibility === 'visible' && style.display !== 'none'
@@ -147,9 +156,8 @@ function visiblePage(command: string, expected: string = '', currentText?: strin
     return document.activeElement === field && field.value === expected
   }
   if (command === 'search-page' || command === 'search-control' || command === 'search-scroll' || command === 'search') {
-    const [keyword, duplicate] = new URLSearchParams(location.search).getAll('keyword')
     if (location.origin !== 'https://www.xiaohongshu.com' || !/^\/search_result\/?$/.test(location.pathname) ||
-        keyword !== expected || duplicate !== undefined) return null
+        !matchesKeyword(new URLSearchParams(location.search), expected)) return null
     if (command === 'search-page') return true
     if (command === 'search-control') {
       const target = currentText && control(currentText)
@@ -167,15 +175,46 @@ function visiblePage(command: string, expected: string = '', currentText?: strin
   }
   if (command === 'analytics-navigation') {
     if (location.origin !== 'https://creator.xiaohongshu.com') return null
-    if (expected === '已发布' && !/^\/new\/note-manager\/?$/.test(location.pathname)) return null
+    const worksTab = expected === '已发布' || expected === '审核中'
+    if (worksTab && !/^\/new\/note-manager\/?$/.test(location.pathname)) return null
     const selector = expected === '数据看板' ? '.d-sub-menu__header'
       : expected === '笔记管理' ? '.menu-title-wrapper'
-        : expected === '已发布' ? '.tab-list > .tab-item'
+        : worksTab ? '.tab-list > .tab-item'
           : '.d-sub-menu__content .d-menu-item .d-menu-item__title'
     const targets = Array.from(document.querySelectorAll<HTMLElement>(selector)).filter(node => visible(node) && label(node) === expected)
     if (targets.length !== 1 || targets[0]!.closest('[disabled], [aria-disabled=true]')) return null
     targets[0]!.click()
     return true
+  }
+  const publishedCards = (tab = '已发布') => {
+    if (location.origin !== 'https://creator.xiaohongshu.com' || !/^\/new\/note-manager\/?$/.test(location.pathname)) return null
+    const published = [...document.querySelectorAll('.tab-list > .tab-item.tab-item--active')]
+      .some(active => visible(active) && label(active) === tab)
+    if (!published) return null
+    const cards = [...document.querySelectorAll('.notes-container .note-card')].filter(visible)
+    if (cards.length) return cards
+    const empty = [...document.querySelectorAll('[data-empty], [class*="empty"], .notes-container .panel *')].some(node => visible(node) &&
+      /^(?:暂无笔记|暂无已发布笔记|没有已发布的笔记|没有找到相关笔记)[。！!]?$/.test(label(node)))
+    return empty ? [] : null
+  }
+  if (command === 'publish-record-times') {
+    const review = currentText === '审核中'
+    const cards = publishedCards(review ? '审核中' : '已发布')
+    if (!cards) return null
+    const times: number[] = []
+    for (const card of cards) {
+      const heading = card.querySelector('.note-card__title-group > span.note-card__title')
+      if (!heading || !visible(heading) || label(heading) !== expected) continue
+      const badge = card.querySelector('.note-card__tag')
+      const status = badge && visible(badge) ? label(badge) : ''
+      if (review ? status !== '审核中' : ['审核中', '未通过', '定时发布'].includes(status)) continue
+      const time = card.querySelector('.note-card__time')
+      const stamp = time && visible(time) ? label(time) : ''
+      const instant = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(stamp) ? Date.parse(stamp.replace(' ', 'T') + ':00') : NaN
+      if (!Number.isFinite(instant)) return null
+      times.push(instant)
+    }
+    return times
   }
   if (command === 'analytics') {
     if (location.origin !== 'https://creator.xiaohongshu.com') return null
@@ -187,21 +226,20 @@ function visiblePage(command: string, expected: string = '', currentText?: strin
     }
     if (expected === 'home') {
       if (!/^\/new\/home\/?$/.test(location.pathname)) return null
-      const totals = [...new Set(Array.from(document.querySelectorAll('.description-text > div')).flatMap(group => {
-        if (!visible(group)) return []
+      const groups = Array.from(document.querySelectorAll('.description-text > div')).flatMap(group => {
         const spans = Array.from(group.children).filter(node => node.tagName === 'SPAN' && visible(node))
-        if (spans.length !== 2 || label(spans[1]!) !== '粉丝数') return []
-        const followers = exact(label(spans[0]!))
-        return followers === null ? [] : [followers]
-      }))]
-      return totals.length === 1 ? { followers: totals[0]! } : null
+        return visible(group) && spans.length === 2 ? [{ label: label(spans[1]!), count: exact(label(spans[0]!)) }] : []
+      })
+      const total = (names: string[]) => {
+        const values = [...new Set(groups.flatMap(item => names.includes(item.label) && item.count !== null ? [item.count] : []))]
+        return values.length === 1 ? values[0] : null
+      }
+      return { followers: total(['粉丝数', '粉丝']), likes: total(['获赞数', '获赞']), collections: total(['收藏数', '收藏']) }
     }
     if (expected === 'works') {
-      if (!/^\/new\/note-manager\/?$/.test(location.pathname)) return null
-      const published = [...document.querySelectorAll('.tab-list > .tab-item.tab-item--active')]
-        .some(tab => visible(tab) && label(tab) === '已发布')
-      if (!published) return null
-      const articles = [...document.querySelectorAll('.notes-container .note-card')].filter(visible).slice(0, 200).flatMap(card => {
+      const cards = publishedCards()
+      if (!cards) return null
+      const articles = cards.slice(0, 200).flatMap(card => {
         const heading = card.querySelector('.note-card__title-group > span.note-card__title')
         if (!heading || !visible(heading)) return []
         const title = label(heading).slice(0, 200)
@@ -220,7 +258,7 @@ function visiblePage(command: string, expected: string = '', currentText?: strin
           comments: statValue('M3.18233 10.985C3.35772 11.2674'),
         }]
       })
-      return articles.length ? { articles, worksObserved: true } : null
+      return articles.length || !cards.length ? { articles, worksObserved: true } : null
     }
     const lines = text.split('\n').map(line => line.trim())
     const lookup = (names: string[]) => {
@@ -271,14 +309,14 @@ function visiblePage(command: string, expected: string = '', currentText?: strin
     })
     return { results, empty: /(?:未找到相关笔记|没有找到相关内容|暂无搜索结果)/.test(text) }
   }
-  if (command === 'editable' || command === 'selectEditable' || command === 'breakEditable') {
+  if (command === 'editable' || command === 'selectEditable' || command === 'breakEditable' || command === 'insertBody') {
     const query = expected === 'title' ? 'input[placeholder*="标题"], textarea[placeholder*="标题"]'
       : expected === 'body' ? '#post-textarea, [contenteditable=true][data-placeholder*="正文"], [contenteditable=true].tiptap, textarea[placeholder*="正文"]'
         : '#content-textarea, div[contenteditable=true][placeholder*="评论"], textarea[placeholder*="评论"], [contenteditable=true][data-placeholder*="说点"]'
     const field = Array.from(document.querySelectorAll<HTMLElement>(query)).find(element => visible(element) &&
       (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element.isContentEditable))
     if (!field) return null
-    field.focus()
+    if (command !== 'editable') field.focus()
     const textField = field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement
     const content = textField ? field.value : field.innerText
     const hasEmbeddedContent = !textField && Boolean(field.querySelector('[contenteditable=false], img, video, audio, iframe'))
@@ -286,8 +324,9 @@ function visiblePage(command: string, expected: string = '', currentText?: strin
       if (textField || !field.contains(getSelection()?.focusNode ?? null)) return null
       return document.execCommand('insertLineBreak')
     }
-    if (command === 'selectEditable') {
-      if (content !== currentText || hasEmbeddedContent) return null
+    if (command === 'selectEditable' || command === 'insertBody') {
+      const insertion = command === 'insertBody' && currentText ? JSON.parse(currentText) as { before: string; text: string } : undefined
+      if (content !== (insertion?.before ?? currentText) || hasEmbeddedContent) return null
       if (textField) field.select()
       else {
         const selection = getSelection()
@@ -297,9 +336,48 @@ function visiblePage(command: string, expected: string = '', currentText?: strin
         selection.removeAllRanges()
         selection.addRange(range)
       }
-      return true
+      if (!insertion) return true
+      if (textField || expected !== 'body') return null
+      // One native editing transaction keeps reactive editors from re-rendering between lines.
+      const markup = document.createElement('div')
+      const lines = insertion.text.split('\n')
+      const creatorEditor = field.classList.contains('tiptap') || Boolean(field.querySelector('p.editor-paragraph'))
+      for (const [index, line] of lines.entries()) {
+        if (creatorEditor) {
+          // The creator converts inline breaks from HTML insertion to spaces.
+          const paragraph = document.createElement('p')
+          paragraph.append(line ? document.createTextNode(line) : document.createElement('br'))
+          markup.append(paragraph)
+        } else {
+          if (index > 0) markup.append(document.createElement('br'))
+          markup.append(document.createTextNode(line))
+        }
+      }
+      return document.execCommand('insertHTML', false, markup.innerHTML)
     }
-    return { content, hasEmbeddedContent, richText: !textField, maxLength: textField ? field.maxLength : -1 }
+    // innerText can add layout gaps between paragraphs. Read the explicit paragraph and break nodes as well.
+    let paragraphText: string | undefined
+    if (expected === 'body' && !textField && !hasEmbeddedContent && field.children.length) {
+      const children = Array.from(field.childNodes).filter(node => node.nodeType !== 3 || node.textContent?.trim())
+      if (children.length && children.every(node => node instanceof HTMLElement && /^(P|DIV)$/.test(node.tagName))) {
+        const paragraphs = children.map(node => {
+          const pieces = Array.from(node.childNodes)
+          if (pieces.length === 1 && pieces[0] instanceof HTMLBRElement) return ''
+          const textPieces = pieces.map(piece => {
+            if (piece instanceof HTMLBRElement)
+              return piece === pieces.at(-1) && piece.classList.contains('ProseMirror-trailingBreak') ? '' : '\n'
+            // The topic suggestion decorates the existing text while the caret is next to it.
+            if (piece.nodeType === 3 || (piece instanceof HTMLElement && piece.tagName === 'SPAN' &&
+              piece.classList.contains('suggestion') && visible(piece) && Array.from(piece.childNodes).every(child => child.nodeType === 3)))
+              return piece.textContent ?? ''
+            return undefined
+          })
+          return textPieces.every(piece => piece !== undefined) ? textPieces.join('') : undefined
+        })
+        if (paragraphs.every(paragraph => paragraph !== undefined)) paragraphText = paragraphs.join('\n')
+      }
+    }
+    return { content, paragraphText, hasEmbeddedContent, richText: !textField, maxLength: textField ? field.maxLength : -1 }
   }
   if (command === 'commentCount') {
     return Array.from(document.querySelectorAll('.comment-item, [data-comment-id]')).filter(element =>
@@ -323,7 +401,7 @@ function observedIdentity(tree: string) {
   if (index < 0) return null
   const number = rows[index]!.replace(label, '') || rows[index + (/^[:：]$/.test(rows[index + 1] ?? '') ? 2 : 1)]
   const brand = rows.indexOf('创作服务平台')
-  return number ? { number, name: brand >= 0 ? rows[brand + 1] : undefined } : null
+  return number && xiaohongshuAccountId.test(number) ? { number, name: brand >= 0 ? rows[brand + 1] : undefined } : null
 }
 
 class BrowserBlocked extends Error {}
@@ -379,7 +457,8 @@ export class XiaohongshuBrowser {
       const page = async (command: string, argument?: string, currentText?: string) => {
         signal.throwIfAborted()
         if (!platformUrl(contents.getURL())) throw new BrowserBlocked('小红书页面不可用')
-        const code = '(' + visiblePage.toString() + ')(' + JSON.stringify(command) + ',' + JSON.stringify(argument ?? '') + ',' + JSON.stringify(currentText ?? null) + ')'
+        const code = '(' + visiblePage.toString() + ')(' + JSON.stringify(command) + ',' +
+          JSON.stringify(argument ?? '') + ',' + JSON.stringify(currentText ?? null) + ',(' + matchesSearchKeyword.toString() + '))'
         const value = await contents.executeJavaScriptInIsolatedWorld(1004, [{ code }], true)
         if (value?.blocked) throw new BrowserBlocked('小红书要求登录或完成页面验证，请在插件账号浏览器中处理')
         return value
@@ -412,20 +491,21 @@ export class XiaohongshuBrowser {
         const home = await page('analytics', 'home')
         const openedWorks = await page('analytics-navigation', '笔记管理')
         const published = openedWorks ? await poll(() => page('analytics-navigation', '已发布')) : null
-        let metrics = published ? await poll(() => page('analytics', 'works'), 35) : null
-        if (!metrics) {
+        const works = published ? await poll(() => page('analytics', 'works'), 35) : null
+        let metrics = null
+        try {
           const openContentAnalysis = () => page('analytics-navigation', '内容分析')
           const opened = await openContentAnalysis() || (await poll(() => page('analytics-navigation', '数据看板')) && await poll(openContentAnalysis))
-          if (opened) metrics = await poll(async () => {
-            const snapshot = await page('analytics')
-            return snapshot?.worksObserved === true || snapshot?.articles?.length ? snapshot : null
-          }, 35) ?? await page('analytics')
+          if (opened) metrics = await poll(() => page('analytics'), 35)
+        } catch (error) {
+          if (!(error instanceof BrowserBlocked) || signal.aborted ||
+            (!works && [home?.followers, home?.likes, home?.collections].every(value => value == null))) throw error
         }
         const followers = home?.followers ?? metrics?.followers ?? null
-        const likes = metrics?.likes ?? null
-        const collections = metrics?.collections ?? null
-        const articles = metrics?.articles ?? []
-        const worksObserved = metrics?.worksObserved === true || articles.length > 0
+        const likes = metrics?.likes ?? home?.likes ?? null
+        const collections = metrics?.collections ?? home?.collections ?? null
+        const articles = works?.articles ?? metrics?.articles ?? []
+        const worksObserved = works?.worksObserved === true || articles.length > 0
         if (followers === null && likes === null && collections === null && !worksObserved)
           throw new BrowserBlocked('数据页未显示可核对的账号或笔记数据')
         return { state: 'analytics', followers, likes, collections, articles, worksObserved,
@@ -447,9 +527,8 @@ export class XiaohongshuBrowser {
         }
         const onSearchPage = () => {
           const address = current()
-          const [keyword, duplicate] = address?.searchParams.getAll('keyword') ?? []
           return address?.origin === community && /^\/search_result\/?$/.test(address.pathname) &&
-            keyword === input.keyword && duplicate === undefined ? readSearch('search-page') : null
+            matchesSearchKeyword(address.searchParams, input.keyword) ? readSearch('search-page') : null
         }
         const verifyCommunity = async () => {
           if (!onCommunityPath('/explore')) open(community + '/explore')
@@ -565,27 +644,50 @@ export class XiaohongshuBrowser {
         return { state: 'complete', url: contents.getURL() }
       }
 
+      const approvedEditorText = (text: string) => text.replace(/\r\n?/g, '\n')
+      const editorMatches = (selector: 'title' | 'body' | 'comment', text: string, state: {
+        content: string; paragraphText?: string; hasEmbeddedContent: boolean; richText: boolean
+      } | null | undefined): boolean => {
+        if (!state || state.hasEmbeddedContent) return false
+        if (state.content === text) return true
+        if (selector !== 'body' || !state.richText) return false
+        const spaces = (value: string) => approvedEditorText(value).replace(/\u00A0/g, ' ')
+        return [state.content, state.paragraphText].some(value => value !== undefined && spaces(value) === spaces(text))
+      }
       const fill = async (selector: 'title' | 'body' | 'comment', text: string, uploadedNames: string[] = []) => {
         const label = { title: '标题', body: '正文', comment: '评论' }[selector]
-        const approvedText = text.replace(/\r\n?/g, '\n')
+        const approvedText = approvedEditorText(text)
         const field = await wait(() => page('editable', selector), '没有找到小红书' + label + '输入框')
-        if (field.content === approvedText && !field.hasEmbeddedContent) return
+        if (editorMatches(selector, approvedText, field)) return
         // Rich-text editors may display an empty paragraph or caret marker as text, and the creator can prefill the title from the upload name.
         const empty = selector === 'comment' ? !field.content : !field.content.replace(/\u200B/g, '').trim()
         const uploadTitle = uploadedNames.some(name => [name, name.slice(0, -extname(name).length)].some(value =>
           field.content === value || (field.maxLength > 0 && field.content === value.slice(0, field.maxLength))))
         if (field.hasEmbeddedContent || (!empty && !uploadTitle))
           throw new BrowserBlocked('小红书' + label + '输入框已有其他内容，请检查后重试')
-        if (!await page('selectEditable', selector, field.content))
-          throw new BrowserBlocked('小红书' + label + '输入框内容发生变化，请检查后重试')
-        // Chromium inserts multiline strings as paragraphs in rich editors, changing their visible line spacing.
-        const lines = field.richText ? approvedText.split('\n') : [approvedText]
-        for (const [index, line] of lines.entries()) {
-          if (index && !await page('breakEditable', selector)) throw new BrowserBlocked('无法在小红书' + label + '输入框保留换行')
-          if (line) await contents.insertText(line)
+        const inserted = selector === 'body' && field.richText &&
+          await page('insertBody', selector, JSON.stringify({ before: field.content, text: approvedText }))
+        if (!inserted) {
+          if (!await page('selectEditable', selector, field.content))
+            throw new BrowserBlocked('小红书' + label + '输入框内容发生变化，请检查后重试')
+          const lines = field.richText ? approvedText.split('\n') : [approvedText]
+          for (const [index, line] of lines.entries()) {
+            if (index && !await page('breakEditable', selector)) throw new BrowserBlocked('无法在小红书' + label + '输入框保留换行')
+            if (line) await contents.insertText(line)
+          }
         }
-        const updated = await page('editable', selector)
-        if (updated?.content !== approvedText || updated.hasEmbeddedContent) throw new BrowserBlocked('小红书' + label + '输入框未保留完整的任务内容')
+        let lastReadback: Awaited<ReturnType<typeof page>>
+        const retained = await poll(async () => {
+          lastReadback = await page('editable', selector)
+          return editorMatches(selector, approvedText, lastReadback)
+        }, 6)
+        if (retained) return
+        if (selector === 'body') {
+          if (!lastReadback) throw new BrowserBlocked('写入后小红书创作页的正文输入框消失了')
+          if (lastReadback.hasEmbeddedContent) throw new BrowserBlocked('写入后小红书正文出现了需要核对的嵌入内容')
+          if (!lastReadback.content.trim()) throw new BrowserBlocked('小红书创作页清空了刚写入的正文')
+        }
+        throw new BrowserBlocked('小红书' + label + '输入框未保留完整的任务内容')
       }
       if (input.action === 'comment') {
         const url = platformUrl(input.url)
@@ -613,6 +715,21 @@ export class XiaohongshuBrowser {
       }
 
       const paths = await this.mediaPaths(input.jobId, input.files, input.kind)
+      const publishedWorks = creator + '/new/note-manager'
+      const readPublicationTimes = async () => {
+        try {
+          await load(publishedWorks)
+          const times = async (tab: '已发布' | '审核中'): Promise<number[] | null> => {
+            const opened = await poll(() => page('analytics-navigation', tab), 10)
+            return opened ? poll(() => page('publish-record-times', input.title, tab), 12) : null
+          }
+          return { published: await times('已发布'), reviewing: await times('审核中') }
+        } catch {
+          signal.throwIfAborted()
+          return null
+        }
+      }
+      const priorPublications = await readPublicationTimes()
       await load(creator + '/publish/publish?source=official')
       await wait(() => page('click', input.kind === 'image' ? '上传图文' : '上传视频'), '创作平台没有显示相应的发布入口')
       await wait(() => this.upload(contents, paths), '创作平台没有显示素材上传控件')
@@ -621,20 +738,40 @@ export class XiaohongshuBrowser {
       await fill('body', body)
       const priorReceipt = await page('published')
       if (priorReceipt) throw new BrowserBlocked('发布页面已有成功回执，请先核对原操作')
+      let submittedAt = 0
       await wait(async () => {
         signal.throwIfAborted()
         const address = platformUrl(contents.getURL())
         if (address?.origin !== creator || !/^\/(?:new\/)?publish(?:\/|$)/.test(address.pathname))
           throw new BrowserBlocked('创作平台发布页面已发生变化')
+        if (!editorMatches('title', approvedEditorText(input.title), await page('editable', 'title')))
+          throw new BrowserBlocked('提交前小红书标题与确认内容不一致')
+        if (!editorMatches('body', approvedEditorText(body), await page('editable', 'body')))
+          throw new BrowserBlocked('提交前小红书正文与确认内容不一致')
         submitted = true
-        const clicked = await page('click', '发布')
+        submittedAt = Date.now()
+        const component = await this.submitPublishComponent(contents)
+        const clicked = component ?? await page('click', '发布')
         if (!clicked) submitted = false
         return clicked
       }, '素材未就绪或找不到发布按钮', 70)
-      const receipt = await wait(() => page('published'), '提交后没有看到小红书的发布回执', 35)
-      const result = platformUrl(receipt.link || receipt.page)
-      if (!result) throw new BrowserBlocked('小红书未提供可核对的回执地址')
-      return { state: 'complete', url: result.href }
+      const receipt = await poll(() => page('published'), 35)
+      const result = receipt && platformUrl(receipt.link || receipt.page)
+      if (result) return { state: 'complete', url: result.href }
+      if (priorPublications && submittedAt) {
+        const recent = await readPublicationTimes()
+        const submittedMinute = Math.floor(submittedAt / 60_000) * 60_000
+        const nowMinute = Math.floor(Date.now() / 60_000) * 60_000
+        const priorTimes = [...(priorPublications.published ?? []), ...(priorPublications.reviewing ?? [])]
+        const isNew = (time: number) => time >= submittedMinute && time <= nowMinute && !priorTimes.includes(time)
+        const published = priorPublications.published && recent?.published?.filter(isNew)
+        const reviewing = priorPublications.reviewing && recent?.reviewing?.filter(isNew)
+        const publishedCount = published?.length ?? 0
+        const reviewingCount = reviewing?.length ?? 0
+        if (publishedCount === 1 && reviewingCount === 0) return { state: 'complete', url: publishedWorks }
+        if (reviewingCount === 1 && publishedCount === 0) return { state: 'reviewing' }
+      }
+      throw new BrowserBlocked('提交后没有看到小红书的发布回执')
     } catch (error) {
       return { state: submitted ? 'unknown' : 'blocked',
         message: error instanceof BrowserBlocked ? error.message : signal.aborted ? '网页操作已停止或超时' : '小红书页面暂时不可用' }
@@ -652,6 +789,47 @@ export class XiaohongshuBrowser {
       const tree = await debug.sendCommand('Accessibility.getFullAXTree')
       return socialLoginTree(tree.nodes, 'xiaohongshu-ops')
     } finally { if (debug.isAttached()) debug.detach() }
+  }
+
+  private async submitPublishComponent(contents: WebContents): Promise<boolean | null> {
+    const address = platformUrl(contents.getURL())
+    if (address?.origin !== creator || !/^\/(?:new\/)?publish(?:\/|$)/.test(address.pathname)) return false
+    const debug = contents.debugger
+    debug.attach('1.3')
+    const objectGroup = 'ipollo-xhs-publish-button'
+    try {
+      const { root } = await debug.sendCommand('DOM.getDocument', { depth: 1 })
+      const { nodeIds } = await debug.sendCommand('DOM.querySelectorAll', {
+        nodeId: root.nodeId, selector: '.publish-page-content > xhs-publish-btn',
+      })
+      if (nodeIds.length !== 1) return nodeIds.length ? false : null
+      // The creator editor renders the visible publish control in a closed shadow root.
+      const tree = await debug.sendCommand('Accessibility.queryAXTree', {
+        nodeId: nodeIds[0], accessibleName: '发布', role: 'button',
+      }) as { nodes: Array<{ ignored: boolean; backendDOMNodeId?: number;
+        name?: { value?: string }; properties?: Array<{ name: string; value?: { value?: boolean } }> }> }
+      const buttons = tree.nodes.filter(node => !node.ignored && node.name?.value === '发布' && node.backendDOMNodeId &&
+        !node.properties?.some(property => property.name === 'disabled' && property.value?.value === true))
+      if (buttons.length !== 1) return false
+      const { object } = await debug.sendCommand('DOM.resolveNode', { backendNodeId: buttons[0]!.backendDOMNodeId, objectGroup })
+      if (!object.objectId || contents.getURL() !== address.href) return false
+      const { result } = await debug.sendCommand('Runtime.callFunctionOn', {
+        objectId: object.objectId, returnByValue: true,
+        functionDeclaration: String(function (this: HTMLButtonElement) {
+          if (this.tagName !== 'BUTTON' || this.disabled || this.getAttribute('aria-disabled') === 'true' ||
+              this.innerText.trim() !== '发布' || !this.isConnected || !this.getClientRects().length ||
+              getComputedStyle(this).visibility !== 'visible' || getComputedStyle(this).pointerEvents === 'none') return false
+          this.click()
+          return true
+        }),
+      })
+      return result?.value === true
+    } finally {
+      if (debug.isAttached()) {
+        try { await debug.sendCommand('Runtime.releaseObjectGroup', { objectGroup }) }
+        finally { debug.detach() }
+      }
+    }
   }
 
   private async upload(contents: WebContents, files: string[]): Promise<boolean> {

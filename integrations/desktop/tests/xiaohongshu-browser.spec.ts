@@ -24,7 +24,9 @@ const image = 'fixture-image.png'
 const resultUrl = 'https://www.xiaohongshu.com/explore/fixture123'
 const bodyText = '第一段文案\n\n第二段文案\n#图片话题'
 
-async function publish(initialBody: string, initialTitle = image.slice(0, -4)) {
+async function publish(initialBody: string, initialTitle = image.slice(0, -4), component: 'absent' | 'ready' | 'disabled' = 'absent',
+  confirmation: 'toast' | 'new-card' | 'old-card' | 'two-cards' | 'review-card' | 'old-review-card' = 'toast',
+  editor: 'plain' | 'paragraphs' | 'creator' | 'cleared' | 'truncated' | 'changed' = 'plain') {
   const root = await mkdtemp(join(tmpdir(), 'xhs-publish-fixture-'))
   try {
     const media = join(root, 'xiaohongshu-ops', 'media', jobId)
@@ -41,6 +43,32 @@ async function publish(initialBody: string, initialTitle = image.slice(0, -4)) {
       getAttribute() { return null }
       closest() { return null }
     }
+    class Break extends Element {
+      nodeType = 1
+      classList = { contains: (name: string) => name === 'ProseMirror-trailingBreak' }
+    }
+    class Text {
+      nodeType = 3
+      constructor(public textContent: string) {}
+    }
+    class Suggestion extends Element {
+      tagName = 'SPAN'
+      readonly nodeType = 1
+      classList = { contains: (name: string) => name === 'suggestion' }
+      get textContent() { return this.innerText }
+      get childNodes() { return [new Text(this.innerText)] }
+    }
+    class Paragraph extends Element {
+      nodeType = 1
+      tagName = 'P'
+      childNodes: Array<Text | Break | Suggestion>
+      constructor(line: string, decorateTopic = false) {
+        super(line)
+        const topic = decorateTopic && /#[^#\s]+$/.exec(line)
+        this.childNodes = topic ? [new Text(line.slice(0, topic.index)), new Suggestion(topic[0])]
+          : line ? [new Text(line), new Break('')] : [new Break('')]
+      }
+    }
     class Input extends Element {
       value = initialTitle
       maxLength = 20
@@ -49,7 +77,10 @@ async function publish(initialBody: string, initialTitle = image.slice(0, -4)) {
     }
     class Textarea extends Input {}
     class Body extends Element {
+      classList = { contains: (name: string) => editor === 'creator' && name === 'tiptap' }
       isContentEditable = true
+      children: Paragraph[] = []
+      get childNodes() { return this.children }
       focus() { [focused, selected] = [this, false] }
       querySelector() { return null }
       contains(node: unknown) { return node === this }
@@ -61,16 +92,58 @@ async function publish(initialBody: string, initialTitle = image.slice(0, -4)) {
     const receipt = () => Object.assign(new Element('发布成功'), { querySelectorAll() {
       return [Object.assign(new Element('查看笔记'), { href: resultUrl })]
     } })
+    const confirmedTitle = '已确认的标题'
+    const minute = new Date(Math.floor(Date.now() / 60_000) * 60_000)
+    const twoDigits = (n: number) => String(n).padStart(2, '0')
+    const timestamp = [minute.getFullYear(), twoDigits(minute.getMonth() + 1), twoDigits(minute.getDate())].join('-') +
+      ' ' + [twoDigits(minute.getHours()), twoDigits(minute.getMinutes())].join(':')
+    let activeTab = '已发布'
+    const publishedTab = Object.assign(new Element('已发布'), { click() { activeTab = '已发布' } })
+    const reviewTab = Object.assign(new Element('审核中'), { click() { activeTab = '审核中' } })
+    const card = (text: string) => Object.assign(new Element(''), { querySelector(selector: string) {
+      return new Element(selector === '.note-card__time' ? timestamp : selector === '.note-card__tag' ? activeTab : text)
+    } })
     const globals = {
       URL,
       HTMLInputElement: Input,
       HTMLTextAreaElement: Textarea,
+      HTMLElement: Element,
+      HTMLBRElement: Break,
       getComputedStyle: () => ({ visibility: 'visible', display: 'block' }),
       getSelection: () => ({ focusNode: focused, removeAllRanges() {}, addRange() { selected = true } }),
       document: {
         body: { innerText: '' },
         createRange: () => ({ selectNodeContents() {} }),
-        execCommand(command: string) {
+        createTextNode: (value: string) => new Text(value),
+        createElement(tag: string) {
+          const makeNode = () => ({ className: '', outerHTML: '', innerHTML: '' })
+          if (tag === 'br') return Object.assign(new Break(''), {
+            className: '', get outerHTML() { return '<br>' },
+          })
+          const nodes: Array<Text | ReturnType<typeof makeNode>> = []
+          return { className: '', append: (node: Text | ReturnType<typeof makeNode>) => nodes.push(node),
+            get outerHTML() { return '<' + tag + ' class="' + this.className + '">' + this.innerHTML + '</' + tag + '>' },
+            get innerHTML() {
+              return nodes.map(node => node instanceof Text ? node.textContent.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+                : node instanceof Break && node.className ? '<br class="' + node.className + '">' : node.outerHTML).join('')
+            } }
+        },
+        execCommand(command: string, _showUI?: boolean, html?: string) {
+          if (command === 'insertHTML' && focused instanceof Body && html !== undefined) {
+            const decode = (value: string) => value.replaceAll('&lt;', '<').replaceAll('&amp;', '&')
+            if (editor === 'creator') {
+              const paragraphs = Array.from(html.matchAll(/<p class="">([^]*?)<\/p>/g))
+              focused.children = paragraphs.map((p, index) => new Paragraph(decode(p[1]!.replace(/^<br>$/, '')), index === paragraphs.length - 1))
+              focused.innerText = focused.children.map(p => p.innerText).join('\n\n')
+              return true
+            }
+            const text = decode(html.replaceAll('<br>', '\n'))
+            if (editor === 'paragraphs') {
+              focused.children = text.split('\n').map(line => new Paragraph(line.replaceAll(' ', '\u00A0')))
+              focused.innerText = focused.children.map(paragraph => paragraph.innerText).join('\n\n')
+            } else focused.innerText = editor === 'truncated' ? text.slice(0, -2) : editor === 'cleared' ? '' : text
+            return true
+          }
           if (command !== 'insertLineBreak' || !(focused instanceof Body)) return false
           focused.innerText += '\n'
           return true
@@ -79,7 +152,23 @@ async function publish(initialBody: string, initialTitle = image.slice(0, -4)) {
           if (query.startsWith('button,')) return controls
           if (query.startsWith('input[placeholder')) return [title]
           if (query.startsWith('#post-textarea')) return [body]
-          if (query.startsWith('[role=status]') && submitted) return [receipt()]
+          if (query.startsWith('[role=status]')) {
+            if (!submitted && editor === 'changed') body.innerText = body.innerText.slice(0, -2)
+            if (submitted && confirmation === 'toast') return [receipt()]
+          }
+          if (new URL(url).pathname === '/new/note-manager') {
+            if (query === '.tab-list > .tab-item') return [publishedTab, reviewTab]
+            if (query === '.tab-list > .tab-item.tab-item--active') return [activeTab === '审核中' ? reviewTab : publishedTab]
+            if (query.startsWith('[data-empty]')) return [new Element('没有找到相关笔记')]
+            if (query === '.notes-container .note-card') {
+              if (activeTab === '审核中') return confirmation === 'old-review-card' || (submitted && confirmation === 'review-card')
+                ? [card(confirmedTitle)] : []
+              if (confirmation === 'old-card') return [card(confirmedTitle)]
+              if (submitted && confirmation === 'new-card') return [card(confirmedTitle)]
+              if (submitted && confirmation === 'two-cards') return [card(confirmedTitle), card(confirmedTitle)]
+              return [card('另一条已发布的笔记')]
+            }
+          }
           return []
         },
       },
@@ -98,12 +187,21 @@ async function publish(initialBody: string, initialTitle = image.slice(0, -4)) {
       },
       debugger: {
         attach() {}, isAttached: () => true, detach() {},
-        async sendCommand(method: string) {
+        async sendCommand(method: string, arguments_: { selector?: string } = {}) {
           if (method === 'Accessibility.getFullAXTree') return { nodes: ['创作服务平台', '创作者', '小红书号：fixture'].map(value => ({
             role: { value: 'StaticText' }, name: { value },
           })) }
           if (method === 'DOM.getDocument') return { root: { nodeId: 1 } }
-          if (method === 'DOM.querySelectorAll') return { nodeIds: [42] }
+          if (method === 'DOM.querySelectorAll') {
+            return { nodeIds: arguments_.selector === 'input[type=file]' ? [42] : component === 'absent' ? [] : [43] }
+          }
+          if (method === 'Accessibility.queryAXTree') return { nodes: [{ name: { value: '发布' }, backendDOMNodeId: 56,
+            properties: component === 'disabled' ? [{ name: 'disabled', value: { value: true } }] : [] }] }
+          if (method === 'DOM.resolveNode') return { object: { objectId: 'visible-platform-publish' } }
+          if (method === 'Runtime.callFunctionOn') {
+            submitted++
+            return { result: { value: true } }
+          }
         },
       },
     })
@@ -122,6 +220,49 @@ it('replaces the upload filename and empty editor markup with the approved multi
   expect(await publish('\n\u200B')).toEqual({
     result: { state: 'complete', url: resultUrl }, title: '已确认的标题', body: bodyText, submitted: 1,
   })
+})
+
+it('verifies paragraphs, native trailing caret breaks and browser spacing without losing the approved text', async () => {
+  expect(await publish('', undefined, 'ready', 'toast', 'paragraphs')).toMatchObject({
+    result: { state: 'complete', url: resultUrl }, submitted: 1,
+  })
+})
+
+it('preserves creator paragraphs and an inline topic suggestion when checking the exact text', async () => {
+  expect(await publish('', undefined, 'ready', 'toast', 'creator')).toMatchObject({
+    result: { state: 'complete', url: resultUrl }, submitted: 1,
+  })
+})
+
+it('keeps the publish control untouched when the editor clears, truncates or changes the confirmed body', async () => {
+  expect(await publish('', undefined, 'ready', 'toast', 'cleared')).toMatchObject({
+    result: { state: 'blocked', message: '小红书创作页清空了刚写入的正文' }, submitted: 0,
+  })
+  expect(await publish('', undefined, 'ready', 'toast', 'truncated')).toMatchObject({
+    result: { state: 'blocked', message: '小红书正文输入框未保留完整的任务内容' }, submitted: 0,
+  })
+  expect(await publish('', undefined, 'ready', 'toast', 'changed')).toMatchObject({
+    result: { state: 'blocked', message: '提交前小红书正文与确认内容不一致' }, submitted: 0,
+  })
+})
+
+it('submits once through the official component and waits when its publish button is disabled', async () => {
+  expect(await publish('', undefined, 'ready')).toMatchObject({ result: { state: 'complete', url: resultUrl }, submitted: 1 })
+  expect(await publish('', undefined, 'disabled')).toMatchObject({ result: { state: 'blocked' }, submitted: 0 })
+})
+
+it('verifies a new unique published card when the editor does not show a receipt', async () => {
+  expect(await publish('', undefined, 'ready', 'new-card')).toMatchObject({
+    result: { state: 'complete', url: 'https://creator.xiaohongshu.com/new/note-manager' }, submitted: 1,
+  })
+  for (const kind of ['old-card', 'two-cards'] as const) {
+    expect(await publish('', undefined, 'ready', kind)).toMatchObject({ result: { state: 'unknown' }, submitted: 1 })
+  }
+})
+
+it('recognizes a new official review card and excludes a pre-existing same-title card', async () => {
+  expect(await publish('', undefined, 'ready', 'review-card')).toMatchObject({ result: { state: 'reviewing' }, submitted: 1 })
+  expect(await publish('', undefined, 'ready', 'old-review-card')).toMatchObject({ result: { state: 'unknown' }, submitted: 1 })
 })
 
 it('blocks a publish when the platform restored unrelated title or body content', async () => {
@@ -217,6 +358,12 @@ it('uses the verified own-profile search box when the direct search fails', asyn
   expect(inputEvents).toEqual(['text', 'keyDown', 'keyUp'])
 }, 12_000)
 
+it('accepts the same profile-search keyword when the website percent-encodes it twice', async () => {
+  const { result, inputEvents } = await readCommunitySearch(true, 'fixture', encodeURIComponent('关键词'))
+  expect(result).toMatchObject({ state: 'found', results: [{ url: resultUrl, title: '关键词对应的帖子' }] })
+  expect(inputEvents).toEqual(['text', 'keyDown', 'keyUp'])
+}, 12_000)
+
 it('does not search when the community account differs from the bound account', async () => {
   const { result, inputEvents, visits } = await readCommunitySearch(true, 'different-profile')
   expect(result).toEqual({ state: 'blocked', message: '小红书社区登录了其他账号，请在账号浏览器切换回所选账号后重试' })
@@ -270,7 +417,9 @@ async function readAnalytics(followers: string, showWorks = false) {
     async executeJavaScriptInIsolatedWorld(_world: number, [{ code }]: [{ code: string }]) {
       return runInNewContext(code, {
         URL, location: new URL(url), getComputedStyle: () => ({ visibility: 'visible', display: 'block' }),
-        document: { body: { innerText: url === home ? '近7日\n粉丝数\n99' : '笔记数据\n近30日\n粉丝数\n102' },
+        document: { body: { innerText: url === home ? '近7日\n粉丝数\n99'
+          : url.endsWith('/statistics/content') && showWorks ? '累计获赞\n425\n累计收藏\n67'
+          : '笔记数据\n近30日\n粉丝数\n102' },
           querySelectorAll(selector: string) {
             if (selector === '.description-text > div' && url === home) return profileTotals
             if (selector === '.d-sub-menu__header') return [header]
@@ -310,12 +459,12 @@ it('does not reinterpret abbreviated or malformed counts or period changes as an
   }
 })
 
-it('recognizes published work cards, maps metrics by icon, and preserves absent links and unknown counters', async () => {
+it('reads cumulative dashboard metrics even when published works were already observed', async () => {
   expect(await readAnalytics('0', true)).toEqual({
     result: { state: 'analytics', actualAccount: '创作者', actualProfileId: 'fixture',
-      followers: 0, likes: null, collections: null, worksObserved: true,
+      followers: 0, likes: 425, collections: 67, worksObserved: true,
       articles: [{ title: '测试笔记', url: '', views: 0, likes: 25, collections: null, comments: 3 }] },
-    navigation: ['笔记管理', '已发布'],
+    navigation: ['笔记管理', '已发布', '数据看板', '内容分析'],
   })
 })
 

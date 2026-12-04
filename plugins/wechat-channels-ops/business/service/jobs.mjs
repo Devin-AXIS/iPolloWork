@@ -1,9 +1,18 @@
 import { text, now, record, officialUrl } from './validation.mjs';
 import { fail } from './media.mjs';
+import { createHash } from 'node:crypto';
+import { createReadStream } from 'node:fs';
 
 const ACTIVE = ['running', 'submitting'];
 const METRICS = ['plays', 'likes', 'comments', 'shares', 'favorites'];
 const writeJob = job => job.type === 'publish' || job.type === 'reply';
+const normalizeCaption = value => value.normalize('NFC').replace(/\s+/g, '');
+const caption = job => normalizeCaption([job.payload.description, job.payload.topics].filter(Boolean).join(' '));
+async function digest(file) {
+  const hash = createHash('sha256');
+  for await (const chunk of createReadStream(file)) hash.update(chunk);
+  return hash.digest('hex');
+}
 function checkAttempt(job, attempt) {
   if (job.attempt !== attempt) fail('任务已开始新的尝试，请刷新状态', 'conflict');
 }
@@ -29,34 +38,79 @@ export class Jobs {
     if (account.status !== 'verified' || !account.verifiedAt ||
       Date.now() - Date.parse(account.verifiedAt) > 15 * 60_000) fail('请重新核验登录身份');
   }
-  async claim(input, context) {
+  get(input, context) {
+    const job = record(this.store, 'job', input.jobId);
+    if (!context.trusted || !context.nativeAutomation || !context.sessionId || job.status !== 'prepared' || !writeJob(job))
+      return { job };
+    const account = record(this.store, 'account', job.accountId);
+    if (!account.nativeChannels) return { job };
+    return this.#checkAndClaim(job, account, job.attempt, context, null);
+  }
+  claim(input, context) {
     const job = record(this.store, 'job', input.jobId), account = record(this.store, 'account', job.accountId);
     if (account.nativeChannels && !context.nativeAutomation) fail('领取此任务需要视频号账号浏览器');
     this.identity(account, input, context);
-    checkAttempt(job, input.attempt);
+    return this.#checkAndClaim(job, account, input.attempt, context, input.profileId);
+  }
+  async #checkAndClaim(job, account, attempt, context, profileId) {
+    checkAttempt(job, attempt);
     if (!['prepared', 'blocked'].includes(job.status)) fail('任务不处于待执行状态，不可重复领取');
     if (job.sessionId && job.sessionId !== context.sessionId && !(account.nativeChannels && job.status === 'prepared'))
       fail('任务已绑定其他会话');
     const reading = job.type === 'sync-videos' || job.type === 'sync-comments';
-    const blockedClaim = () => {
-      const blocker = this.store.list('job', account.id, 1000).find(other => other.id !== job.id &&
-        (ACTIVE.includes(other.status) || (!reading && other.status === 'uncertain')));
-      if (blocker) return { job, queued: true, retryAfterMs: 2000, blockedByJobId: blocker.id,
-        blockedByStatus: blocker.status, requiresReconciliation: blocker.status === 'uncertain' };
-    };
-    const queued = blockedClaim();
-    if (queued) return queued;
+    const accountJobs = () => this.store.list('job', account.id, 1000).filter(other => other.id !== job.id);
+    const checked = new Map(), reused = [];
+    const description = normalizeCaption(job.payload.description ?? '');
+    const queued = blocker => ({ job, queued: true, retryAfterMs: 2000, blockedByJobId: blocker.id,
+      blockedByStatus: blocker.status, requiresReconciliation: blocker.status === 'uncertain' });
+    const initial = accountJobs();
+    const active = initial.find(other => ACTIVE.includes(other.status));
+    if (active) return queued(active);
+    const unresolved = reading ? [] : initial.filter(other => other.status === 'uncertain');
+    let media, fingerprint;
+    for (const other of unresolved) {
+      if (!account.nativeChannels || job.type !== 'publish' || other.type !== 'publish'
+        || job.payload.draftId === other.payload.draftId
+        || !caption(job) || !caption(other) || caption(job) === caption(other)) return queued(other);
+      let sameVideo = job.payload.assetId === other.payload.assetId;
+      if (!sameVideo) {
+        try {
+          media ??= await this.media.path(job.payload.assetId);
+          const prior = await this.media.path(other.payload.assetId);
+          if (media.asset.size === prior.asset.size) {
+            fingerprint ??= await digest(media.path);
+            sameVideo = await digest(prior.path) === fingerprint;
+          }
+        } catch {
+          return queued(other);
+        }
+      }
+      if (sameVideo) {
+        const priorDescription = normalizeCaption(other.payload.description ?? '');
+        if (!description || !priorDescription || description === priorDescription) return queued(other);
+        reused.push(other);
+      }
+      checked.set(other.id, other.updatedAt);
+    }
     const mediaPaths = [];
     for (const id of [job.payload.assetId, job.payload.coverId].filter(Boolean)) mediaPaths.push((await this.media.path(id)).path);
     // Async media checks may yield to another claimant. Recheck atomically.
     return this.store.transaction(() => {
       const current = record(this.store, 'job', job.id);
-      checkAttempt(current, input.attempt);
+      checkAttempt(current, attempt);
       if (!['prepared', 'blocked'].includes(current.status)) fail('任务已被领取');
-      const waiting = blockedClaim();
-      if (waiting) return waiting;
+      const blocker = accountJobs().find(other => ACTIVE.includes(other.status) ||
+        (!reading && other.status === 'uncertain' && checked.get(other.id) !== other.updatedAt));
+      if (blocker) return queued(blocker);
+      if (reused.length) {
+        const priorJobs = reused.map(other => [other.id, other.updatedAt]).sort();
+        const key = createHash('sha256').update(JSON.stringify([current.id, current.attempt, current.payload, priorJobs])).digest('hex');
+        if (profileId === null) return { job: current, videoReuse: { key, priorCount: reused.length } };
+        if (context.approvedVideoReuse !== key) return queued(reused[0]);
+      }
+      if (profileId === null) return { job: current };
       const claimed = this.store.put('job', { ...job, status: 'running', sessionId: context.sessionId, updatedAt: now() });
-      return { job: claimed, mediaPaths, profileId: input.profileId };
+      return { job: claimed, mediaPaths, profileId };
     });
   }
   owned(input, context) {
@@ -111,12 +165,17 @@ export class Jobs {
     const retryable = input.retryableBeforeSubmit === true;
     if (retryable && (!context.desktopReceipt || !context.nativeAutomation || job.type !== 'publish' ||
       job.status !== 'submitting' || input.status !== 'failed')) fail('重试依据必须来自视频号桌面浏览器', 'forbidden');
+    const completeSnapshot = input.completeSnapshot === true;
+    if (completeSnapshot && (!context.desktopReceipt || !context.nativeAutomation || job.type !== 'sync-videos' ||
+      input.status !== 'succeeded')) fail('完整作品列表必须由账号桌面浏览器核对', 'forbidden');
     const observations = input.status === 'succeeded' ? this.observations(job, input) : null;
     const resultUrl = input.resultUrl ? officialUrl(input.resultUrl) : '';
     if (['published', 'replied'].includes(input.status) && !resultUrl) fail('成功结果需要平台页面地址');
     return this.store.transaction(() => {
       if (observations) {
-        if (new Set(observations.records.map(item => item.id)).size !== observations.records.length) fail('平台返回了重复记录');
+        const seen = new Set(observations.records.map(item => item.id));
+        if (seen.size !== observations.records.length) fail('平台返回了重复记录');
+        if (completeSnapshot) this.store.removeUnobservedVideos(job.accountId, [...seen]);
         const additions = observations.records.filter(item => !this.store.get(observations.kind, item.id)).length;
         if (this.store.count(observations.kind) + additions > 1000) fail('平台记录已达到本地上限');
         for (const item of observations.records) {

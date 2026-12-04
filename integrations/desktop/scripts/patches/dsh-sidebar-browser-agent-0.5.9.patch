@@ -1,0 +1,77 @@
+diff --git a/lib/entry-0.5.9.js b/lib/entry-0.5.9.js
+index 5cc95f2b969a..c70a5f4c8536 100644
+--- a/lib/entry-0.5.9.js
++++ b/lib/entry-0.5.9.js
+@@ -780,17 +780,17 @@ class Bridge {
+       this.ctx.webServer.register({
+         kind: 'exact',
+         path: ROUTES.poll,
+-        handler: (req, res) => this.handlePoll(req, res),
++        handler: (req, res, peer) => this.handlePoll(req, res, peer),
+       }),
+       this.ctx.webServer.register({
+         kind: 'exact',
+         path: ROUTES.result,
+-        handler: (req, res) => this.handleResult(req, res),
++        handler: (req, res, peer) => this.handleResult(req, res, peer),
+       }),
+       this.ctx.webServer.register({
+         kind: 'exact',
+         path: ROUTES.report,
+-        handler: (req, res) => this.handleReport(req, res),
++        handler: (req, res, peer) => this.handleReport(req, res, peer),
+       }),
+     ]
+     return () => {
+@@ -798,26 +798,13 @@ class Bridge {
+     }
+   }
+-
++
+-  /**
+-   * Admit or refuse one browser request.
+-   * @param req - Node request.
+-   * @returns true when the request may be served.
+-   */
+-  fence(req) {
+-    try {
+-      return this.ctx.connection.requestRejection(req) === undefined
+-    } catch {
+-      return false
+-    }
+-  }
+-
+   /**
+    * `GET /poll`: hand over queued commands or park until one arrives.
+    * @param req - Node request carrying `clientId` and the shown `session`.
+    * @param res - Node response.
+    */
+-  handlePoll(req, res) {
+-    if (!this.fence(req)) return writeJson(res, 403, { ok: false, error: 'forbidden' })
++  handlePoll(req, res, peer) {
++    if (peer?.principal.kind !== 'owner') return writeJson(res, 403, { ok: false, error: 'forbidden' })
+     if (req.method !== 'GET') return writeJson(res, 405, { ok: false, error: 'method not allowed' })
+     if (this.disposed) return writeJson(res, 503, { ok: false, error: 'plugin disposed' })
+     const url = new URL(req.url ?? '/', 'http://dsh.internal')
+@@ -852,8 +839,8 @@ class Bridge {
+    * @param req - Node request carrying `{ id, ok, value?, error? }`.
+    * @param res - Node response.
+    */
+-  async handleResult(req, res) {
+-    if (!this.fence(req)) return writeJson(res, 403, { ok: false, error: 'forbidden' })
++  async handleResult(req, res, peer) {
++    if (peer?.principal.kind !== 'owner') return writeJson(res, 403, { ok: false, error: 'forbidden' })
+     if (req.method !== 'POST') return writeJson(res, 405, { ok: false, error: 'method not allowed' })
+     let body
+     try {
+@@ -881,8 +868,8 @@ class Bridge {
+    * @param req - Node request carrying `{ status, mounted?, carrier?, href?, error? }`.
+    * @param res - Node response.
+    */
+-  async handleReport(req, res) {
+-    if (!this.fence(req)) return writeJson(res, 403, { ok: false, error: 'forbidden' })
++  async handleReport(req, res, peer) {
++    if (peer?.principal.kind !== 'owner') return writeJson(res, 403, { ok: false, error: 'forbidden' })
+     if (req.method !== 'POST') return writeJson(res, 405, { ok: false, error: 'method not allowed' })
+     let body
+     try {

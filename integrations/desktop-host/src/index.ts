@@ -1,6 +1,7 @@
 /** Launch the Desktop profile through the Web application and report its URL to Electron. */
 
 import { delimiter, join } from 'node:path'
+import { existsSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import type { PluginOperationRunId } from '@deepseek-ai/dsh-plugin-manager/diagnostic'
 import { formatFatalDiagnostic } from './fatal-diagnostic.ts'
@@ -9,8 +10,10 @@ import { runProfile } from '@deepseek-ai/dsh/profile-boot'
 import type {} from '@deepseek-ai/dsh-client-connection'
 import type {} from '@deepseek-ai/dsh-host-webserver'
 import type {} from '@deepseek-ai/dsh-deepseek-account'
+import type {} from '@deepseek-ai/dsh-tools'
 import { localDragResource } from './file-drag.ts'
 import { writeApplicationOverlay } from './application-overlay.ts'
+import { sidebarBrowserGuard } from './sidebar-browser-policy.ts'
 import { applyDesktopPluginUpdate } from './plugin-update.ts'
 
 import { installDesktopUpdateTaskControl } from './update-tasks.ts'
@@ -67,7 +70,7 @@ async function main(): Promise<void> {
     environment: loadLayeredEnv('dsh'),
     profile: 'desktop',
     resolvedProfile: { profile, installAnchor },
-    patchFiles: [writeApplicationOverlay(projectDir)],
+    patchFiles: [writeApplicationOverlay(projectDir, existsSync(join(runtimeDir, 'node_modules', 'dsh-sidebar-browser-agent', 'package.json')))],
     args: ['--no-open', '--host', '127.0.0.1', '--port', '0'],
     ...(packageManager === undefined ? {} : { packageManager }),
   })
@@ -158,6 +161,7 @@ async function main(): Promise<void> {
     authentication.signal.removeEventListener('abort', onAuthenticationEnd)
     authentication.dispose()
   }, 'desktop-host: authentication channel')
+  ctx.tools.guard(sidebarBrowserGuard)
   installOperationDiagnostics(ctx, record => send({ type: 'plugin-operation', record }), 32, runId)
   control.updateTasks = installDesktopUpdateTaskControl(ctx)
   control.quitInspection = installDesktopQuitInspection(ctx)

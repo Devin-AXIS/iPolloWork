@@ -65,11 +65,12 @@ export function prepareRuntimePatches(
     }
     if (rule.scope === 'workspace-only') continue
     const sourcePath = rule.scope === 'shared' ? source.patchedDependencies[spec]! : rule.path
-    const localPath = relative(resolve(repositoryRoot), resolve(repositoryRoot, sourcePath))
+    const patchRoot = rule.scope === 'runtime-only' && rule.origin === 'desktop' ? import.meta.dirname : repositoryRoot
+    const localPath = relative(resolve(patchRoot), resolve(patchRoot, sourcePath))
     if (isAbsolute(sourcePath) || localPath.startsWith('..') || isAbsolute(localPath)) {
       throw new Error(`desktop patches: patch must be inside the repository: ${sourcePath}`)
     }
-    const bytes = readFileSync(join(repositoryRoot, sourcePath))
+    const bytes = readFileSync(join(patchRoot, sourcePath))
     const hash = patchHash(bytes)
     if (rule.scope === 'shared' && sourceLock.patchedDependencies[spec] !== hash) {
       throw new Error(`desktop patches: shared patch hash differs from the root lockfile: ${spec}`)

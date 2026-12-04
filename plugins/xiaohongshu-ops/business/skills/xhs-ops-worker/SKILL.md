@@ -22,6 +22,8 @@ description: Execute authorized Xiaohongshu publishing, comments and replies fro
 
 在 DSH 中，开始搜索、发布或发送评论前先调用 `ipollo_xiaohongshu_ops` 的 `describe`，检查 `profileBrowser`。`profileBrowser.desktop=true` 时优先使用 `ipollo_xiaohongshu_browser`，它会复用所选账号的桌面登录。先通过业务工具创建或读取搜索记录，再调用 `action=search`，传入 `accountId` 和 `searchId`。该工具会读取可见搜索卡片并写回。发帖和发表评论先准备原有任务，再逐个调用 `action=execute`，传入 `accountId` 和 `jobId`。执行器核验账号并发起宿主确认，成功或结果待核对时自动保存回执。只对用户要求发送的明确目标调用执行，等待确认或结果待核对时查看原任务。使用此桌面工具时不调用下方旧版浏览器、领取或完成接口。
 
+工作台 action=publish-draft 来自「发布作品」按钮。只使用 structuredContent 中给出的 accountId 和 draftId，先 describe 检查 profileBrowser.desktop，再用 prepare-draft-publish 获取该草稿锁定的任务。任务为 queued 或 dispatched 时，调用 ipollo_xiaohongshu_browser（action=execute、accountId、jobId），由宿主核对账号和待发内容，确认后提交并写回实际回执。已有执行或待核对记录时只报告原任务状态，不重发。未提供账号浏览器时保留草稿并说明原因。
+
 工作台 action=sync-analytics 或用户要求同步数据时，核对所选 accountId，调用 `ipollo_xiaohongshu_browser` 的 `action=analytics`。工具使用该账号现有登录，读取平台可见累计指标并回写数据页。无可靠指标时按工具返回说明原因。
 
 如果当前会话无法操作所选账号，保留草稿和候选数据，发布与评论停在准备任务之前。已建立的搜索记录用 `set-search-error` 回写实际原因。运营台提供「在网页搜索」「打开创作平台」供用户继续处理。浏览器缺失不影响文案和素材操作。

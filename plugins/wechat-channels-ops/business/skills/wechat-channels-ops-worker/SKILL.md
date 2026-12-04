@@ -7,12 +7,16 @@ description: 在 iPolloWork 当前会话中管理微信视频号本地草稿、�
 
 打开使用 open-workbench 或主软件右侧「＋ → 视频号运营台」。独立本地页面支持账号资料、草稿、素材预览和任务准备。Windows 桌面版支持通过内置账号浏览器执行发布和评论回复。
 
+## 从对话发起操作
+
+用户可以直接在对话里要求同步作品数据、读取指定作品评论或发布已保存的草稿。先用 `ipollo_wechat_channels_ops` 的 `describe` 核对账号浏览器可用，再读账号、作品或草稿记录确认目标。准备同一条任务后，用 `ipollo_wechat_channels_browser` 执行。发布和回复由宿主显示账号、目标和内容供用户确认，结果以工具回写的平台回执为准。
+
 ## 运营台短命令
 
 按钮在对话里只显示简短命令；具体参数在当前 workbench context 的 structuredContent 中。先核对 extensionId=wechat-channels-ops，只读取该次命令给出的 accountId、draftId 或 jobId，再用插件工具回读真实记录；不能用历史上下文猜测目标。
 
 - action=execute-job：get-job 读取固定 jobId，按下文任务流程执行；写入只授权该任务保存的账号、目标和内容。
-- action=native-browser-job（旧入口名 native-browser-write）：先用 ipollo_wechat_channels_ops 的 describe 确认可调用 ipollo_wechat_channels_browser。按上下文给定的 type、accountId、operationKey 和对应的 draftId、videoId 或 commentId 与 body 调用 prepare-job，再用 ipollo_wechat_channels_browser(accountId,jobId)。发布和回复会在宿主确认所选账号与内容。同步作品和读取评论会将页面可核对的数据写回工作台。
+- action=native-browser-job（旧入口名 native-browser-write）：先用 ipollo_wechat_channels_ops 的 describe 确认可调用 ipollo_wechat_channels_browser。按上下文给定的 type、accountId、operationKey 和对应的 draftId、videoId 或 commentId 与 body 调用 prepare-job，再用 ipollo_wechat_channels_browser(accountId,jobId)。发布和回复会在宿主确认所选账号与内容。发布时复用原任务；若任务未处于 prepared，先读实际记录并报告结果或待核对原因，不新建任务重发。同步作品和读取评论会将页面可核对的数据写回工作台。
 - action=draft-copy：调用 studio-state 时传入选中的 accountId，按 draftId 读取原草稿。起草后用 save-draft 更新同一草稿并保留素材。
 - action=review：调用 studio-state 时传入选中的 accountId，读取其实际数据和任务结果，分析可见指标，并区分缺失与零值。
 - action=reconcile-job：读取指定任务。原生账号的发布任务调用 ipollo_wechat_channels_browser(accountId,jobId,operation="reconcile")，由该工具按官方作品页证据写回。其他仍受支持的账号使用原账号页面证据回写，核对以读取原任务为限。
@@ -36,7 +40,9 @@ save-draft 保存 accountId、内部 title、description、topics、assetId、co
 
 在 DSH 中使用 `ipollo_wechat_channels_ops` 的 `describe` 检查 `profileBrowser.available`。当前没有账号浏览器工具时，保留草稿，并指导用户打开所选账号的内置视频号后台处理。
 
-如果 profileBrowser.desktop=true，则发布、回复、同步作品或读取评论时，对已准备任务调用 ipollo_wechat_channels_browser(accountId,jobId)。工具会复用同一 WebView2 登录、重新核验身份、按任务类型执行并写回，不需要另外领取任务或调用旧版浏览器工具。回复自己作品的评论可以用已同步的 commentId，或在用户明确给出时用 videoTitle、targetAuthor、targetComment、body 准备回复；网页上作品和评论须精确匹配。已提交或待核对的任务只核对结果。
+如果 profileBrowser.desktop=true，则发布、回复、同步作品或读取评论时，对已准备任务调用 ipollo_wechat_channels_browser(accountId,jobId)。工具会复用同一 WebView2 登录、重新核验身份、按任务类型执行并写回，不需要另外领取任务或调用旧版浏览器工具。回复自己作品的评论可以用已同步的 commentId，或在用户明确给出时用 videoTitle、targetAuthor、targetComment、body 准备回复；网页上作品和评论须精确匹配。已提交或待核对的原任务只核对结果。用户明确发布新的独立草稿时，使用用户选中的草稿和素材。当前草稿与旧任务共用视频但正文不同，工具会在正常发布确认里提示旧任务待核对，并确认用当前文案另发一条。原草稿或相同正文仍按防重复规则处理。
+
+视频号桌面工具返回 needs_reconcile 时，按 blockedByJobId 指出「任务记录」中需要核对的原任务，并结束本次发布。核对发布结果只接受官方页面可匹配的回执。运营台没有手工判定未发布的入口。若作品列表未找到匹配，只能保留原任务的待核对状态。返回 queued、running、waiting_approval 或 blocked 时，报告工具给出的状态和消息，结束本次发起。不要再次请求确认、重复调用发布、另建草稿、打开通用浏览器或调用 connect-account 来恢复。遇到登录问题，引导用户在账号管理里操作所选账号。
 
 仅在用户明确要求外部发布或回复时执行写任务；授权已经明确时无需重复请求。ui/message 中发送具体任务 ID 代表用户要求执行该固定任务。同步数据是只读任务。
 
@@ -47,7 +53,7 @@ save-draft 保存 accountId、内部 title、description、topics、assetId、co
 5. 最终提交前再次检查账号、视频、封面、描述、话题。先 mark-submitting 成功持久化后，再用最新交互快照点击发布/回复一次。若鼠标点击在执行前明确报告被遮挡、且同一可访问控件仍可见并启用，可改用 Enter 或 Space 激活一次；两种方式只能选一种，点击结果不明时不得切换方式或重试。若 mark-submitting 响应不明，get-job 核对状态，不点击。页面要求额外内容声明或验证时交用户处理。
 6. 用新快照回读实际平台状态，report-job 传 jobId、actualChannelId、profileId、status、evidence，可附 resultUrl。成功提示仅表示已提交则 submitted；审核中则 reviewing；明确已发布才 published；明确新增指定回复才 replied。published/replied 必须有可回访的平台页面地址。
 7. 点击后超时、页面中断或无法确认，报告 uncertain，不重新提交。提交前失败用 blocked/failed；明确平台拒绝提交可 failed。外部已提交时不可用 blocked 掩盖未知结果。
-8. 后续在同账号页面核对 uncertain/blocked/submitted/reviewing，使用 reconcile-job 记录依据及真实结果，不能直接重发。发布失败后用 get-job 读取所选账号的原任务。只有 `status=failed` 且 `retryableBeforeSubmit` 明确为 `true` 时，才指引用户在「任务记录」对原任务选择「重新发起发布」。继续使用原草稿和素材，按工作台发来的 execute-job 上下文重新核验并请求确认。缺少此标记的失败保留原记录。用户明确要求复制成新草稿时，从原草稿读取账号、文案和素材，用 save-draft 保存副本，不传原草稿 ID。只有获得对新草稿的发布授权，才按正常流程发起并等待确认。
+8. 后续在同账号页面核对 uncertain/blocked/submitted/reviewing，使用 reconcile-job 记录依据及真实结果，不能直接重发。发布失败后用 get-job 读取所选账号的原任务。只有 `status=failed` 且 `retryableBeforeSubmit` 明确为 `true` 时，才指引用户在当前草稿点「发布作品」，或在「任务记录」对原任务选择「重新发起发布」。账号浏览器会打开发布页。继续使用原草稿和素材，按工作台发来的 execute-job 上下文重新核验并请求确认。缺少此标记的失败保留原记录。用户明确要求复制成新草稿时，从原草稿读取账号、文案和素材，用 save-draft 保存副本，不传原草稿 ID。只有获得对新草稿的发布授权，才按正常流程发起并等待确认。
 
 ## 读取作品、数据与评论
 

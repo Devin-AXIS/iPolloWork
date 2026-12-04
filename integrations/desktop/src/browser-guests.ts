@@ -3,8 +3,20 @@ import { randomUUID } from 'node:crypto'
 import { app, session, type BrowserWindow, type Session, type WebContents } from 'electron'
 import type { DesktopBrowserLeaseId, DesktopBrowserOpenRequest, DesktopBrowserReservation } from '@deepseek-ai/dsh-client-ui-sidebar-browser/types'
 import { DESKTOP_IPC } from './ipc.ts'
+import { bindSocialSidebarPopup, configureChannelsSession, isChannelsPage, observeChannelsSidebar } from './channels-sidebar.ts'
+import { configureSocialAccountSession, observeSocialSidebar, socialAccountPage, socialBrowserPartition,
+  type ObserveSocialLogin, type SocialLoginRequest, type SocialLoginResult } from './social-login.ts'
+
+interface SocialLease {
+  readonly request: SocialLoginRequest
+  readonly identityFile: string
+  readonly observe: ObserveSocialLogin
+  readonly lifetime: AbortController
+  readonly result: ReturnType<typeof Promise.withResolvers<SocialLoginResult>>
+}
 
 interface GuestLease {
+  readonly social?: SocialLease
   readonly owner: WebContents
   readonly partition: string
   attached: boolean
@@ -41,6 +53,28 @@ export class DesktopBrowserGuests {
     return { lease, partition }
   }
 
+  acquireSocial(owner: WebContents, request: SocialLoginRequest, identityFile: string, observe: ObserveSocialLogin): DesktopBrowserReservation {
+    const { plugin, browserProfileId } = request
+    const partition = socialBrowserPartition(plugin, browserProfileId)
+    const browserSession = session.fromPartition(partition)
+    if (plugin === 'wechat-channels-ops') configureChannelsSession(browserSession)
+    else configureSocialAccountSession(browserSession, plugin)
+    const lease = randomUUID() as DesktopBrowserLeaseId
+    const social = { request, identityFile, observe, lifetime: new AbortController(), result: Promise.withResolvers<SocialLoginResult>() }
+    this.leases.set(lease, { owner, partition, attached: false, social })
+    const expiry = setTimeout(() => {
+      if (!this.leases.get(lease)?.attached) void this.release(owner, lease)
+    }, 30_000)
+    expiry.unref()
+    void social.result.promise.finally(() => clearTimeout(expiry))
+    return { lease, partition }
+  }
+
+  socialResult(owner: WebContents, id: unknown): Promise<SocialLoginResult> {
+    const lease = typeof id === 'string' ? this.leases.get(id as DesktopBrowserLeaseId) : undefined
+    return lease?.owner === owner && lease.social ? lease.social.result.promise : Promise.resolve('closed')
+  }
+
   /**
    * Release only a lease issued to this application window; workspace storage survives.
    * @param owner - authenticated IPC sender.
@@ -52,6 +86,8 @@ export class DesktopBrowserGuests {
     const lease = this.leases.get(key)
     if (lease === undefined) return
     if (lease.owner !== owner) throw new Error('desktop browser: guest belongs to another window')
+    lease.social?.lifetime.abort()
+    lease.social?.result.resolve('closed')
     lease.releaseInput?.()
     this.leases.delete(key)
     const guest = lease.guest
@@ -106,7 +142,22 @@ export class DesktopBrowserGuests {
         lease.guest = guest
         attachedLease = id
         lease.releaseInput = attachInput(guest, id)
-        guest.once('destroyed', () => { lease.releaseInput?.(); this.leases.delete(id) })
+        guest.once('destroyed', () => {
+          lease.social?.lifetime.abort()
+          lease.social?.result.resolve('closed')
+          lease.releaseInput?.()
+          this.leases.delete(id)
+        })
+        if (lease.social) {
+          const { request, identityFile, observe, lifetime, result } = lease.social
+          const plugin = request.plugin
+          const popup = bindSocialSidebarPopup(guest, window, plugin === 'wechat-channels-ops'
+            ? isChannelsPage : address => socialAccountPage(plugin, address))
+          const observed = plugin === 'wechat-channels-ops'
+            ? observeChannelsSidebar(guest, request, identityFile, observe, lifetime.signal)
+            : observeSocialSidebar(guest, popup, request, observe, lifetime.signal)
+          void observed.then(result.resolve, () => result.resolve('unavailable'))
+        }
       })
       guest.setWindowOpenHandler(({ url, postBody }) => {
         const lease = attachedLease === undefined ? undefined : this.leases.get(attachedLease)
@@ -117,11 +168,16 @@ export class DesktopBrowserGuests {
         }
         return { action: 'deny' }
       })
-      guest.on('will-frame-navigate', (event) => {
-        if (event.isMainFrame && !this.allowedNavigation(event.url)) event.preventDefault()
+      const allowsMainNavigation = (url: string): boolean => {
+        const lease = attachedLease === undefined ? undefined : this.leases.get(attachedLease)
+        const plugin = lease?.social?.request.plugin
+        return plugin === 'wechat-channels-ops' ? isChannelsPage(url) : plugin ? socialAccountPage(plugin, url) : this.allowedNavigation(url)
+      }
+      guest.on('will-frame-navigate', event => {
+        if (event.isMainFrame && !allowsMainNavigation(event.url)) event.preventDefault()
       })
       guest.on('will-redirect', (event, url, _inPlace, mainFrame) => {
-        if (mainFrame && !this.allowedNavigation(url)) event.preventDefault()
+        if (mainFrame && !allowsMainNavigation(url)) event.preventDefault()
       })
       guest.on('will-attach-webview', (event) => { event.preventDefault() })
       guest.on('login', (event, _details, _authInfo, callback) => { event.preventDefault(); callback() })

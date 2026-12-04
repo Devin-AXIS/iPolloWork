@@ -10,17 +10,26 @@ const noteUrl = 'https://www.xiaohongshu.com/explore/testnote001'
 
 const incoming = { remoteCommentId: 'comment-fixture', remoteAuthor: 'Fixture commenter', body: 'Original comment', targetUrl: noteUrl }
 
-function harness(options: { approved?: boolean; uncertain?: boolean; mismatchedInbox?: boolean } = {}) {
+function harness(options: { approved?: boolean; uncertain?: boolean; mismatchedInbox?: boolean; reviewReceipt?: boolean;
+  priorPublication?: { status: string; error?: string } } = {}) {
   const calls: Array<[string, Record<string, unknown>]> = []
   const desktop: Array<Record<string, unknown>> = []
   let status = 'queued'
   let attempts = 0
+  let error: string | undefined
   let requestedApproval: Record<string, unknown> | undefined
   const lifetime = new AbortController()
-  const ctx = { get: () => ({ request: async (input: Record<string, unknown>) => {
-    requestedApproval = input
-    return options.approved ? 'allowed-once' : 'rejected'
-  } }) } as unknown as Context
+  const services = {
+    approval: { request: async (input: Record<string, unknown>) => {
+      requestedApproval = input
+      return options.approved ? 'allowed-once' : 'rejected'
+    } },
+    userQuestions: { ask: async (input: { questions: { id: string }[] }) => {
+      requestedApproval = input
+      return { answers: [{ id: input.questions[0]!.id, selected: [options.approved ? '确认发布' : '取消'] }] }
+    } },
+  }
+  const ctx = { get: (name: keyof typeof services) => services[name] } as unknown as Context
   const tool = xiaohongshuBrowserTool(ctx, lifetime.signal, () => ({
     id: 'session-a',
     async call(action, input = {}) {
@@ -35,9 +44,15 @@ function harness(options: { approved?: boolean; uncertain?: boolean; mismatchedI
       if (action === 'claim-job' || action === 'get-job') return { job: {
         id: jobId, accountId: 1, workerThreadId: 'session-a', status, attempts, type: 'create_comment', resultUrl: status === 'succeeded' ? noteUrl : null,
         payload: { evidence: { sessionExecution: true }, targetUrl: noteUrl, commentBody: 'fixture comment' },
+        ...(options.reviewReceipt && { type: 'publish_note', error, payload: { evidence: { sessionExecution: true },
+          title: '独立标题', body: '保留原正文', mediaPaths: ['C:/fixture/video.mp4'], mediaKind: 'video', topics: ['测试'] } }),
+        ...(options.priorPublication && { ...options.priorPublication, type: 'publish_note', workerThreadId: 'old-session', attempts: 1 }),
       } }
       if (action === 'complete-job') status = 'succeeded'
-      if (action === 'uncertain-job') status = 'needs_reconcile'
+      if (action === 'uncertain-job') {
+        status = 'needs_reconcile'
+        error = String(input.message)
+      }
       return {}
     },
   }), { available: () => true, async request(command) {
@@ -51,6 +66,7 @@ function harness(options: { approved?: boolean; uncertain?: boolean; mismatchedI
     ] }
     if (input.action === 'sync-comments') return { state: 'comments', actualAccount: 'fixture',
       actualProfileId: options.mismatchedInbox ? 'different-profile' : 'fixture-profile', comments: [incoming] }
+    if (input.action === 'publish' && options.reviewReceipt) return { state: 'reviewing' }
     return options.uncertain ? { state: 'unknown', message: 'No response after sending' } : { state: 'complete', url: noteUrl }
   } })
   const exec = { agent: {}, signal: lifetime.signal } as unknown as Parameters<typeof tool.execute>[1]
@@ -105,6 +121,31 @@ test('an approved write submits the exact stored comment and records the verifie
   assert.equal(fixture.desktop[1]?.body, 'fixture comment')
   assert.match(JSON.stringify(fixture.approval()?.displayReason), /fixture comment/)
   assert.equal(fixture.calls.filter(([action]) => action === 'complete-job').length, 1)
+})
+
+test('previous publication outcomes retain their stored status and explanation across conversations', async () => {
+  const reviewMessage = '已在小红书创作服务平台核对到笔记，当前审核中。'
+  const review = harness({ priorPublication: { status: 'needs_reconcile', error: reviewMessage } })
+  assert.deepEqual(await review.run({ action: 'execute', accountId: 1, jobId }), { status: 'reviewing', jobId, message: reviewMessage })
+  assert.deepEqual(review.desktop, [])
+  for (const status of ['blocked', 'failed', 'needs_reconcile']) {
+    const message = '小红书正文输入框未保留完整的任务内容'
+    const fixture = harness({ approved: true, priorPublication: { status, error: message } })
+    assert.deepEqual(await fixture.run({ action: 'execute', accountId: 1, jobId }), { status, jobId, message })
+    assert.deepEqual(fixture.calls.map(([name]) => name), ['list-accounts', 'get-job'])
+    assert.deepEqual(fixture.desktop, [])
+    assert.equal(fixture.approval(), undefined)
+  }
+})
+
+test('a verified review receipt is remembered without reporting publication or submitting twice', async () => {
+  const fixture = harness({ approved: true, reviewReceipt: true })
+  const input = { action: 'execute', accountId: 1, jobId }
+  const evidence = '已在小红书创作服务平台核对到笔记，当前审核中。'
+  assert.deepEqual(await fixture.run(input), { status: 'reviewing', jobId, message: evidence })
+  assert.deepEqual(await fixture.run(input), { status: 'reviewing', jobId, message: evidence })
+  assert.deepEqual(fixture.desktop.map(item => item.action), ['probe', 'publish'])
+  assert.equal(fixture.calls.filter(([name]) => name === 'complete-job').length, 0)
 })
 
 test('a submission without a receipt remains pending reconciliation and cannot be repeated', async () => {

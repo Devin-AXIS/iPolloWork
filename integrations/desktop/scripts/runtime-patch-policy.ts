@@ -4,7 +4,7 @@
 export type DesktopRuntimePatch =
   | { scope: 'shared'; reason: string }
   | { scope: 'workspace-only'; reason: string }
-  | { scope: 'runtime-only'; path: string; reason: string }
+  | { scope: 'runtime-only'; path: string; origin?: 'desktop'; reason: string }
 
 /** Every workspace patch requires an explicit Desktop decision; runtime-only entries may add or replace a patch. */
 export const DESKTOP_RUNTIME_PATCHES: Readonly<Record<string, DesktopRuntimePatch>> = {
@@ -20,6 +20,8 @@ export const DESKTOP_RUNTIME_PATCHES: Readonly<Record<string, DesktopRuntimePatc
   'mdast-util-gfm-autolink-literal@2.0.1': { scope: 'workspace-only', reason: 'The patched Markdown parser is embedded in the client bundle.' },
   'micromark-extension-gfm-autolink-literal@2.1.0': { scope: 'workspace-only', reason: 'The patched Markdown parser is embedded in the client bundle.' },
   'node-pty@1.2.0-beta.15': { scope: 'shared', reason: 'Runtime terminals need helper resolution and Windows worker cleanup.' },
+  'dsh-sidebar-browser-agent@0.5.9': { scope: 'runtime-only', origin: 'desktop', path: 'patches/dsh-sidebar-browser-agent-0.5.9.patch',
+    reason: 'Use the pinned Desktop connection admission API and require the authenticated owner.' },
 }
 
 /** Reviewed Desktop dependency constraints, independent of patch selection. */
