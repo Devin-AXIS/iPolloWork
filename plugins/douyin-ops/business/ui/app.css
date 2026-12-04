@@ -3,12 +3,12 @@
   body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); font-size: 13px; line-height: 20px; }
   * { box-sizing: border-box; }
   .app-shell { max-width: 1440px; margin: 0 auto; padding: 24px; }
-  .topbar, .heading, .actions, .record-head, .account-tools { display: flex; align-items: center; gap: 8px; }
+  .topbar, .actions, .record-head, .account-tools { display: flex; align-items: center; gap: 8px; }
   .topbar { justify-content: space-between; flex-wrap: wrap; margin-bottom: 24px; gap: 16px; }
   h1, h2, h3, p { margin: 0; }
   h1 { font-size: 16px; line-height: 24px; font-weight: 600; }
   h2, h3 { font-size: 14px; line-height: 20px; font-weight: 600; }
-  .muted, .caption { color: var(--muted-foreground); }
+  .caption { color: var(--muted-foreground); }
   .caption { font-size: 12px; line-height: 18px; }
   .account-tools [data-slot=select-trigger] { min-width: 156px; max-width: 220px; }
   .app-shell > [data-slot="tabs"] { flex-direction: column; }

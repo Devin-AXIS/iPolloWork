@@ -13,6 +13,7 @@ DSH 会话使用 `ipollo_douyin_ops` 的 `describe` 查看业务契约。运营�
 
 按钮在对话里只显示简短命令；具体参数在当前 workbench context 的 structuredContent 中。先核对 extensionId=douyin-ops，只读取该次命令给出的 accountId、draftId 或 jobId，再用插件工具回读真实记录；不能用历史上下文猜测目标。
 
+- action=publish-draft：这是运营台「发布作品」请求。先 describe 检查账号浏览器工具，按上下文给定的 accountId、draftId 和 operationKey 调用 publish-draft，必须传 browserOnly=true。仅当返回 browserTask 且 job.status=pending 时，调用 ipollo_douyin_browser(accountId,jobId) 让宿主核对账号、确认发布并写回结果。已有任务按实际状态回复，待核对时保留原任务。浏览器缺失时保留草稿并报告原因。
 - action=execute-job：get-job 读取固定 jobId，按下文任务流程执行；写入只授权该任务保存的账号、目标和内容。
 - action=reconcile-job：get-job 读取固定 jobId，在该任务账号的独立浏览器中只核对已保存目标和内容的实际结果；确认后 resolve-job 回写 outcome、真实 evidence 和必要的 resultUrl，再 get-job 确认。无法确定则保留 uncertain 并说明缺少的证据，不重新发布、发送或新建任务。
 - action=draft-copy：studio-state 读取指定账号和 draftId，起草后 save-draft 更新同一草稿，保留素材，只保存、不发布或回复。

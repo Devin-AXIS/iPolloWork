@@ -85,7 +85,9 @@ export async function startServer({ dataDir, workspaceRoot, port = 0, token = ra
       if (request.method === 'POST' && /^\/api\/actions\/[a-z-]+$/.test(url.pathname)) {
         const context = executor ? { trusted: true, sessionId: request.headers['x-session-id'],
           nativeChannels: request.headers['x-ipw-channels-native'] === '1',
+          channelsSidebar: request.headers['x-ipw-channels-sidebar'] === '1',
           nativeAutomation: request.headers['x-ipw-channels-automation'] === '1',
+          approvedVideoReuse: request.headers['x-ipw-channels-video-reuse'],
           desktopReceipt: request.headers['x-ipw-channels-desktop-receipt'] === '1' } : { workbenchOwner: true };
         return json(200, await operations.action(url.pathname.split('/').pop(), await jsonBody(request), context));
       }

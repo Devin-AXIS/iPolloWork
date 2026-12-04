@@ -113,3 +113,39 @@ test('the native Channels login survives a store reopen and ignores observations
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test('the sidebar binding replaces the old browser only after the same Channels identity is seen', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'ipw-channels-sidebar-login-'));
+  const runtime = { storage: { dataDir: directory }, workspace: { root: directory } };
+  let workbench = createWorkbench(runtime);
+  const action = (name, input, context) => workbench.actions[name](input, context);
+  const saved = async () => (await action('list-accounts')).accounts[0];
+  const native = { trusted: true, nativeChannels: true, sessionId: 'native-session' };
+  const sidebar = { ...native, channelsSidebar: true, sessionId: 'sidebar-session' };
+  try {
+    const { account } = await action('connect-account');
+    const { browserProfileId } = account;
+    const official = { browserProfileId, url: 'https://channels.weixin.qq.com/platform/',
+      tree: 'StaticText "视频号名称：样例视频号"\nStaticText "视频号ID：sph_fixture"' };
+    const qr = { browserProfileId, url: 'https://channels.weixin.qq.com/login.html', tree: 'heading "微信扫码登录"' };
+    assert.equal((await action('observe-browser-session', official, native)).connected, true);
+    await action('observe-browser-session', qr, sidebar);
+    assert.equal((await saved()).status, 'verified');
+    assert.equal((await saved()).channelsSidebar, undefined);
+    const mismatch = await action('observe-browser-session', { ...official, tree: official.tree.replace('sph_fixture', 'sph_other') }, sidebar);
+    assert.equal(mismatch.reason, 'identity_mismatch');
+    assert.equal((await saved()).channelsSidebar, undefined);
+    assert.equal((await action('observe-browser-session', official, sidebar)).connected, true);
+    await workbench.dispose();
+    workbench = createWorkbench(runtime);
+    await action('observe-browser-session', qr, native);
+    assert.equal((await saved()).status, 'verified');
+    assert.equal((await saved()).channelsSidebar, true);
+    assert.equal((await saved()).browserProfileId, browserProfileId);
+    await action('observe-browser-session', qr, sidebar);
+    assert.equal((await saved()).status, 'expired');
+  } finally {
+    await workbench.dispose();
+    await rm(directory, { recursive: true, force: true });
+  }
+});

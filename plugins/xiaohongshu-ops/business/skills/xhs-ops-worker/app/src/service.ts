@@ -185,7 +185,7 @@ export class OpsService {
 
   async completeJob(input: {
     jobId: string; leaseToken: string; actualAccount: string; actualProfileId?: string; resultUrl?: string | null; screenshotPath?: string | null; analyticsCsv?: string;
-    discoveredComments?: DiscoveredComment[];
+    analyticsWorksObserved?: boolean; discoveredComments?: DiscoveredComment[];
   }): Promise<BrowserJob> {
     const pending = this.db.getJob(input.jobId)
     if (pending?.payload.evidence?.sessionExecution === true) {
@@ -214,7 +214,8 @@ export class OpsService {
       ...(input.screenshotPath !== undefined ? { screenshotPath: input.screenshotPath } : {}),
     })
     if (snapshot) this.db.savePlatformSnapshot(job.accountId, { ...snapshot, source: 'browser',
-      articles: snapshot.articles.length ? snapshot.articles : this.db.getPlatformSnapshot(job.accountId)?.articles ?? [] })
+      articles: input.analyticsWorksObserved || snapshot.articles.length
+        ? snapshot.articles : this.db.getPlatformSnapshot(job.accountId)?.articles ?? [] })
     if (job.type === 'publish_note' && job.contentItemId && job.resultUrl) {
       const content = this.db.markContentPublished(job.contentItemId, job.resultUrl)
       const campaign = (content.campaignId ? this.db.getCampaign(content.campaignId) : null)

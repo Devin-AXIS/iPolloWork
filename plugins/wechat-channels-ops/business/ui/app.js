@@ -49,7 +49,8 @@ function hostRequest(method, params) {
     return Promise.reject(
       new Error("请从 iPolloWork 当前会话打开运营台以使用 AI 和账号浏览器。"),
     );
-  const timeout = method === "ui/native-sync" || method === "ui/native-reconcile" ? 270_000
+  const timeout = method === "ui/native-reply" ? 490_000
+    : method === "ui/native-sync" || method === "ui/native-reconcile" ? 270_000
     : method === "ui/account-login" ? (params.keepOpen ? 2 * 60 * 60_000 : 11 * 60_000) : 15_000;
   return new Promise((resolve, reject) => {
     const id = ++requestId,
@@ -218,7 +219,7 @@ async function run(key, task) {
   }
 }
 let aiQueue = Promise.resolve();
-function sendAI(text, context) {
+function sendAI(text, context, foreground = false) {
   const delivery = aiQueue.then(async () => {
     const host = await getHost();
     const modelContext = {
@@ -233,7 +234,7 @@ function sendAI(text, context) {
     const sent = await hostRequest("ui/message", {
       role: "user",
       content: [{ type: "text", text }],
-      ...(background ? { modelContext } : {}),
+      ...(background ? { modelContext, foreground } : {}),
     });
     if (sent?.isError) throw new Error("当前 AI 会话未接收命令，任务已保留。");
     notify(sent?.background ? "AI 已接收任务，可在工作台查看进度。" : "已发送到 AI 对话。");
@@ -324,7 +325,6 @@ const jobNames = {
   reply: "回复评论",
 };
 const browserRequests = {
-  publish: "发布这条视频号草稿。",
   "sync-videos": "同步所选视频号的作品与数据。",
   "sync-comments": "读取所选视频号作品的评论。",
   reply: "回复这条视频号评论。",
@@ -452,6 +452,10 @@ async function connectNativeChannels(item, keepOpen = false, instruction) {
     browserProfileId: target.browserProfileId,
     ...(keepOpen && { keepOpen: true }),
   });
+  if (result?.status === "opened") {
+    notify("已打开会话右侧的视频号助手。");
+    return;
+  }
   // A refresh started before the native window closed can still contain the old login state.
   await refreshing?.promise.catch(() => {});
   await refresh();
@@ -494,7 +498,7 @@ const dispatchKey = (job, reconcile = false) =>
 async function executeJob(job, reconcile = false) {
   const key = dispatchKey(job, reconcile);
   if (dispatchedJobs.has(key)) return;
-  if (account()?.nativeChannels && !reconcile) await requireNativeAutomation();
+  if (account()?.nativeChannels && !reconcile && job.type !== "publish") await requireNativeAutomation();
   await sendAI(
     reconcile
       ? "帮我核对这条视频号任务的结果。"
@@ -504,8 +508,22 @@ async function executeJob(job, reconcile = false) {
       jobId: job.id,
       accountId: job.accountId,
     },
+    !reconcile && job.type === "publish",
   );
   dispatchedJobs.add(key);
+}
+function canRetryWrite(job) {
+  return job.retryableBeforeSubmit === true && (job.type === 'publish' && job.status === 'failed' ||
+    (job.type === 'publish' || job.type === 'reply') && job.status === 'blocked');
+}
+async function retryWriteJob(job) {
+  await requireNativeAutomation();
+  const { job: prepared } = await action('retry-job', {
+    jobId: job.id, accountId: job.accountId, attempt: job.attempt ?? 1,
+  });
+  dispatchedJobs.delete(dispatchKey(job));
+  await refresh();
+  await executeJob(prepared);
 }
 async function requireNativeAutomation() {
   await getHost();
@@ -524,6 +542,16 @@ async function prepare(type, extra = {}) {
   const selected = account();
   if (selected?.nativeChannels) {
     const host = await getHost();
+    if (type === "reply" && host.hostCapabilities?.experimental?.["ai.ipollo/direct-reply"] === true) {
+      notify("正在核对账号，请确认要发送的内容…");
+      const result = await hostRequest("ui/native-reply", { accountId: selected.id, commentId: extra.commentId, body: extra.body });
+      await refresh();
+      if (account()?.id !== selected.id) return;
+      if (["succeeded", "replied"].includes(result?.status)) notify("评论已发送。");
+      else if (result?.status === "waiting_approval") notify("本次未确认发送，可以从任务记录继续。");
+      else notify(result?.message || "评论未取得回执，请查看任务记录。", true);
+      return;
+    }
     const reading = isReadingJob(type);
     if (reading && host.hostCapabilities?.experimental?.["ai.ipollo/channels-direct-sync"] === true) {
       const comments = type === "sync-comments";
@@ -634,7 +662,7 @@ function Accounts() {
             onClick: () => run("connect", () => connectNativeChannels()),
           },
           pending.has("connect") ? "等待扫码确认…"
-            : model.data.accounts.some((item) => item.status === "verified" && item.nativeChannels)
+            : model.data.accounts.some((item) => item.channelId)
               ? "扫码添加其他账号" : "扫码登录视频号",
         ),
       ),
@@ -679,7 +707,8 @@ function Accounts() {
                 },
                 pending.has("native-backend") && item.id === model.accountId
                   ? "内置后台使用中…"
-                  : item.status === "verified" && item.nativeChannels ? "打开内置后台" : "扫码登录",
+                  : item.status === "verified" && item.nativeChannels ? "打开内置后台"
+                  : item.channelId ? "重新扫码登录" : "扫码登录",
               ),
               h(
                 ui.Button,
@@ -804,7 +833,7 @@ function Studio() {
         h(
           "div",
           null,
-          h("h2", null, "视频草稿"),
+          h("h2", null, "作品草稿"),
           h(
             "p",
             { className: "caption" },
@@ -812,7 +841,7 @@ function Studio() {
               ? "有未保存的修改"
               : draft.id
                 ? "已保存到本地"
-                : "准备内容，确认后交给 AI 发布",
+                : "准备内容，核对账号和作品后发布",
           ),
         ),
         h(
@@ -830,13 +859,13 @@ function Studio() {
               }),
           },
           h(ui.Icon, { name: "Plus" }),
-          "新草稿",
+          "新建草稿",
         ),
       ),
       h(
         ui.Field,
         null,
-        h(ui.FieldLabel, { htmlFor: "draft-title" }, "草稿标题"),
+        h(ui.FieldLabel, { htmlFor: "draft-title" }, "草稿名称"),
         h(ui.Input, {
           id: "draft-title",
           value: draft.title || "",
@@ -1048,14 +1077,23 @@ function Studio() {
             onClick: () =>
               run("publish", async () => {
                 const saved = await saveDraft();
-                await prepare("publish", {
+                if (account()?.nativeChannels) {
+                  await refresh();
+                  const retry = items("jobs").find(job => job.type === "publish" && canRetryWrite(job) &&
+                    job.accountId === saved.accountId && job.payload?.draftId === saved.id && job.payload.revision === saved.revision);
+                  if (retry) return retryWriteJob(retry);
+                }
+                await sendAI("帮我发布这条视频号草稿，并核对平台回执。", {
+                  action: "native-browser-job",
+                  type: "publish",
+                  accountId: saved.accountId,
                   draftId: saved.id,
                   operationKey: `publish:${saved.id}:v${saved.revision}`,
-                });
+                }, true);
               }),
           },
           h(ui.Icon, { name: "Send" }),
-          pending.has("publish") ? "正在准备…" : "交给 AI 发布",
+          pending.has("publish") ? "正在处理…" : "发布作品",
         ),
       ),
     ),
@@ -1124,210 +1162,87 @@ function Studio() {
   );
 }
 function Videos() {
+  const videos = items("videos");
   const synchronizedAt = account()?.videosSyncedAt;
-  return h(
-    "section",
-    { className: "panel" },
-    h(
-      "div",
-      { className: "section-head" },
-      h(
-        "div",
-        null,
-        h("h2", null, "已同步作品"),
-        h("p", { className: "caption" }, synchronizedAt ? `最近同步 ${date(synchronizedAt)}` : "同步账号页面可见的作品与指标"),
+  const metrics = [["plays", "播放"], ["likes", "点赞"], ["comments", "评论"], ["shares", "分享"], ["favorites", "收藏"]];
+  const syncing = pending.has("sync");
+  return h("section", { className: "stack social-overview", "aria-labelledby": "works-overview-title" },
+    h("header", { className: "section-head social-overview-head" },
+      h("div", null,
+        h("h2", { id: "works-overview-title" }, "作品数据"),
+        h("p", { className: "caption" }, synchronizedAt ? `最近同步 ${date(synchronizedAt)}` : "同步当前账号的作品和可见指标"),
       ),
-      h(
-        ui.Button,
-        {
+      h("div", { className: "actions" },
+        h(ui.Button, {
           variant: "outline",
           disabled: !account() || synchronizationBusy() || accountWindowBusy(),
           onClick: () => run("sync", () => prepare("sync-videos")),
-        },
-        h(ui.Icon, { name: "RefreshCw" }),
-        pending.has("sync") ? "同步中…" : "同步作品",
+        }, h(ui.Icon, { name: "RefreshCw" }), syncing ? "同步中…" : "同步作品和数据"),
+        h(ui.Button, {
+          variant: "outline",
+          disabled: !videos.length || synchronizationBusy() || pending.has("ai"),
+          onClick: () => run("ai", () =>
+            sendAI("根据当前视频号已同步的指标复盘作品，指出数据缺口并给出改进建议。", {
+              action: "review",
+              accountId: requireAccount(),
+              observations: videos.slice(0, 100).map(item => ({
+                title: item.title,
+                metrics: Object.fromEntries(metrics.map(([key]) => [key, item.metrics?.[key] ?? null])),
+              })),
+            })),
+        }, "AI 复盘"),
       ),
     ),
-    items("videos").length
-      ? items("videos").map((item) =>
-          h(
-            "article",
-            { key: item.id, className: "record" },
-            h(
-              "div",
-              { className: "record-head" },
-              h("strong", null, item.title),
-              h(ui.Badge, { variant: "secondary" }, item.status || "已同步"),
-            ),
-            h(
-              "p",
-              { className: "caption" },
-              recordDate(item.publishedAt || item.updatedAt, item.syncedAt),
-            ),
-            h(
-              "div",
-              { className: "actions" },
-              h(
-                ui.Button,
-                {
-                  variant: "outline",
-                  size: "sm",
+    h("section", { className: "panel social-overview-panel", "aria-labelledby": "works-summary-title" },
+      h("h3", { id: "works-summary-title" }, "整体数据"),
+      h("div", { className: "metrics" },
+        h("div", { className: "metric" },
+          h("span", { className: "caption" }, "已同步作品"),
+          h("strong", null, synchronizedAt || videos.length ? videos.length.toLocaleString() : "—"),
+        ),
+        ...metrics.map(([key, label]) => {
+          const known = videos.map(item => item.metrics?.[key]).filter(Number.isFinite);
+          return h("div", { key, className: "metric" },
+            h("span", { className: "caption" }, label),
+            h("strong", null, known.length ? known.reduce((sum, value) => sum + value, 0).toLocaleString() : "—"),
+            h("p", { className: "caption" }, `${known.length} / ${videos.length} 条可汇总`),
+          );
+        }),
+      ),
+    ),
+    h("section", { className: "panel social-overview-panel", "aria-labelledby": "works-list-title" },
+      h("h3", { id: "works-list-title" }, "作品列表"),
+      h("div", { className: "table-scroll social-overview-table", role: "region", tabIndex: 0, "aria-label": "作品指标" },
+        h(ui.Table, null,
+          h(ui.TableHeader, null, h(ui.TableRow, null,
+            ...["作品", ...metrics.map(([, label]) => label), "操作"].map(label => h(ui.TableHead, { key: label }, label)),
+          )),
+          h(ui.TableBody, null,
+            ...videos.map(item => h(ui.TableRow, { key: item.id },
+              h(ui.TableCell, { className: "social-work-title" },
+                h("strong", null, item.title),
+                h("p", { className: "caption" }, recordDate(item.publishedAt || item.updatedAt, item.syncedAt)),
+                item.status && h(ui.Badge, { variant: "secondary" }, item.status),
+              ),
+              ...metrics.map(([key]) => h(ui.TableCell, { key },
+                Number.isFinite(item.metrics?.[key]) ? item.metrics[key].toLocaleString() : "—",
+              )),
+              h(ui.TableCell, { className: "social-work-controls" }, h("div", { className: "actions" },
+                item.url && h(ui.Button, {
+                  variant: "ghost", size: "sm",
+                  onClick: () => run(`open:${item.id}`, () => openTarget({ url: item.url })),
+                }, "打开作品", h(ui.Icon, { name: "ExternalLink" })),
+                h(ui.Button, {
+                  variant: "outline", size: "sm",
                   disabled: pending.has("comment-selection") || pending.has("comments"),
                   onClick: () => selectComments(item.id, true),
-                },
-                "查看评论",
-              ),
-              item.url &&
-                h(
-                  ui.Button,
-                  {
-                    variant: "ghost",
-                    size: "sm",
-                    onClick: () =>
-                      run(`open:${item.id}`, () =>
-                        openTarget({ url: item.url }),
-                      ),
-                  },
-                  "打开作品",
-                  h(ui.Icon, { name: "ExternalLink" }),
-                ),
+                }, "查看评论"),
+              )),
+            )),
+            !videos.length && h(ui.TableRow, null,
+              h(ui.TableCell, { colSpan: metrics.length + 2 }, synchronizedAt ? "当前同步范围内没有作品。" : "同步后可查看作品和指标。"),
             ),
           ),
-        )
-      : h(
-          "div",
-          { className: "empty" },
-          h(ui.Icon, { name: "Play", size: "l" }),
-          h("p", null, synchronizedAt ? "本次同步未读取到作品。" : "暂无作品，点击同步后会显示实际数据。"),
-        ),
-  );
-}
-function Data() {
-  const videos = items("videos"),
-    synchronizedAt = account()?.videosSyncedAt,
-    metrics = [
-      ["plays", "播放"],
-      ["likes", "点赞"],
-      ["comments", "评论"],
-      ["shares", "分享"],
-      ["favorites", "收藏"],
-    ];
-  return h(
-    "div",
-    null,
-    h(
-      "div",
-      { className: "section-head" },
-      h(
-        "div",
-        null,
-        h("h2", null, "作品数据"),
-        h(
-          "p",
-          { className: "caption" },
-          `${accountName(account())} · ${synchronizedAt ? `最近同步 ${date(synchronizedAt)}` : "尚未同步数据"}`,
-        ),
-        h("p", { className: "caption" }, "仅统计已同步的可见指标，缺失值显示为 —"),
-      ),
-      h(
-        "div",
-        { className: "actions" },
-        h(
-          ui.Button,
-          {
-            variant: "outline",
-            disabled: !account() || synchronizationBusy() || accountWindowBusy(),
-            onClick: () => run("sync", () => prepare("sync-videos")),
-          },
-          pending.has("sync") ? "同步中…" : "同步数据",
-        ),
-        h(
-          ui.Button,
-          {
-            variant: "outline",
-            disabled: !videos.length || pending.has("ai"),
-            onClick: () =>
-              run("ai", () =>
-                sendAI("分析当前视频号作品数据，给出改进建议。", {
-                  action: "review",
-                  accountId: requireAccount(),
-                }),
-              ),
-          },
-          "AI 复盘",
-        ),
-      ),
-    ),
-    h(
-      "div",
-      { className: "metrics" },
-      ...metrics.map(([key, label]) => {
-        const known = videos.filter((item) =>
-          Number.isFinite(item.metrics?.[key]),
-        );
-        return h(
-          "div",
-          { key, className: "metric" },
-          h("span", { className: "caption" }, label),
-          h(
-            "strong",
-            null,
-            known.length
-              ? known
-                  .reduce((sum, item) => sum + item.metrics[key], 0)
-                  .toLocaleString()
-              : "—",
-          ),
-          h(
-            "p",
-            { className: "caption" },
-            `${known.length} / ${videos.length} 条有数据`,
-          ),
-        );
-      }),
-    ),
-    h(
-      "div",
-      { className: "panel table-scroll" },
-      h(
-        ui.Table,
-        null,
-        h(
-          ui.TableHeader,
-          null,
-          h(
-            ui.TableRow,
-            null,
-            ...["作品", ...metrics.map((item) => item[1])].map((label) =>
-              h(ui.TableHead, { key: label }, label),
-            ),
-          ),
-        ),
-        h(
-          ui.TableBody,
-          null,
-          ...videos.map((item) =>
-            h(
-              ui.TableRow,
-              { key: item.id },
-              h(ui.TableCell, null, item.title),
-              ...metrics.map(([key]) =>
-                h(
-                  ui.TableCell,
-                  { key },
-                  Number.isFinite(item.metrics?.[key])
-                    ? item.metrics[key].toLocaleString()
-                    : "—",
-                ),
-              ),
-            ),
-          ),
-          !videos.length &&
-            h(
-              ui.TableRow,
-              null,
-              h(ui.TableCell, { colSpan: metrics.length + 1 }, "同步作品后可查看数据。"),
-            ),
         ),
       ),
     ),
@@ -1386,7 +1301,7 @@ function Comments() {
                 prepare("sync-comments", { videoId: selected.id }),
               ),
           },
-          pending.has("comments") ? "读取中…" : "读取评论",
+          pending.has("comments") ? "同步中…" : "同步评论",
         ),
       ),
     ),
@@ -1429,7 +1344,7 @@ function Comments() {
                       }),
                     ),
                 },
-                "交给 AI 回复",
+                "发送回复",
               ),
             ),
           ),
@@ -1463,8 +1378,7 @@ function Jobs() {
       ? items("jobs").map((job) => {
           const reading = isReadingJob(job.type);
           const retryRead = native && reading && ["prepared", "failed", "blocked"].includes(job.status);
-          const retryWrite = native && job.retryableBeforeSubmit && (job.type === "publish" && job.status === "failed"
-            || ["publish", "reply"].includes(job.type) && job.status === "blocked");
+          const retryWrite = native && canRetryWrite(job);
           const autoReconcile = native && nativeReconciliation && job.type === "publish" && ["uncertain", "submitted", "reviewing"].includes(job.status);
           return h(
             "article",
@@ -1514,15 +1428,7 @@ function Jobs() {
                     size: "sm",
                     variant: "outline",
                     disabled: accountWindowBusy() || pending.has("ai"),
-                    onClick: () => run("ai", async () => {
-                      await requireNativeAutomation();
-                      const { job: prepared } = await action("retry-job", {
-                        jobId: job.id, accountId: job.accountId, attempt: job.attempt ?? 1,
-                      });
-                      dispatchedJobs.delete(dispatchKey(job));
-                      await refresh();
-                      await executeJob(prepared);
-                    }),
+                    onClick: () => run("ai", () => retryWriteJob(job)),
                   },
                   job.type === "reply" ? "重新发起回复" : "重新发起发布",
                 ),
@@ -1575,10 +1481,32 @@ function Jobs() {
         ),
   );
 }
+const socialViews = { publish: "studio", works: "videos", comments: "comments", search: "search", tasks: "jobs" };
+function Search() {
+  return h("div", { ref: node => {
+    if (!node || !window.ipolloSocialWorkbench) return;
+    window.ipolloSocialWorkbench.mountSearch(node, {
+      account: model.accountId,
+      works: items("videos").map(item => ({ title: item.title || "未命名作品",
+        detail: recordDate(item.publishedAt || item.updatedAt, item.syncedAt),
+        ...(item.url && { open: () => run("open:search", () => openTarget({ url: item.url })) }),
+        comments: () => selectComments(item.id, true),
+      })),
+      syncing: synchronizationBusy() || accountWindowBusy(),
+      sync: account() ? () => run("sync", () => prepare("sync-videos")) : undefined,
+    });
+  } });
+}
 function App() {
+  const socialTabs = window.ipolloSocialWorkbench?.tabs.map(([key, label]) => [socialViews[key], label]) ?? [
+          ["studio", "发布"],
+          ["videos", "作品数据"],
+          ["jobs", "任务"],
+        ];
+  const labels = Object.fromEntries(socialTabs);
   return h(
     "main",
-    { className: "app-shell" },
+    { className: "app-shell", "data-social-workbench": "" },
     h(
       "header",
       { className: "topbar" },
@@ -1586,7 +1514,6 @@ function App() {
         "div",
         null,
         h("h1", null, pluginName),
-        h("p", { className: "caption" }, "内容、账号和运营任务，一个地方管理"),
       ),
       h(
         "div",
@@ -1675,20 +1602,19 @@ function App() {
       {
         value: model.view,
         onValueChange: (value) => {
-          model.view = value;
-          render();
+          if (value === model.view || pending.has("navigation")) return;
+          void run("navigation", async () => {
+            if (model.view === "studio" && model.dirty && account()) await saveDraft();
+            model.view = value;
+            model.notice = null;
+            render();
+          });
         },
       },
       h(
         ui.TabsList,
         { className: "navigation", "aria-label": "运营功能" },
-        ...[
-          ["studio", "发布"],
-          ["videos", "作品"],
-          ["data", "数据"],
-          ["comments", "评论"],
-          ["jobs", "任务"],
-        ].map(([value, label]) =>
+        ...socialTabs.map(([value, label]) =>
           h(ui.TabsTrigger, { key: value, value, "data-view": value }, label),
         ),
       ),
@@ -1696,20 +1622,14 @@ function App() {
         ui.TabsContent,
         {
           value: model.view,
-          "aria-label": {
-            studio: "发布",
-            videos: "作品",
-            data: "数据",
-            comments: "评论",
-            jobs: "任务",
-          }[model.view],
+          "aria-label": labels[model.view] ?? (model.view === "comments" ? "评论" : "搜索"),
         },
         h(
           {
             studio: Studio,
             videos: Videos,
-            data: Data,
             comments: Comments,
+            search: Search,
             jobs: Jobs,
           }[model.view],
         ),

@@ -42,6 +42,8 @@ test('scan adds an account only after the matching desktop login returns its vis
     assert.deepEqual(await (await observe({ tree: tree.replace('StaticText "创作者"\n', '') })).json(), { connected: false })
     assert.equal(db.listAccounts().length, 0)
     assert.equal((await app.request('/api/accounts/scan/' + first)).status, 404)
+    assert.deepEqual(await (await observe({ tree: tree.replace('creator-1', '你已达成') })).json(), { connected: false })
+    assert.equal(db.listAccounts().length, 0)
 
     const connected = await (await observe()).json() as { connected: boolean; accountId: number }
     assert.equal(connected.connected, true)
@@ -61,6 +63,17 @@ test('scan adds an account only after the matching desktop login returns its vis
     assert.equal(result.connected, true)
     assert.equal(db.getAccount(result.accountId)?.handle, '创作者')
     assert.deepEqual(db.getAccount(account.id), account)
+    assert.equal(db.listAccounts().length, 2)
+
+    db.database.prepare('UPDATE accounts SET expected_profile_id = ? WHERE id = ?').run('你已达成', account.id)
+    const differentActor = await observe({ tree: tree.replace('创作者', '其他创作者') })
+    assert.deepEqual(await differentActor.json(), { connected: false, reason: 'account_mismatch' })
+    assert.equal(db.getAccount(account.id)?.expectedProfileId, '你已达成')
+    assert.deepEqual(await (await observe()).json(), connected)
+    const corrected = db.getAccount(account.id)!
+    assert.equal(corrected.expectedProfileId, 'creator-1')
+    assert.equal(corrected.browserProfileId, account.browserProfileId)
+    assert.equal(corrected.displayName, account.displayName)
     assert.equal(db.listAccounts().length, 2)
   } finally { db.close() }
 })
@@ -155,14 +168,14 @@ test('login identity automatically connects without a verification job and rejec
 test('opens all workbench tabs and redirects legacy account, task and search links', async () => {
   const db = new OpsDatabase(':memory:')
   const app = createApp(new OpsService(db, generator))
-  const tabs = [['publishing', '发布'], ['works', '作品'], ['analytics', '数据'], ['comments', '评论'], ['search', '搜索'], ['jobs', '任务']]
-  for (const path of [...tabs.map(([name]) => `/${name}`), '/brand']) {
+  const tabs = [['publishing', '发布'], ['works', '作品数据'], ['jobs', '任务']]
+  for (const path of [...tabs.map(([name]) => `/${name}`), '/analytics', '/comments', '/search', '/brand']) {
     const response = await app.request(path)
     assert.equal(response.status, 200)
     const html = await response.text()
     assert.match(html, /小红书运营台/)
     for (const [name, label] of tabs) assert.match(html, new RegExp(`data-tab="${name}"[^>]*>${label}</a>`))
-    assert.doesNotMatch(html, /href="\/tasks"|任务看板|data-open-task-panel|data-drop-column|id="campaign-form"/)
+    assert.doesNotMatch(html, /data-tab="(?:analytics|comments|search)"|href="\/tasks"|任务看板|data-open-task-panel|data-drop-column|id="campaign-form"/)
   }
   for (const path of ['/', '/accounts', '/calendar']) {
     const response = await app.request(path)
@@ -308,17 +321,21 @@ test('analytics keeps account snapshots and article pages isolated, and rejects 
     assert.equal((await app.request(`/api/accounts/${first.id}/analytics`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://example.com' }, body: JSON.stringify({ csv }) })).status, 403)
     const firstPage = await (await app.request(`/analytics?account=${first.id}&page=2`)).text()
     assert.match(firstPage, /带逗号,标题/)
-    assert.match(firstPage, /共 25 篇/)
+    assert.doesNotMatch(firstPage, /导入平台数据|运营台文章记录|data-analytics-import/)
     const secondPage = await (await app.request(`/analytics?account=${second.id}`)).text()
-    assert.match(secondPage, new RegExp(`<option value="analytics\\?account=${second.id}" selected>00456</option>`))
-    assert.match(secondPage, new RegExp(`value="analytics\\?account=${second.id}" selected`))
-    assert.match(secondPage, new RegExp(`href="/comments\\?account=${second.id}"`))
+    assert.match(secondPage, new RegExp(`<option value="works\\?account=${second.id}" selected>00456</option>`))
+    assert.match(secondPage, new RegExp(`href="/works\\?account=${second.id}"`))
     assert.doesNotMatch(secondPage, /analytics-switch|>查看<\/button>/)
     assert.doesNotMatch(secondPage, /带逗号,标题/)
     assert.match(secondPage, /尚未同步或导入平台数据/)
     const firstWorks = await (await app.request(`/works?account=${first.id}`)).text()
     assert.match(firstWorks, /带逗号,标题/)
-    assert.match(firstWorks, /0 篇已发布笔记/)
+    assert.doesNotMatch(firstWorks, /导入平台数据|运营台文章记录|data-analytics-import/)
+    assert.match(firstWorks, /data-review-analytics[^>]*>AI 复盘/)
+    assert.ok(firstWorks.indexOf('整体数据') < firstWorks.indexOf('作品列表'))
+    assert.match(firstWorks, /作品列表[\s\S]*?<table>[\s\S]*?带逗号,标题[\s\S]*?<td>200<\/td>/)
+    assert.match(secondPage, /data-review-analytics disabled/)
+    assert.match(firstPage, /data-page="works"/)
     assert.doesNotMatch(await (await app.request(`/works?account=${second.id}`)).text(), /带逗号,标题/)
     assert.equal((await app.request('/analytics?account=99999')).status, 404)
     const escaped = csv.replace('带逗号,标题', '<script>alert(1)</script>')
@@ -358,15 +375,15 @@ test('interaction switching filters reader comments, managed actions and reviews
     assert.match(firstPage, /data-open-account-form/)
     assert.doesNotMatch(firstPage, /class="app-sidebar"/)
     assert.ok(firstPage.indexOf('class="topbar"') < firstPage.indexOf('class="app-main"'))
-    assert.doesNotMatch(firstPage.slice(firstPage.indexOf('class="app-main"')), /class="account-tools"|data-open-account-form/)
+    assert.doesNotMatch(firstPage.slice(firstPage.indexOf('class="app-main"'), firstPage.indexOf('</main>')), /class="account-tools"|data-open-account-form/)
     assert.doesNotMatch(firstPage, /SECOND_READER_COMMENT|SECOND_REPLY_ACTION|SECOND_PENDING_REVIEW/)
     const secondPage = await (await app.request(`/comments?account=${second.id}`)).text()
     assert.match(secondPage, /SECOND_READER_COMMENT|SECOND_REPLY_ACTION/)
     assert.match(secondPage, /SECOND_PENDING_REVIEW/)
     assert.doesNotMatch(secondPage, /FIRST_READER_COMMENT|FIRST_MANAGED_ACTION|FIRST_PENDING_REVIEW/)
     assert.match(secondPage, new RegExp(`value="comments\\?account=${second.id}" selected`))
-    assert.match(secondPage, new RegExp(`href="/analytics\\?account=${second.id}"`))
-    assert.match(secondPage, /<select id="account-library-picker" data-account-picker aria-label="切换账号"/)
+    assert.match(secondPage, new RegExp(`href="/works\\?account=${second.id}"`))
+    assert.match(secondPage, /<select id="account-library-picker" data-account-picker aria-label="当前账号"/)
     for (const panel of ['publishing', 'comments', 'analytics']) assert.equal((await app.request(`/${panel}?account=missing`)).status, 404)
     db.deleteAccount(second.id)
     for (const panel of ['publishing', 'comments', 'analytics']) assert.equal((await app.request(`/${panel}?account=${second.id}`)).status, 404)
@@ -456,8 +473,19 @@ test('session replacement migrates unbound sync jobs and browser sync requires v
     assert.equal(db.getPlatformSnapshot(account.id)?.articles[0]?.collections, 0)
     const page = await (await app.request('/analytics')).text()
     assert.match(page, /浏览器可见页面/)
-    assert.match(page, /同步数据/)
+    assert.match(page, /同步作品和数据/)
     assert.equal((await post(`/api/executor/jobs/${started.job.id}/complete`, { ...complete, analyticsCsv: csv }, true)).status, 409)
+
+    for (const observed of [false, true]) {
+      const prepared = await (await post(`/api/accounts/${account.id}/verify`, { sessionId: 'actual-id', syncAnalytics: true })).json() as { job: { id: string } }
+      const path = `/api/executor/jobs/${prepared.job.id}`
+      const next = await (await post(path + '/claim', { accountId: account.id, workerSessionId: 'actual-id', verificationOnly: true }, true)).json() as { leaseToken: string }
+      assert.equal((await post(path + '/complete', {
+        ...complete, leaseToken: next.leaseToken, analyticsCsv: analyticsCsvHeader + '\n账号,123,,,100,,0,2,',
+        ...(observed && { analyticsWorksObserved: true }),
+      }, true)).status, 200)
+      assert.equal(db.getPlatformSnapshot(account.id)?.articles.length, observed ? 0 : 1)
+    }
   } finally { db.close() }
 })
 

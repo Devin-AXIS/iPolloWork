@@ -44,7 +44,9 @@ export default function createWorkbench(runtime) {
             ...(context.sessionId ? { 'X-Session-Id': context.sessionId } : {}),
             ...(context.desktopBrowserAvailable && context.sessionId ? { 'X-Ipw-Channels-Automation': '1' } : {}),
             ...(id === 'observe-browser-session' && context.trusted && context.nativeChannels
-              ? { 'X-Ipw-Channels-Native': '1' } : {}),
+              ? { 'X-Ipw-Channels-Native': '1', ...(context.channelsSidebar && { 'X-Ipw-Channels-Sidebar': '1' }) } : {}),
+            ...(id === 'claim-job' && context.trusted && context.nativeChannels && context.desktopBrowserAvailable && context.sessionId && context.approvedVideoReuse
+              ? { 'X-Ipw-Channels-Video-Reuse': context.approvedVideoReuse } : {}),
             ...(['report-job', 'reconcile-job'].includes(id) && context.trusted && context.nativeChannels && context.desktopBrowserAvailable && context.sessionId
               ? { 'X-Ipw-Channels-Desktop-Receipt': '1' } : {}) },
           body: JSON.stringify(input ?? {}), signal: AbortSignal.timeout(60000) });

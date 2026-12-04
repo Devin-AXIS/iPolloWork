@@ -67,7 +67,8 @@ test('the inbox authenticates observed comments, keeps accounts isolated, and lo
     assert.equal(others.length, 0)
     assert.equal(f.db.listInboxComments(f.other.id).length, 0)
     const page = await (await f.app.request(`/comments?account=${f.author.id}`)).text()
-    assert.match(page, /同步收到的评论/)
+    assert.match(page, /同步评论/)
+    assert.match(page, /data-comment-work-picker/)
     assert.match(page, /&lt;b&gt;请问是哪个型号？&lt;\/b&gt;/)
     assert.doesNotMatch(await (await f.app.request(`/comments?account=${f.other.id}`)).text(), /请问是哪个型号/)
 

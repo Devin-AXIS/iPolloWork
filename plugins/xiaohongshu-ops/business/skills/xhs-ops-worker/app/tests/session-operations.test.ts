@@ -122,7 +122,8 @@ test('a scheduled post creates real article records and four images and complete
     assert.equal(f.db.getContent(job.contentItemId)?.status, 'published')
     assert.equal((await f.prepare(input)).status, 'succeeded')
     assert.equal((await f.claim(job)).status, 409)
-    assert.match(await (await f.app.request(`/analytics?account=${f.author.id}`)).text(), /一次实用体验/)
+    assert.equal(f.db.getContent(job.contentItemId)?.title, input.title)
+    assert.doesNotMatch(await (await f.app.request(`/analytics?account=${f.author.id}`)).text(), /一次实用体验/)
     assert.equal(f.db.getAccount(f.author.id)?.workerThreadId, 'existing-worker')
   } finally { f.db.close() }
 })

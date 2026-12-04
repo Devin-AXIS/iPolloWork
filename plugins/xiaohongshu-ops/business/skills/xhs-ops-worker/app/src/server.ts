@@ -17,7 +17,7 @@ import { observeBrowserSession, prepareSessionVerification } from './verificatio
 import { OpsDatabase } from './db.js'
 import { OpsService, startContentScheduler } from './service.js'
 import type { AccountSessionStatus, CampaignSchedule, CampaignStatus, DiscoveredComment, KnowledgeItem, SessionOperation } from './types.js'
-import { renderAnalytics, renderBrand, renderComments, renderError, renderJobs, renderPublishing, renderSearch, renderWorks } from './views.js'
+import { renderBrand, renderComments, renderError, renderJobs, renderPublishing, renderSearch, renderWorks } from './views.js'
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : '未知错误'
@@ -158,13 +158,9 @@ export function createApp(service: OpsService, options: { uiRuntime?: string; or
     const accountId = c.req.query('account')
     const account = accountId === undefined ? accounts[0] : accounts.find(item => String(item.id) === accountId)
     if (accountId !== undefined && !account) return c.html(renderError('账号不存在', '请选择已接入的账号。', 404), 404)
-    const requestedPage = Number(c.req.query('page') || 1)
-    const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
     c.header('Cache-Control', 'no-store')
-    const render = panel === 'works' ? renderWorks : renderAnalytics
-    return c.html(render({
+    return c.html(renderWorks({
       accounts, account, revision: state(service),
-      content: account ? service.db.accountContent(account.id, page, panel === 'works' ? 'published' : undefined) : null,
       platform: account ? service.db.getPlatformSnapshot(account.id) : null,
     }))
   })
@@ -200,6 +196,8 @@ export function createApp(service: OpsService, options: { uiRuntime?: string; or
         reviews: account ? service.db.listReviews(100, account.id) : [],
         inbox: account ? service.db.listInboxComments(account.id) : [],
         inboxSync: account ? service.db.latestInboxSync(account.id) : null,
+        platform: account ? service.db.getPlatformSnapshot(account.id) : null,
+        work: c.req.query('work'),
       }))
     }
     const draftId = c.req.query('draft')
@@ -207,7 +205,7 @@ export function createApp(service: OpsService, options: { uiRuntime?: string; or
     if (panel === 'jobs') return c.html(renderJobs({ ...common,
       jobs: account ? service.db.listJobs(100, account.id) : [], drafts: data?.drafts ?? [],
     }))
-    return c.html(panel === 'publishing' ? renderPublishing({ ...common, data, draftId }) : renderSearch({ ...common, data, searchId }))
+    return c.html(panel === 'publishing' ? renderPublishing({ ...common, data, draftId }) : renderSearch({ ...common, data, searchId, platform: account ? service.db.getPlatformSnapshot(account.id) : null }))
   })
   app.post('/api/studio/:action', async c => {
     try {
@@ -529,6 +527,7 @@ export function createApp(service: OpsService, options: { uiRuntime?: string; or
         jobId: c.req.param('id'), leaseToken: text(input.leaseToken, '租约', 200), actualAccount: text(input.actualAccount, '实际账号', 100),
         ...(typeof input.actualProfileId === 'string' ? { actualProfileId: text(input.actualProfileId, '实际小红书号', 200) } : {}),
         ...(typeof input.analyticsCsv === 'string' ? { analyticsCsv: text(input.analyticsCsv, '同步数据', 500_000) } : {}),
+        ...(input.analyticsWorksObserved === true && { analyticsWorksObserved: true }),
         ...(input.resultUrl === null || typeof input.resultUrl === 'string' ? { resultUrl: input.resultUrl as string | null } : {}),
         ...(input.screenshotPath === null || typeof input.screenshotPath === 'string' ? { screenshotPath: input.screenshotPath as string | null } : {}),
         discoveredComments,

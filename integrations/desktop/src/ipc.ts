@@ -5,7 +5,7 @@ export type { DesktopChannelState, DesktopChannelChangeResult } from '@deepseek-
 import type { DesktopChannelBridge, DesktopChannelState } from '@deepseek-ai/dsh-client-ui-settings-general/types'
 import type { DesktopKeyboardApi, DesktopShortcutsApi } from '@deepseek-ai/dsh-client-shortcuts/protocol'
 import type { IpcMainInvokeEvent } from 'electron'
-import type { DesktopBrowserBridge } from '@deepseek-ai/dsh-client-ui-sidebar-browser/types'
+import type { DesktopBrowserBridge, DesktopBrowserReservation } from '@deepseek-ai/dsh-client-ui-sidebar-browser/types'
 import type { DesktopFileDrag } from '@deepseek-ai/dsh-util-file-drag'
 import type { SocialLoginRequest, SocialLoginResult } from './social-login.ts'
 
@@ -31,6 +31,8 @@ export const DESKTOP_IPC = {
   browserRelease: 'dsh-desktop:browser-release',
   browserOpenRequested: 'dsh-desktop:browser-open-requested',
   socialLogin: 'ipollo-desktop:social-login',
+  channelsSidebarAcquire: 'ipollo-desktop:channels-sidebar-acquire',
+  channelsSidebarResult: 'ipollo-desktop:channels-sidebar-result',
   directoryPick: 'dsh-desktop:directory-pick',
   fileDragPrepare: 'dsh-desktop:file-drag-prepare',
   fileDragCancel: 'dsh-desktop:file-drag-cancel',
@@ -102,10 +104,17 @@ export interface DshDesktopProductApi {
   readonly appVersion: () => Promise<string>
   readonly browser: DesktopBrowserBridge
   readonly socialLogin: (request: SocialLoginRequest) => Promise<SocialLoginResult>
+  readonly socialSidebar?: NonNullable<DshDesktopProductApi['channelsSidebar']>
+  readonly channelsSidebar?: {
+    acquire(request: SocialLoginRequest): Promise<DesktopBrowserReservation>
+    result(lease: string): Promise<SocialLoginResult>
+    release(lease: string): Promise<void>
+  }
   readonly socialLoginQrEntry: true
   readonly socialLoginNativeChannels: boolean
   readonly socialChannelsAutomation: boolean
   readonly socialLoginXhsBrowse: true
+  readonly socialLoginDouyinCreatorBrowse: true
   readonly organizationBrowser: true
   readonly organizationPackageSaveAs: true
   readonly fileDrag: DesktopFileDrag

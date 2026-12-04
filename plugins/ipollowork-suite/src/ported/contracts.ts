@@ -20,7 +20,7 @@ export const manifestSchema = z.object({
 }).passthrough()
 export type Manifest = z.infer<typeof manifestSchema>
 export type Action = z.infer<typeof actionSchema>
-export interface ActionContext { directory: string; workspaceId: string; sessionId?: string; signal: AbortSignal; trusted?: boolean; nativeChannels?: true; profileBrowserAvailable?: boolean; desktopBrowserAvailable?: boolean }
+export interface ActionContext { directory: string; workspaceId: string; sessionId?: string; signal: AbortSignal; trusted?: boolean; nativeChannels?: true; channelsSidebar?: true; approvedVideoReuse?: string; profileBrowserAvailable?: boolean; desktopBrowserAvailable?: boolean }
 export interface BusinessRuntime {
   plugin: { id: string; version: string }; workspace: { root: string }; storage: { dataDir: string };
   authorization: {
@@ -38,6 +38,7 @@ export interface BusinessService {
   dispose?: () => void | Promise<void>;
 }
 export interface BundleState {
+  directPublish?: boolean;
   id: string; title: string; description: string;
   channelsBrowserAutomation?: boolean;
   channelsDirectSync?: boolean;

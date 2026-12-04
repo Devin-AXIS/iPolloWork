@@ -1,13 +1,12 @@
 import type { AccountBinding, BrandProfile, BrowserJob, InboxComment, Interaction, KnowledgeItem, MediaAsset, PlatformSnapshot, ReviewItem } from './types.js'
-import type { OpsDatabase } from './db.js'
 import { searchSorts, type PostDraft, type StudioService } from './studio.js'
 
-type Nav = 'publishing' | 'works' | 'analytics' | 'comments' | 'search' | 'jobs'
+type Nav = 'publishing' | 'works' | 'comments' | 'search' | 'jobs'
 
-const assetVersion = '20261202.5'
+const assetVersion = '20261204.5'
 const tabs: ReadonlyArray<readonly [Nav, string]> = [
-  ['publishing', '发布'], ['works', '作品'], ['analytics', '数据'],
-  ['comments', '评论'], ['search', '搜索'], ['jobs', '任务'],
+  ['publishing', '发布'], ['works', '作品数据'],
+  ['jobs', '任务'],
 ]
 
 function tabHref(tab: Nav, accountId?: number): string {
@@ -66,10 +65,10 @@ function shell(title: string, active: Nav, body: string, pageData?: unknown, acc
     <link rel="stylesheet" href="/icons/tabler-icons.min.css?v=3.46.0">
     <link rel="stylesheet" href="/assets/app.css?v=${assetVersion}">
   </head>
-  <body data-page="${active}">
+  <body data-page="${active}" data-social-workbench>
     <div class="app-shell">
     <header class="topbar">
-      <div><h1>小红书运营台</h1><p class="caption">内容、账号和运营任务，一个地方管理</p></div>
+      <h1>小红书运营台</h1>
       ${accountBar(accounts, active, accounts.find(item => item.id === accountId) ?? accounts[0])}
     </header>
     <div id="workbench-tabs"><nav aria-label="运营功能">${tabs.map(([id, label]) => `<a href="${tabHref(id, accountId)}" data-tab="${id}" ${active === id ? 'aria-current="page"' : ''}>${label}</a>`).join('')}</nav></div>
@@ -94,9 +93,9 @@ function accountAvatar(account: AccountBinding): string {
 function accountBar(accounts: AccountBinding[], panel: Nav, primary: AccountBinding | undefined): string {
   const accountHref = (id: number) => `${panel}?account=${id}`
   return `<section class="account-tools" aria-label="当前账号">
-    <select id="account-library-picker" data-account-picker aria-label="切换账号" ${primary ? '' : 'disabled'}>${accounts.length ? accounts.map(item => `<option value="${accountHref(item.id)}" ${item.id === primary?.id ? 'selected' : ''}>${escapeHtml(item.displayName)}</option>`).join('') : '<option value="">暂无账号</option>'}</select>
-    ${primary ? '<button class="button button-secondary" type="button" data-account-settings><span data-ui-icon="Settings"></span>账号管理</button>' : ''}
-    <button class="button button-secondary" type="button" data-open-account-form><span data-ui-icon="Plus"></span>添加账号</button>
+    <select id="account-library-picker" data-account-picker aria-label="当前账号" ${primary ? '' : 'disabled'}>${accounts.length ? accounts.map(item => `<option value="${accountHref(item.id)}" ${item.id === primary?.id ? 'selected' : ''}>${escapeHtml(item.displayName)}</option>`).join('') : '<option value="">暂无账号</option>'}</select>
+    <button class="button button-secondary" type="button" ${primary ? 'data-account-settings' : 'data-open-account-form'}><span data-ui-icon="Settings"></span>账号管理</button>
+    <button class="button icon-button" type="button" data-refresh-workbench aria-label="刷新状态"><span data-ui-icon="RefreshCw"></span></button>
   </section>`
 }
 
@@ -120,23 +119,8 @@ function accountCard(account: AccountBinding): string {
 }
 
 type ContentPage = {
-  accounts: AccountBinding[]; account: AccountBinding | undefined; content: ReturnType<OpsDatabase['accountContent']> | null
+  accounts: AccountBinding[]; account: AccountBinding | undefined
   platform: PlatformSnapshot | null; revision: string
-}
-
-export function renderAnalytics(input: ContentPage): string {
-  const { accounts, account, content, platform } = input
-  const metric = (label: string, value: number | null | undefined) => `<div class="analytics-metric"><span>${label}</span><strong>${value == null ? '—' : value.toLocaleString('zh-CN')}</strong></div>`
-  const heading = `<header class="simple-heading"><div><h1>账号与文章数据</h1><p>按账号查看平台表现与运营台文章记录。</p></div>${account?.enabled ? `<button class="button button-primary" type="button" data-verify-account="${account.id}" data-sync-analytics>同步数据</button>` : ''}</header>`
-  if (!account || !content) return shell('数据', 'analytics', `<div class="simple-page analytics-page">${heading}${empty('还没有接入账号', '请使用顶部“添加账号”完成接入，再查看对应的数据。')}</div>`, { accounts }, undefined, accounts)
-  const profile = `<section class="surface panel analytics-profile">${accountAvatar(account)}<div><h2>${escapeHtml(account.displayName)} ${status(account.sessionStatus)}</h2><p>小红书号 ${escapeHtml(account.expectedProfileId)} · ${account.enabled ? '已启用' : '已暂停'}</p><p>${escapeHtml(account.position)} · ${escapeHtml(account.audience)}</p></div></section>`
-  const platformView = `<section class="surface panel"><div class="section-heading"><div><h2>平台数据</h2><p>${platform ? `来源：${platform.source === 'browser' ? '浏览器可见页面' : 'CSV 导入'} · 更新于 ${formatDate(platform.importedAt)}` : '尚未同步或导入平台数据；“—”表示未知，不代表 0。'}</p></div></div><div class="analytics-metrics">${metric('粉丝数', platform?.followers)}${metric('获赞数', platform?.likes)}${metric('收藏数', platform?.collections)}${metric('已记录文章', platform ? platform.articles.length : null)}</div>
-    <details class="analytics-import"><summary>导入 / 更新平台数据</summary><p>点击「同步数据」可读取所选账号页面上的指标。需要重新登录时，可到账号管理扫码。也可下载模板导入数据，更新当前账号的指标快照。</p><a class="button button-secondary" href="/analytics/template.csv" download>下载 CSV 模板</a><p>“类型”填账号或文章，每行填写当前小红书号。账号行填写粉丝数、点赞数、收藏数；文章行填写标题、链接、阅读量、点赞数、收藏数、评论数。未知指标及不可见的文章链接留空，最多 200 篇文章。</p><form data-analytics-import="${account.id}"><label for="analytics-csv">选择 UTF-8 CSV 文件</label><input id="analytics-csv" name="csv" type="file" accept=".csv,text/csv" required><button class="button button-primary" type="submit">导入数据</button><p role="status" data-import-status></p></form></details>
-    <p class="analytics-note">网页同步仅包含已读取页面中的文章，不代表全部历史文章；看不到的指标保留为未知。</p>${platform?.articles.length ? `<div class="analytics-table" tabindex="0" aria-label="平台文章指标，可横向滚动"><table><thead><tr><th>平台文章</th><th>阅读</th><th>点赞</th><th>收藏</th><th>评论</th></tr></thead><tbody>${platform.articles.map(item => `<tr><td>${item.url ? `<a href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer">${escapeHtml(item.title)} ${icon('external-link')}</a>` : escapeHtml(item.title)}</td>${[item.views, item.likes, item.collections, item.comments].map(value => `<td>${value == null ? '—' : value.toLocaleString('zh-CN')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="analytics-note">暂无平台文章指标。同步或导入后可查看每篇文章的阅读、点赞、收藏和评论数。</p>'}</section>`
-  const counts = content.counts
-  const local = `<section class="surface panel"><div class="section-heading"><div><h2>运营台文章记录</h2><p>仅统计在本运营台创建的文章，与平台历史文章分开显示。</p></div></div><div class="analytics-metrics">${metric('全部文章', content.total)}${metric('已发布', counts.published || 0)}${metric('待发布', ['planned', 'generating', 'ready', 'scheduled', 'publishing'].reduce((sum, key) => sum + (counts[key] || 0), 0))}${metric('失败 / 错过', (counts.failed || 0) + (counts.missed || 0))}</div>
-    ${content.items.length ? `<div class="analytics-articles">${content.items.map(item => `<details class="analytics-article"><summary><span>${escapeHtml(item.title || '待生成文章')}</span>${status(item.status)}<small>${formatDate(item.publishedAt || item.scheduledAt)}</small></summary><div><p class="analytics-body">${escapeHtml(item.body || '正文尚未生成。')}</p>${item.topics.length ? `<p>${item.topics.map(topic => '#' + escapeHtml(topic)).join(' ')}</p>` : ''}${item.error ? `<p class="analytics-error">${escapeHtml(item.error)}</p>` : ''}${item.resultUrl && /^https:\/\//.test(item.resultUrl) ? `<a class="button button-secondary" href="${escapeHtml(item.resultUrl)}" target="_blank" rel="noreferrer">查看已发布文章</a>` : ''}</div></details>`).join('')}</div><nav class="analytics-pagination" aria-label="文章分页">${content.page > 1 ? `<a class="button button-secondary" href="/analytics?account=${account.id}&page=${content.page - 1}">上一页</a>` : ''}<span>第 ${content.page} / ${content.pages} 页 · 共 ${content.total} 篇</span>${content.page < content.pages ? `<a class="button button-secondary" href="/analytics?account=${account.id}&page=${content.page + 1}">下一页</a>` : ''}</nav>` : empty('这个账号还没有文章记录', '通过会话生成的文章会在这里显示状态和正文。')}</section>`
-  return shell('数据', 'analytics', `<div class="simple-page analytics-page">${heading}${profile}${platformView}${local}</div>`, { accounts, state: input.revision }, account.id, accounts)
 }
 
 function workLink(value: string | null): string {
@@ -146,37 +130,46 @@ function workLink(value: string | null): string {
   return `<a class="button button-secondary" href="${escapeHtml(url.href)}" target="_blank" rel="noreferrer">查看作品</a>`
 }
 
-export function renderWorks({ accounts, account, content, platform, revision }: ContentPage): string {
-  const heading = `<header class="simple-heading"><div><h1>账号作品</h1><p>查看当前账号已发布的笔记。</p></div>
-    ${account?.enabled ? `<button class="button button-secondary" type="button" data-verify-account="${account.id}" data-sync-analytics>同步作品和数据</button>` : ''}</header>`
-  if (!account || !content) {
-    const body = `<div class="simple-page">${heading}${empty('还没有接入账号', '添加账号后可查看对应的作品。')}</div>`
-    return shell('作品', 'works', body, { accounts }, undefined, accounts)
+export function renderWorks({ accounts, account, platform, revision }: ContentPage): string {
+  const articles = platform?.articles ?? []
+  const metric = (label: string, value: number | null | undefined) => `<div class="analytics-metric"><span>${label}</span><strong>${value == null ? '—' : value.toLocaleString('zh-CN')}</strong></div>`
+  const freshness = platform ? `${platform.source === 'browser' ? '浏览器可见页面 · 最近同步' : 'CSV 导入 · 更新于'} ${formatDate(platform.importedAt)}` : '尚未同步或导入平台数据'
+  const heading = `<header class="section-heading social-overview-head"><div><h2 id="works-overview-title">作品数据</h2><p>${freshness}</p></div>
+    <div class="actions">
+      <button class="button button-secondary" type="button" ${account?.enabled ? `data-verify-account="${account.id}" data-sync-analytics` : 'disabled'}><span data-ui-icon="RefreshCw"></span>同步作品和数据</button>
+      <button class="button button-secondary" type="button" data-review-analytics ${account?.enabled && articles.length ? '' : 'disabled'}>AI 复盘</button>
+    </div>
+  </header>`
+  if (!account) {
+    const body = `<section class="simple-page analytics-page social-overview" aria-labelledby="works-overview-title">${heading}${empty('还没有接入账号', '添加账号后可查看对应的作品和数据。')}</section>`
+    return shell('作品数据', 'works', body, { accounts }, undefined, accounts)
   }
 
   const metrics = [{ key: 'views', label: '阅读' }, { key: 'likes', label: '点赞' }, { key: 'collections', label: '收藏' }, { key: 'comments', label: '评论' }] as const
-  const platformWorks = `<section class="surface panel">
-    <div class="section-heading"><div><h2>平台作品</h2><p>${platform ? `同步或导入于 ${formatDate(platform.importedAt)}` : '同步后查看平台可见作品，也可从数据页导入。'}</p></div>
-    <a class="button button-ghost" href="${tabHref('analytics', account.id)}">查看数据</a></div>
-    ${platform?.articles.length ? `<ul class="work-list">${platform.articles.map(item => `<li class="work-record">
-      <div><strong>${escapeHtml(item.title)}</strong><p class="caption">${metrics.map(({ key, label }) => `${label} ${item[key]?.toLocaleString('zh-CN') ?? '—'}`).join(' · ')}</p></div>
-      ${workLink(item.url)}</li>`).join('')}</ul>` : empty('暂无平台作品', '同步或导入的数据会显示在这里。')}
+  const summary = `<section class="surface panel social-overview-panel" aria-labelledby="works-summary-title">
+    <h3 id="works-summary-title">整体数据</h3>
+    <div class="analytics-metrics">
+      ${metric('已同步作品', platform ? articles.length : null)}
+      ${metric('粉丝数', platform?.followers)}
+      ${metric('账号获赞', platform?.likes)}
+      ${metric('账号收藏', platform?.collections)}
+      ${metric('已同步阅读', articles.some(item => item.views !== null) ? articles.reduce((sum, item) => sum + (item.views ?? 0), 0) : null)}
+    </div>
   </section>`
-  const localWorks = `<section class="surface panel">
-    <div class="section-heading"><div><h2>通过运营台发布</h2><p>${content.total} 篇已发布笔记</p></div></div>
-    ${content.items.length ? `<div class="work-list">${content.items.map(item => `<details class="analytics-article">
-      <summary><span>${escapeHtml(item.title || '未命名作品')}</span><small>${formatDate(item.publishedAt)}</small></summary>
-      <p class="analytics-body">${escapeHtml(item.body)}</p>
-      ${item.topics.length ? `<p>${item.topics.map(topic => '#' + escapeHtml(topic)).join(' ')}</p>` : ''}
-      ${workLink(item.resultUrl)}</details>`).join('')}</div>` : empty('暂无运营台发布记录', '从发布页提交并确认结果后，会在这里看到记录。')}
-    ${content.pages > 1 ? `<nav class="analytics-pagination" aria-label="作品分页">
-      ${content.page > 1 ? `<a class="button button-secondary" href="${tabHref('works', account.id)}&amp;page=${content.page - 1}">上一页</a>` : ''}
-      <span>第 ${content.page} / ${content.pages} 页</span>
-      ${content.page < content.pages ? `<a class="button button-secondary" href="${tabHref('works', account.id)}&amp;page=${content.page + 1}">下一页</a>` : ''}
-    </nav>` : ''}
+  const platformWorks = `<section class="surface panel social-overview-panel" aria-labelledby="works-list-title">
+    <h3 id="works-list-title">作品列表</h3>
+    <div class="analytics-table social-overview-table" role="region" tabindex="0" aria-label="作品指标">
+      <table><thead><tr><th scope="col">作品</th>${metrics.map(({ label }) => `<th scope="col">${label}</th>`).join('')}<th scope="col">操作</th></tr></thead>
+      <tbody>${articles.length ? articles.map(item => `<tr>
+        <td class="social-work-title"><strong>${escapeHtml(item.title)}</strong></td>
+        ${metrics.map(({ key }) => `<td>${item[key]?.toLocaleString('zh-CN') ?? '—'}</td>`).join('')}
+        <td class="social-work-controls">${workLink(item.url) || '—'}</td>
+      </tr>`).join('') : `<tr><td colspan="${metrics.length + 2}">${platform ? '当前同步范围内没有作品。' : '同步后可查看作品和指标。'}</td></tr>`}</tbody></table>
+    </div>
   </section>`
-  const body = `<div class="simple-page analytics-page works-page">${heading}${platformWorks}${localWorks}</div>`
-  return shell('作品', 'works', body, { accounts, state: revision }, account.id, accounts)
+  const body = `<section class="simple-page analytics-page works-page social-overview" aria-labelledby="works-overview-title">${heading}${summary}${platformWorks}</section>`
+  const accountMetrics = articles.slice(0, 100).map(({ title, views, likes, collections, comments }) => ({ title, views, likes, collections, comments }))
+  return shell('作品数据', 'works', body, { accounts, accountId: account.id, accountMetrics, state: revision }, account.id, accounts)
 }
 
 function accountDialogs(account: AccountBinding | undefined): string {
@@ -191,7 +184,7 @@ function accountDialogs(account: AccountBinding | undefined): string {
           <button class="button button-primary" type="submit">保存并扫码</button>
         </form>
       </dialog>
-    ${account ? `<dialog id="account-settings-dialog" class="account-dialog" aria-label="账号设置"><header><h2>账号设置</h2><button type="button" class="icon-button" data-close-account-settings aria-label="关闭账号设置">${icon('x')}</button></header>${accountCard(account)}</dialog>` : ''}
+    ${account ? `<dialog id="account-settings-dialog" class="account-dialog" aria-label="账号管理"><header><h2>账号管理</h2><button type="button" class="icon-button" data-close-account-settings aria-label="关闭账号设置">${icon('x')}</button></header>${accountCard(account)}<footer><button class="button button-secondary" type="button" data-open-account-form><span data-ui-icon="Plus"></span>添加账号</button></footer></dialog>` : ''}
     ${deleteDialog}`
 }
 
@@ -211,7 +204,7 @@ function mediaPreview(asset: MediaAsset, controls = false): string {
 export function renderPublishing(input: StudioPage & { draftId?: string | undefined }): string {
   const { accounts, account, data } = input
   if (!account || !data) {
-    const body = `<div class="simple-page"><header class="simple-heading"><h1>帖子草稿</h1></header>
+    const body = `<div class="simple-page"><header class="simple-heading"><h1>作品草稿</h1></header>
       ${empty('请先接入并启用账号', '请使用顶部“添加账号”，然后选择发帖账号。')}</div>`
     return shell('发帖', 'publishing', body, { accounts }, undefined, accounts)
   }
@@ -219,10 +212,12 @@ export function renderPublishing(input: StudioPage & { draftId?: string | undefi
   const draft = data.drafts.find(item => item.id === input.draftId) ?? (input.draftId ? undefined : data.drafts[0])
   const locked = Boolean(draft?.jobId)
   const published = draft?.status === 'succeeded'
-  const current: Partial<PostDraft> = draft ?? { mediaKind: 'image', assetIds: [], topics: [] }
+  const current: Partial<PostDraft> = draft ?? { mediaKind: 'video', assetIds: [], topics: [] }
   const video = current.mediaKind === 'video'
+  const videos = data.assets.filter(asset => asset.mimeType === 'video/mp4')
+  const images = data.assets.filter(asset => asset.mimeType !== 'video/mp4')
   const selectedAssets = (current.assetIds ?? []).flatMap(id => data.assets.filter(asset => asset.id === id))
-  const mediaHint = video ? '1 个 MP4，最大 200 MB。' : '最多 9 张 JPG、PNG 或 WebP，每张最大 15 MB。'
+  const mediaHint = video ? 'MP4 · 最大 200 MB' : '最多 9 张 JPG、PNG 或 WebP · 每张最大 15 MB'
   const draftHref = (id: string) => `/publishing?account=${account.id}&amp;draft=${encodeURIComponent(id)}`
   const draftRecord = (item: PostDraft) => `<li class="draft-record">
     <a href="${draftHref(item.id)}"${item.id === draft?.id ? ' aria-current="page"' : ''}>
@@ -233,38 +228,32 @@ export function renderPublishing(input: StudioPage & { draftId?: string | undefi
   const sortedDrafts = [...data.drafts].sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
   const recent = sortedDrafts.slice(0, 5)
   const older = sortedDrafts.slice(5)
-  const missing = [!current.title?.trim() && '标题', !current.body?.trim() && '描述', !selectedAssets.length && (video ? '视频' : '图片')].filter(Boolean)
-  const description = locked ? `${statusLabel(draft?.status ?? '')} · 另存后可继续编辑` : draft ? '已保存到本地' : '准备内容，确认后交给 AI 发布'
+  const missing = [!current.title?.trim() && '标题', !current.body?.trim() && (video ? '视频文案' : '正文'), !selectedAssets.length && (video ? '视频' : '图片')].filter(Boolean)
+  const description = locked ? `${statusLabel(draft?.status ?? '')} · 另存后可继续编辑` : draft ? '已保存到本地' : '准备内容，核对账号和作品后发布'
 
-  const media = `<section class="studio-media" aria-labelledby="publish-media-heading">
-    <div class="publish-section-heading">
-      <h2 id="publish-media-heading">帖子素材</h2>
-      <span class="caption" data-media-count>已选 ${selectedAssets.length} / ${video ? 1 : 9}</span>
-    </div>
-    <p class="publish-media-hint" data-media-hint>${mediaHint}</p>
-    <div class="studio-toolbar">
-      <button type="button" class="button button-secondary" data-upload-trigger ${locked ? 'disabled' : ''}>${video ? '上传视频' : '上传图片'}</button>
-      <input type="file" data-studio-upload aria-label="上传素材" hidden
-        accept="${video ? 'video/mp4' : 'image/png,image/jpeg,image/webp'}"${video ? '' : ' multiple'} ${locked ? 'disabled' : ''}>
-    </div>
-    <div class="media-picker">
-      ${data.assets.map(asset => {
-        const kind = asset.mimeType === 'video/mp4' ? 'video' : 'image'
-        return `<label class="media-choice" data-draft-asset-kind="${kind}" ${kind !== current.mediaKind ? 'hidden' : ''}>
+  const media = `<div class="studio-media">
+    <label class="field" ${video ? '' : 'hidden'}>视频<select data-video-asset aria-label="选择视频" ${locked ? 'disabled' : ''}>
+      <option value="">不选择视频</option>
+      ${videos.map(asset => `<option value="${escapeHtml(asset.id)}"${current.assetIds?.includes(asset.id) ? ' selected' : ''}>${escapeHtml(asset.filename)}</option>`).join('')}
+    </select></label>
+    <div class="publish-assets" data-image-assets ${video ? 'hidden' : ''}>
+      <div class="studio-toolbar"><span>图片</span><span class="caption" data-media-count>已选 ${video ? 0 : selectedAssets.length} / 9</span></div>
+      <div class="media-picker">
+        ${images.map(asset => `<label class="media-choice">
           <input type="checkbox" name="assetIds" value="${escapeHtml(asset.id)}" aria-label="${escapeHtml(asset.filename)}"
             ${current.assetIds?.includes(asset.id) ? 'checked' : ''} ${locked ? 'disabled' : ''}>
           ${mediaPreview(asset)}<span title="${escapeHtml(asset.filename)}">${escapeHtml(asset.filename)}</span>
-        </label>`
-      }).join('')}
-      <p class="muted-copy" data-media-empty ${data.assets.some(asset => (asset.mimeType === 'video/mp4') === video) ? 'hidden' : ''}>${video ? '暂无视频素材' : '暂无图片素材'}</p>
-    </div>
-    ${locked ? '' : `<details class="publish-disclosure">
-      <summary>生成素材</summary>
-      <div class="publish-disclosure-body studio-toolbar">
-        <span data-generate-kind="image" ${video ? 'hidden' : ''}>${studioButton('image', '图片工作台生成')}</span>
-        <span data-generate-kind="video" ${video ? '' : 'hidden'}>${studioButton('video', '视频工作台生成')}</span>
+        </label>`).join('')}
+        ${images.length ? '' : '<p class="muted-copy">暂无图片素材</p>'}
       </div>
-    </details>
+    </div>
+    <div class="studio-toolbar">
+      <button type="button" class="button button-secondary" data-upload-trigger ${locked ? 'disabled' : ''}>上传${video ? '视频' : '图片'}</button>
+      <span class="publish-media-hint" data-media-hint>${mediaHint}</span>
+      <input type="file" data-studio-upload aria-label="上传素材" hidden
+        accept="${video ? 'video/mp4' : 'image/png,image/jpeg,image/webp'}"${video ? '' : ' multiple'} ${locked ? 'disabled' : ''}>
+    </div>
+    ${locked ? '' : `
     <details class="publish-disclosure" data-workspace-import hidden>
       <summary>从工作区导入素材</summary>
       <div class="publish-disclosure-body publish-import">
@@ -272,31 +261,37 @@ export function renderPublishing(input: StudioPage & { draftId?: string | undefi
         <button type="button" class="button button-secondary" data-import-media disabled>导入素材</button>
       </div>
     </details>`}
-  </section>`
+  </div>`
 
   const body = `<div class="simple-page studio-page publishing-page">
     <div class="publishing-grid">
       <form id="post-draft-form" class="surface panel studio-form publish-form">
         <header class="publish-header">
-          <div><h2>帖子草稿</h2><p class="caption" data-draft-state aria-live="polite">${description}</p></div>
+          <div><h2>作品草稿</h2><p class="caption" data-draft-state aria-live="polite">${description}</p></div>
           <a data-new-draft class="button button-ghost" href="${draftHref('new')}">＋ 新建草稿</a>
         </header>
         <fieldset ${locked ? 'disabled' : ''}>
+          <label class="field">草稿名称<input name="name" maxlength="80" value="${escapeHtml(current.name)}" placeholder="用于区分本地草稿"></label>
           <div class="setting-grid">
-            <label class="field">草稿名称<input name="name" maxlength="80" value="${escapeHtml(current.name)}" placeholder="用于区分本地草稿"></label>
-            <label class="field">帖子类型<select name="mediaKind">
-              <option value="image" ${video ? '' : 'selected'}>图文</option><option value="video" ${video ? 'selected' : ''}>视频</option>
+            <label class="field">标题<input name="title" maxlength="100" value="${escapeHtml(current.title)}" placeholder="填写发布时显示的标题"></label>
+            <label class="field">作品类型<select name="mediaKind">
+              <option value="video" ${video ? 'selected' : ''}>视频</option><option value="image" ${video ? '' : 'selected'}>图文</option>
             </select></label>
           </div>
-          <label class="field">标题<input name="title" maxlength="100" value="${escapeHtml(current.title)}" placeholder="一句话说清这篇帖子的亮点"></label>
-          <label class="field">描述<textarea name="body" rows="6" maxlength="10000" placeholder="输入正文，也可以让 AI 起草">${escapeHtml(current.body)}</textarea></label>
-          <label class="field">话题（每行一个）<textarea name="topics" rows="2">${escapeHtml(lines(current.topics ?? []))}</textarea></label>
+          <label class="field"><span data-body-label>${video ? '视频文案' : '正文'}</span><textarea name="body" rows="6" maxlength="10000" placeholder="写下这条作品要表达的内容">${escapeHtml(current.body)}</textarea></label>
+          <label class="field">话题<textarea name="topics" rows="1" placeholder="每行填写一个话题">${escapeHtml(lines(current.topics ?? []))}</textarea></label>
         </fieldset>
         ${media}
         ${locked ? '' : `<details class="publish-disclosure" data-draft-assist>
-          <summary>AI 创作要求</summary>
-          <div class="publish-disclosure-body"><label class="field">创作要求<textarea name="brief" rows="3" maxlength="4000"
-            placeholder="写什么、给谁看、用什么语气">${escapeHtml(current.brief)}</textarea></label></div>
+          <summary>创作选项</summary>
+          <div class="publish-disclosure-body">
+            <label class="field">AI 创作要求<textarea name="brief" rows="3" maxlength="4000"
+              placeholder="写什么、给谁看、用什么语气">${escapeHtml(current.brief)}</textarea></label>
+            <div class="studio-toolbar">
+              <span data-generate-kind="image" ${video ? 'hidden' : ''}>${studioButton('image', '图片工作台生成')}</span>
+              <span data-generate-kind="video" ${video ? '' : 'hidden'}>${studioButton('video', '视频工作台生成')}</span>
+            </div>
+          </div>
         </details>`}
         <footer class="studio-footer publish-footer">
           <p class="caption" data-publish-note ${locked || !missing.length ? 'hidden' : ''}>${missing.length ? `发布前请补全${missing.join('、')}` : ''}</p>
@@ -307,7 +302,7 @@ export function renderPublishing(input: StudioPage & { draftId?: string | undefi
               ${draft ? '<button type="button" class="button button-secondary" data-save-copy>另存一份</button>' : ''}
             </div>
             <div class="studio-toolbar">
-              ${studioButton('publish', published ? '已发布' : locked ? '查看 / 继续执行' : '发布帖子', true, published || !locked && missing.length > 0)}
+              ${studioButton('publish', published ? '已发布' : locked ? '查看任务' : '发布作品', true, published || !locked && missing.length > 0)}
             </div>
           </div>
         </footer>
@@ -315,12 +310,12 @@ export function renderPublishing(input: StudioPage & { draftId?: string | undefi
       <aside class="publish-side">
         <section class="surface panel post-preview" aria-labelledby="publish-preview-heading">
           <h2 id="publish-preview-heading">内容预览</h2>
-          <div data-preview-media class="preview-media">${selectedAssets.map(asset => mediaPreview(asset, true)).join('') || '<span>选择素材后在这里预览</span>'}</div>
-          <div class="publish-preview-content">
-            <div class="preview-author">${accountAvatar(account)}<strong>${escapeHtml(account.displayName)}</strong></div>
-            <h3 data-preview-title>${escapeHtml(current.title || '未填写标题')}</h3>
-            <p data-preview-body>${escapeHtml(current.body || '描述将在这里显示')}</p>
+          <div class="preview">
+            <div data-preview-media class="publish-preview-media"${selectedAssets.length ? '' : ' hidden'}>${selectedAssets.map(asset => mediaPreview(asset, true)).join('')}</div>
+            <strong data-preview-title>${escapeHtml(current.title || '未填写标题')}</strong>
+            <p data-preview-body>${escapeHtml(current.body || '文案将在这里显示')}</p>
             <p class="preview-topics" data-preview-topics>${escapeHtml((current.topics ?? []).map(t => '#' + t.replace(/^#/, '')).join(' '))}</p>
+            <p class="caption" data-preview-filename>${video ? escapeHtml(selectedAssets[0]?.filename || '尚未选择视频') : selectedAssets.length ? `已选择 ${selectedAssets.length} 张图片` : '尚未选择图片'}</p>
           </div>
         </section>
         <section class="surface panel recent-drafts" aria-labelledby="recent-drafts-heading">
@@ -335,10 +330,10 @@ export function renderPublishing(input: StudioPage & { draftId?: string | undefi
   return shell('发帖', 'publishing', body, { accounts, accountId: account.id, draft: draft ?? null, state: input.revision }, account.id, accounts)
 }
 
-export function renderSearch(input: StudioPage & { searchId?: string | undefined }): string {
+export function renderSearch(input: StudioPage & { searchId?: string | undefined; platform?: PlatformSnapshot | null }): string {
   const { accounts, account, data } = input
-  const heading = `<header class="simple-heading"><div><h1>搜索帖子</h1><p>筛选相关帖子，查看原帖或起草评论。</p></div></header>`
-  if (!account || !data) return shell('搜索', 'search', `<div class="simple-page">${heading}${empty('请先接入并启用账号', '接入后可搜索帖子并起草评论。')}</div>`, { accounts }, account?.id, accounts)
+  const accountSearch = `<div data-account-work-search></div>`
+  if (!account || !data) return shell('搜索', 'search', `<div class="simple-page">${accountSearch}</div>`, { accounts }, account?.id, accounts)
   const search = data.searches.find(item => item.id === input.searchId) ?? data.searches[0]
   const metric = (n: number | null) => n === null ? '—' : n.toLocaleString('zh-CN')
   const interrupted = search && ['waiting_login', 'failed'].includes(search.status)
@@ -347,31 +342,51 @@ export function renderSearch(input: StudioPage & { searchId?: string | undefined
   const recovery = interrupted ? `<div class="studio-toolbar result-actions" role="status"><p>${waitingLogin ? '如果网页提示登录，请点「在网页搜索」打开所选账号的浏览器。完成扫码后，继续本次搜索。' : '上次搜索未完成，可以按原关键词和排序重试。'}继续只读取帖子，不发送评论。</p>${studioButton('resume-search', waitingLogin ? '扫码完成，继续搜索' : '重试搜索', true)}</div>` : ''
   const config = `<form id="post-search-form" class="surface panel studio-form"><div class="search-query-row"><label class="field">搜索关键词<input name="query" value="${escapeHtml(search?.query)}" maxlength="100" placeholder="例如：桌面收纳、户外露营" required></label><label class="field">平台排序<select name="sort">${Object.entries(searchSorts).map(([value, label]) => `<option value="${value}" ${search?.sort === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label><label class="field">最多评论<input name="limit" type="number" min="1" max="20" value="${search?.limit ?? 5}" required></label></div><div class="setting-grid"><label class="field">排除词<input name="exclude" value="${escapeHtml(search?.exclude)}" maxlength="500" placeholder="例如：广告、抽奖（逗号分隔）"></label><label class="field">评论要求<textarea name="instruction" rows="2" maxlength="3000" placeholder="例如：以交流经验为主，简短自然，结尾可提一个相关问题">${escapeHtml(search?.instruction)}</textarea></label></div><footer class="studio-footer"><p class="muted-copy">通过当前账号搜索，已评论的帖子会跳过。发送前需要确认。</p><div class="studio-toolbar"><button class="button button-primary" type="submit">搜索帖子</button>${studioButton('auto-comment', 'AI 自动找帖并评论')}</div></footer></form>`
   const results = `<section class="surface panel search-results"><div class="section-heading"><div><h2>相关帖子 <span class="result-count">${search?.results.length ?? 0}</span></h2><p>${search ? search.status === 'pending' ? '正在使用所选账号搜索帖子。' : interrupted ? escapeHtml(search.error) : `搜索“${escapeHtml(search.query)}” · ${searchSorts[search.sort]} · ${formatDate(search.updatedAt)}` : '搜索后，候选帖子会显示在这里。'}</p></div><label class="result-sort">列表排序<select data-result-sort aria-label="候选列表排序"><option value="general">原始顺序</option><option value="newest">最新</option><option value="likes">点赞数</option><option value="comments">评论数</option><option value="collections">收藏数</option></select></label></div>${recovery}${data.searches.length ? `<label class="search-history">最近搜索<select id="search-picker">${data.searches.map(item => `<option value="${item.id}" ${item.id === search?.id ? 'selected' : ''}>${escapeHtml(item.query)} · ${formatDate(item.updatedAt)}</option>`).join('')}</select></label>` : ''}<div class="studio-toolbar result-actions">${studioButton('select', 'AI 筛选并写评论', false, !search?.results.length)}${studioButton('polish', 'AI 润色已选评论', false, !search?.results.length)}<button type="button" class="button button-ghost" data-select-posts ${!search?.results.length ? 'disabled' : ''}>选择前 ${search?.limit ?? 5} 篇</button><span data-selection-count role="status">已选 ${search?.results.filter(item => item.selected).length ?? 0} 篇</span></div><div class="candidate-list">${search?.results.map((item, index) => `<article class="candidate-card" data-post-id="${escapeHtml(item.id)}" data-order="${index}" data-likes="${item.likes ?? -1}" data-comments="${item.comments ?? -1}" data-collections="${item.collections ?? -1}" data-newest="${item.publishedAt ? Date.parse(item.publishedAt) : -1}"><div class="candidate-heading"><input type="checkbox" aria-label="选择 ${escapeHtml(item.title)}" data-post-selected ${item.selected ? 'checked' : ''} ${item.jobId ? 'disabled' : ''}><div><a href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer" data-account-login ${account.browserProfileId ? `data-browser-profile-id="${escapeHtml(account.browserProfileId)}"` : ''}><h3>${escapeHtml(item.title)} ${icon('external-link')}</h3></a><small>${escapeHtml(item.author || '作者未知')} · ${item.publishedAt ? formatDate(item.publishedAt) : '发布时间未知'}</small></div>${item.jobId ? status(item.status) : ''}</div><p class="candidate-excerpt">${escapeHtml(item.excerpt)}</p><div class="candidate-metrics"><span>♡ ${metric(item.likes)}</span><span>评论 ${metric(item.comments)}</span><span>收藏 ${metric(item.collections)}</span></div>${item.reason ? `<p class="candidate-reason">${escapeHtml(item.reason)}</p>` : ''}<label class="field">这篇帖子的评论<textarea data-post-comment rows="2" maxlength="1000" placeholder="输入评论，或让 AI 根据原帖起草…" ${item.jobId ? 'disabled' : ''}>${escapeHtml(item.comment)}</textarea></label></article>`).join('') || empty(waitingLogin ? '等待登录后继续搜索' : interrupted ? '搜索尚未完成' : search?.status === 'ready' ? '没有找到相关帖子' : '等待搜索结果', interrupted ? '完成上方操作后，帖子会回到这个列表。' : search?.status === 'ready' ? '换一个关键词，或调整排序再试一次。' : '搜索完成后会在工作台显示结果。')}</div><footer class="studio-footer"><span data-studio-feedback role="status">评论可逐条编辑，发送后保留执行状态。</span><div class="studio-toolbar"><button class="button button-secondary" type="button" data-save-comments ${!search?.results.length ? 'disabled' : ''}>保存评论</button>${studioButton('comment', '发送选中评论', true, !search?.results.length)}</div></footer></section>`
-  return shell('搜索', 'search', `<div class="simple-page studio-page">${heading}${config}${results}</div>`, { accounts, accountId: account.id, search: search ?? null, state: input.revision }, account.id, accounts)
+  const sync = `<button type="button" hidden data-verify-account="${account.id}" data-sync-analytics>同步作品</button>`
+  const platformSearch = `<details class="panel social-extra" ${input.searchId || search?.status === 'pending' || interrupted ? 'open' : ''}><summary>搜索平台作品</summary><div class="social-stack">${config}${results}</div></details>`
+  return shell('搜索', 'search', `<div class="simple-page studio-page social-stack">${accountSearch}${sync}${platformSearch}</div>`,
+    { accounts, accountId: account.id, accountWorks: input.platform?.articles.map(({ title, url }) => ({ title, url })) ?? [], search: search ?? null, state: input.revision }, account.id, accounts)
+}
+
+function commentWork(value: string | null | undefined): string {
+  const link = value ? URL.parse(value) : null
+  return link?.protocol === 'https:' && !link.username && !link.password && !link.port && ['www.xiaohongshu.com', 'xiaohongshu.com'].includes(link.hostname)
+    && /^\/(?:explore|discovery\/item)\/[\da-z_-]+\/?$/i.test(link.pathname) ? 'https://www.xiaohongshu.com/explore/' + link.pathname.split('/').filter(Boolean).at(-1) : ''
 }
 
 export function renderComments(input: {
   accounts: AccountBinding[]; account: AccountBinding | undefined; interactions: Interaction[]; reviews: ReviewItem[]; revision: string
   inbox: InboxComment[]; inboxSync: { at: string; count: number } | null
+  work?: string | undefined; platform?: PlatformSnapshot | null
 }): string {
   const { accounts, account, revision, inbox, inboxSync } = input
-  const heading = `<header class="simple-heading"><div><h1>评论管理</h1><p>同步作品收到的评论，查看运营台的回复和互动记录。</p></div>
-    ${account?.enabled ? `<a class="button button-secondary" href="${tabHref('search', account.id)}">找帖写评论</a>` : ''}</header>`
-  const inboxEntries = inbox.map(item => {
+  const selectedWork = commentWork(input.work)
+  const workTitles = new Map<string, string>()
+  for (const work of input.platform?.articles ?? []) {
+    const key = commentWork(work.url)
+    if (key) workTitles.set(key, work.title)
+  }
+  for (const item of inbox) {
+    const key = commentWork(item.resultUrl)
+    if (key && !workTitles.has(key)) workTitles.set(key, '作品 ' + key.split('/').at(-1))
+  }
+  if (selectedWork && !workTitles.has(selectedWork)) workTitles.set(selectedWork, '当前作品')
+  const inboxEntries = inbox.filter(item => !selectedWork || commentWork(item.resultUrl) === selectedWork).map(item => {
     const reply = item.reply
     const canReply = account?.enabled && (!reply || ['queued', 'dispatched'].includes(reply.status))
     return `<article class="review-card"><header><strong>${escapeHtml(item.remoteAuthor)}</strong>${reply ? status(reply.status) : ''}</header>
       <blockquote>${escapeHtml(item.body)}</blockquote>${workLink(item.resultUrl)}
       ${reply?.error ? `<p class="candidate-reason">${escapeHtml(reply.error)}</p>` : ''}
-      ${canReply ? `<form data-inbox-reply="${escapeHtml(item.id)}"><label class="field">回复内容<textarea name="body" rows="2" maxlength="1000" required ${reply ? 'readonly' : ''}>${escapeHtml(reply?.body)}</textarea></label>
-        <footer><button class="button button-secondary" type="submit">${reply ? '继续确认回复' : '回复评论'}</button></footer></form>` : ''}</article>`
+      ${canReply ? `<form data-inbox-reply="${escapeHtml(item.id)}"><label class="field">回复内容<textarea name="body" rows="2" maxlength="1000" placeholder="输入针对这条评论的回复" required ${reply ? 'readonly' : ''}>${escapeHtml(reply?.body)}</textarea></label>
+        <footer><button class="button button-secondary" type="submit">${reply ? '继续确认回复' : '发送回复'}</button></footer></form>` : ''}</article>`
   }).join('')
-  const received = account ? `<section class="surface panel"><div class="section-heading"><div><h2>收到的评论</h2>
+  const filters = account ? `<div class="social-filters"><label for="comment-work">选择作品</label><select id="comment-work" data-comment-work-picker aria-label="选择作品"><option value="">全部作品</option>${Array.from(workTitles, ([url, title]) => `<option value="${escapeHtml(url)}" ${url === selectedWork ? 'selected' : ''}>${escapeHtml(title)}</option>`).join('')}</select></div>` : ''
+  const received = account ? `<section class="surface panel"><div class="section-heading"><div><h2>作品评论</h2>
     <p>${inboxSync ? `上次同步 ${formatDate(inboxSync.at)}，读取 ${inboxSync.count} 条` : '同步后查看所选账号作品的评论'}</p></div>
-    ${account.enabled ? '<button class="button button-primary" type="button" data-sync-inbox-comments>同步收到的评论</button>' : ''}</div>
-    <p data-inbox-feedback role="status" class="caption" hidden></p><div class="review-list">${inboxEntries || empty(inboxSync ? '暂无收到的评论' : '等待同步评论', inboxSync ? '当前没有可显示的评论。' : '点击同步后，读取到的评论会出现在这里。')}</div></section>` : ''
+    ${account.enabled ? '<button class="button button-primary" type="button" data-sync-inbox-comments>同步评论</button>' : ''}</div>
+    ${filters}<p data-inbox-feedback role="status" class="caption" hidden></p><div class="review-list">${inboxEntries || empty(inboxSync ? '暂无收到的评论' : '等待同步评论', inboxSync ? '当前没有可显示的评论。' : '点击同步后，读取到的评论会出现在这里。')}</div></section>` : ''
   const comments = account ? interactionHistory(input) : empty('还没有接入账号', '添加账号后可查看对应的评论记录。')
-  return shell('评论', 'comments', `<div class="simple-page comments-page">${heading}${received}${comments}</div>`, { accounts, accountId: account?.id, state: revision }, account?.id, accounts)
+  return shell('评论', 'comments', `<div class="simple-page comments-page">${received}${comments}</div>`, { accounts, accountId: account?.id, state: revision }, account?.id, accounts)
 }
 
 export function renderBrand(input: { accounts: AccountBinding[]; brand: BrandProfile; knowledge: KnowledgeItem[]; assets: MediaAsset[] }): string {

@@ -6,13 +6,13 @@ import type {} from '@deepseek-ai/dsh-sandbox-policy'
 import type {} from '@deepseek-ai/dsh-client-connection'
 import type {} from '@deepseek-ai/dsh-mcp-manager'
 import type { ToolCallId } from '@deepseek-ai/dsh-llm'
-import { defineTool, type ToolExecution } from '@deepseek-ai/dsh-tools'
+import { defineTool } from '@deepseek-ai/dsh-tools'
 import { Ajv2020 } from 'ajv/dist/2020.js'
 import { z } from 'zod'
-import { readFile, realpath, stat, mkdir } from 'node:fs/promises'
+import { readFile, realpath, mkdir } from 'node:fs/promises'
 import { request as httpRequest } from 'node:http'
 import type { IncomingMessage, ServerResponse, OutgoingHttpHeaders } from 'node:http'
-import { join, resolve, relative, isAbsolute, extname } from 'node:path'
+import { join, resolve, relative, isAbsolute } from 'node:path'
 import { homedir } from 'node:os'
 import { randomUUID } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
@@ -20,16 +20,19 @@ import { bundleAuthorization } from './credentials.ts'
 import { manifestSchema, socialLoginPlugins, type ActionContext, type BusinessRuntime, type BusinessService, type BundleState } from './contracts.ts'
 import { capabilityActions } from './media.ts'
 import { frameStyle } from './frame-style.ts'
+import { installSocialWorkbench, socialWorkbenchStyle } from './social-workbench.ts'
 import { workbenchAiRoute } from './workbench-ai.ts'
-
+import { withWorkbenchPublishApproval, workbenchPublishApproval } from './workbench-publish-approval.ts'
 import { hasSocialVideoDesktopBrowser, hasXiaohongshuDesktopBrowser } from '../host/desktop-enterprise.ts'
 import { xiaohongshuBrowserTool } from './xiaohongshu-browser.ts'
 import { douyinAccountId, socialVideoBrowserTool, socialVideoToolName } from './social-video-browser.ts'
+import type { ToolExecution } from '@deepseek-ai/dsh-tools'
 
-function frameSetup(nonce = '', prefix = ''): string {
+function frameSetup(nonce = '', prefix = '', social = false): string {
   const safeNonce = /^[A-Za-z0-9+/=_-]*$/.test(nonce) ? nonce : ''
   const code = `window.ipolloPortedHost=true;window.ipolloworkUi={requireRuntime:()=>window.parent.__ipolloPortedUi};const t=parent.getComputedStyle(parent.document.body);for(let i=0;i<t.length;i++){const k=t[i];if(k.startsWith('--dsw-'))document.documentElement.style.setProperty(k,t.getPropertyValue(k))}const p=${JSON.stringify(prefix)};if(p){const f=window.fetch;window.fetch=(v,o)=>f(typeof v==='string'&&v.startsWith('/')&&!v.startsWith(p+'/')?p+v:v,o);document.addEventListener('click',e=>{const a=e.target.closest('a[href^="/"]');if(a&&!a.getAttribute('href').startsWith(p+'/'))a.href=p+a.getAttribute('href')},true)}`
-  return `<style>${frameStyle}</style><script nonce="${safeNonce}">${code}</script>`
+  const workbench = social ? '\n;(' + installSocialWorkbench.toString() + ')();' : ''
+  return `<style>${frameStyle}${social ? socialWorkbenchStyle : ''}</style><script nonce="${safeNonce}">${code}${workbench}</script>`
 }
 
 const callSchema = z.object({ workspace: z.string().min(1), sessionId: z.string().optional(), resource: z.string(), action: z.string(), input: z.record(z.string(), z.unknown()).default({}) }).strict()
@@ -42,7 +45,18 @@ const douyinReadInput = z.object({ ...channelSyncSession, accountId: douyinAccou
 const douyinReadJob = z.object({ id: z.uuid(), accountId: douyinAccountId, transport: z.literal('browser'),
   browserAction: z.enum(['list-videos', 'video-data', 'list-comments', 'search-videos']) })
 const channelsReconcileInput = z.object({ ...channelSyncSession, jobId: z.uuid() }).strict()
+const publishCall = { callId: z.uuid() }
+const publishDecision = z.object({ ...publishCall, allow: z.boolean() }).strict()
+const channelsPublishInput = z.union([
+  z.object({ ...channelSyncSession, ...publishCall, draftId: z.uuid(), operationKey: z.string().min(1).max(180) }).strict(),
+  channelsReconcileInput.extend(publishCall),
+])
+const douyinPublishInput = douyinReadInput.extend(publishCall)
+const replyBody = z.string().trim().min(1).max(1000)
+const channelsReplyInput = z.object({ ...channelSyncSession, ...publishCall, commentId: z.uuid(), body: replyBody }).strict()
+const xhsReplyInput = z.object({ sessionId: z.string().min(1), accountId: z.number().int().positive(), ...publishCall, interactionId: z.uuid(), body: replyBody }).strict()
 const xhsSyncSession = { sessionId: z.string().min(1), accountId: z.number().int().positive() }
+const xhsPublishInput = z.object({ ...xhsSyncSession, ...publishCall, draftId: z.uuid() }).strict()
 const xhsSyncInput = z.discriminatedUnion('action', [
   z.object({ ...xhsSyncSession, action: z.literal('analytics') }).strict(),
   z.object({ ...xhsSyncSession, action: z.literal('search'), searchId: z.string().regex(/^(?:[a-f0-9-]{36}|run_[a-f0-9]{64})$/i) }).strict(),
@@ -52,13 +66,18 @@ const observationCount = z.number().int().nonnegative().optional()
 const nativeSyncResult = z.object({ status: z.enum(['succeeded', 'ready', 'blocked', 'failed', 'queued', 'running', 'published', 'reviewing', 'uncertain']),
   count: observationCount, articleCount: observationCount, observedCount: observationCount,
   worksObserved: z.boolean().optional(), message: z.string().max(1000).optional() })
+const nativePublishResult = z.object({
+  status: z.enum(['succeeded', 'replied', 'published', 'reviewing', 'submitted', 'waiting_approval', 'blocked', 'failed', 'uncertain', 'needs_reconcile', 'queued', 'running']),
+  jobId: z.uuid().optional(), message: z.string().max(1000).optional(),
+  blockedByJobId: z.uuid().optional(), blockedByStatus: z.enum(['running', 'submitting', 'uncertain']).optional(),
+  requiresReconciliation: z.boolean().optional(),
+})
 const socialObservation = z.object({
   type: z.literal('ipollo-social-login'), requestId: z.number().int().positive(),
   input: z.object({ plugin: z.string(), workspace: z.string().min(1), sessionId: z.string().min(1),
     browserProfileId: z.uuid(), url: z.string().max(2000), tree: z.string().min(1).max(25_000),
-    nativeChannels: z.literal(true).optional() }).strict(),
+    nativeChannels: z.literal(true).optional(), channelsSidebar: z.literal(true).optional() }).strict(),
 })
-const mime: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' }
 const json = (res: ServerResponse, status: number, value: unknown) => { res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(value)) }
 async function body(req: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = []; let size = 0
@@ -85,6 +104,7 @@ const douyinBrowserActions = ['publish-draft', 'comment-video', 'reply-comment',
 export async function applyBundle(ctx: Context, raw: unknown, root: string): Promise<void> {
   const manifest = manifestSchema.parse(raw), base = '/ipollo-ported/' + manifest.id
   const aiTask = workbenchAiRoute(ctx, manifest.id, manifest.name)
+  const publicationRequests = new Map<string, ReturnType<typeof workbenchPublishApproval>>()
   const authorization = bundleAuthorization(ctx.credentials, manifest.id)
   const lifetime = new AbortController()
   const services = new Map<string, Promise<BusinessService>>()
@@ -166,13 +186,15 @@ export async function applyBundle(ctx: Context, raw: unknown, root: string): Pro
       && item.sessionIds.some(id => id === session.id))
     if (!current || !session || ctx.sandboxPolicy.resolve({ session }).mode === 'read-only')
       throw new Error('请在可写工作区的当前会话运行账号网页任务')
-    const call = (action: string, input: Record<string, unknown> = {}) => {
+    const call = (action: string, input: Record<string, unknown> = {}, options?: { channelsSidebar?: true; approvedVideoReuse?: string }) => {
       const target = actions.find(item => item.id === action)
       if (!target) throw new Error('插件未提供所需的任务操作')
       return invoke(current.id, target.resource, action, input, {
         directory: current.path, workspaceId: current.id, sessionId: session.id, signal: lifetime.signal,
         profileBrowserAvailable: true, desktopBrowserAvailable: true, trusted: true,
-        ...(videoPlatform === 'wechat-channels-ops' && { nativeChannels: true }),
+        ...(videoPlatform === 'wechat-channels-ops' && { nativeChannels: true,
+          ...(action === 'observe-browser-session' && options?.channelsSidebar && { channelsSidebar: true }),
+          ...(action === 'claim-job' && options?.approvedVideoReuse && { approvedVideoReuse: options.approvedVideoReuse }) }),
       })
     }
     return { id: session.id, call }
@@ -185,7 +207,7 @@ export async function applyBundle(ctx: Context, raw: unknown, root: string): Pro
     const receive = (message: unknown): void => {
       const parsed = socialObservation.safeParse(message)
       if (!parsed.success || parsed.data.input.plugin !== manifest.id) return
-      const { requestId, input: { workspace: id, sessionId, browserProfileId, url, tree, nativeChannels } } = parsed.data
+      const { requestId, input: { workspace: id, sessionId, browserProfileId, url, tree, nativeChannels, channelsSidebar } } = parsed.data
       const reply = (result: 'waiting' | 'connected' | 'mismatch' | 'duplicate', error?: string): void => {
         if (process.connected) process.send?.({ type: 'ipollo-social-login', requestId, result, error }, () => {})
       }
@@ -195,7 +217,7 @@ export async function applyBundle(ctx: Context, raw: unknown, root: string): Pro
         const value = z.object({ connected: z.boolean(), reason: z.string().optional() }).parse(
           await invoke(id, observer.resource, observer.id, { browserProfileId, url, tree },
             { directory: current.path, workspaceId: id, sessionId, signal: lifetime.signal, trusted: true,
-              ...(manifest.id === 'wechat-channels-ops' && nativeChannels ? { nativeChannels } : {}) }))
+              ...(manifest.id === 'wechat-channels-ops' && nativeChannels ? { nativeChannels, ...(channelsSidebar && { channelsSidebar }) } : {}) }))
         reply(value.connected ? 'connected' : value.reason === 'duplicate' ? 'duplicate'
           : value.reason === 'account_mismatch' || value.reason === 'identity_mismatch' ? 'mismatch' : 'waiting')
       })().catch(() => reply('waiting', 'Account recognition unavailable'))
@@ -259,31 +281,84 @@ export async function applyBundle(ctx: Context, raw: unknown, root: string): Pro
       if (req.headers['sec-fetch-site'] === 'cross-site' || (req.headers.origin && req.headers.origin !== ctx.webServer.getOrigin())) { json(res, 403, { error: 'foreign_origin' }); return }
       const url = new URL(req.url ?? '/', 'http://localhost'), path = url.pathname.slice(base.length)
       if (await aiTask(req, res, url, path)) return
+      const workspaceId = url.searchParams.get('workspace') ?? ''
+      const publishKey = (id: string) => JSON.stringify([admission.peer.id, workspaceId, id])
+      if (path === '/native-publish-confirmation' && hasDesktopBrowser) {
+        if (admission.peer.interactions !== 'answer') { json(res, 403, { error: 'forbidden' }); return }
+        if (req.method === 'GET') {
+          const id = z.uuid().parse(url.searchParams.get('callId'))
+          json(res, 200, { details: publicationRequests.get(publishKey(id))?.details ?? null }); return
+        }
+        if (req.method === 'POST') {
+          const decision = publishDecision.parse(await body(req))
+          const accepted = publicationRequests.get(publishKey(decision.callId))?.answer(decision.allow) ?? false
+          json(res, accepted ? 200 : 409, { accepted }); return
+        }
+      }
+      const publish = path === '/native-publish'
+      const reply = path === '/native-reply' && (manifest.id !== 'xiaohongshu-ops' || xiaohongshuInboxComments)
+      const write = publish || reply
       const reconcile = path === '/native-reconcile' && channelsNativeReconcile
-      if ((path === '/native-sync' || reconcile) && req.method === 'POST' && hasDesktopBrowser &&
+      if ((path === '/native-sync' || reconcile || write) && req.method === 'POST' && hasDesktopBrowser &&
           (videoPlatform || manifest.id === 'xiaohongshu-ops')) {
         const raw = await body(req)
-        const input = reconcile ? channelsReconcileInput.parse(raw)
+        const input = publish ? (videoPlatform === 'wechat-channels-ops' ? channelsPublishInput
+          : videoPlatform === 'douyin-ops' ? douyinPublishInput : xhsPublishInput).parse(raw)
+          : reply ? (videoPlatform === 'wechat-channels-ops' ? channelsReplyInput
+            : videoPlatform === 'douyin-ops' ? douyinPublishInput : xhsReplyInput).parse(raw)
+          : reconcile ? channelsReconcileInput.parse(raw)
           : videoPlatform === 'wechat-channels-ops' ? channelSyncInput.parse(raw)
           : videoPlatform === 'douyin-ops' ? douyinReadInput.parse(raw) : xhsSyncInput.parse(raw)
-        const { sessionId: requestedSession, ...selected } = input
+        const { sessionId: requestedSession, ...payload } = input
+        const { callId, ...selected } = payload as typeof payload & { callId?: string }
         if ('action' in selected && selected.action === 'sync-comments' && !xiaohongshuInboxComments) {
           json(res, 200, { status: 'blocked', message: '当前桌面版本未提供小红书收到的评论同步' }); return
         }
-        const current = workspace(url.searchParams.get('workspace') ?? '')
+        const current = workspace(workspaceId)
         const sessionId = current.sessionIds.find(id => id === requestedSession)
         const agent = sessionId ? ctx.agents.get(sessionId) : undefined
         if (!agent || !ctx.tools.executable(desktopBrowserTool, agent) || ctx.sandboxPolicy.resolve({ session: agent.session }).mode === 'read-only') {
-          json(res, 200, { status: 'blocked', message: '当前工作区没有可用的账号浏览器同步工具' }); return
+          json(res, 200, { status: 'blocked', message: '当前工作区没有可用的账号浏览器工具' }); return
         }
+        const approval = write && callId ? workbenchPublishApproval() : undefined
+        const key = approval && callId ? publishKey(callId) : undefined
+        if (write && (!approval || !key || admission.peer.interactions !== 'answer')) {
+          json(res, 403, { error: 'approval_unavailable' }); return
+        }
+        if (key && publicationRequests.has(key)) { json(res, 409, { error: 'publication_already_pending' }); return }
+        if (key && approval) publicationRequests.set(key, approval)
         const cancelled = new AbortController()
         const onClose = () => { if (!res.writableEnded) cancelled.abort() }
         res.once('close', onClose)
-        const signal = AbortSignal.any([lifetime.signal, cancelled.signal, AbortSignal.timeout(260_000)])
+        const signal = AbortSignal.any([lifetime.signal, admission.peer.signal, cancelled.signal, AbortSignal.timeout(write ? 475_000 : 260_000)])
         try {
           const context = { directory: current.path, workspaceId: current.id, sessionId: requestedSession, signal, desktopBrowserAvailable: true }
           let toolInput: unknown = selected
-          if ('type' in selected) {
+          if (publish && 'draftId' in selected) {
+            const actionId = videoPlatform === 'wechat-channels-ops' ? 'prepare-job' : 'prepare-draft-publish'
+            const action = actions.find(item => item.id === actionId)
+            if (!action) throw new Error('插件没有提供发布草稿操作')
+            const args = 'operationKey' in selected ? { ...selected, type: 'publish' } : selected
+            const { job } = z.object({ job: z.object({ id: z.uuid() }) }).parse(await invoke(current.id, action.resource, actionId, args, context))
+            toolInput = { accountId: selected.accountId, jobId: job.id, ...(!videoPlatform && { action: 'execute' }) }
+          } else if (reply && ('interactionId' in selected || 'commentId' in selected)) {
+            const xhs = 'interactionId' in selected
+            const actionId = xhs ? 'prepare-inbox-reply' : 'prepare-job'
+            const action = actions.find(item => item.id === actionId)
+            if (!action) throw new Error('插件没有提供评论回复操作')
+            const args = xhs ? selected : { ...selected, type: 'reply', operationKey: 'reply:' + selected.commentId }
+            const { job } = z.object({ job: z.object({ id: z.uuid() }) }).parse(await invoke(current.id, action.resource, actionId, args, context))
+            toolInput = { accountId: selected.accountId, jobId: job.id, ...(xhs && { action: 'execute' }) }
+          } else if (write && 'jobId' in selected) {
+            const job = z.object({ job: z.object({ id: z.uuid(), accountId: douyinAccountId,
+              type: z.string().optional(), transport: z.string().optional(), browserAction: z.string().optional() }) }).parse(await invoke(
+              current.id, 'workbench', 'get-job', { jobId: selected.jobId }, context,
+            )).job
+            if (job.id !== selected.jobId || job.accountId !== selected.accountId || (videoPlatform === 'douyin-ops'
+              ? job.transport !== 'browser' || !(reply ? ['reply-comment', 'comment-video'].includes(job.browserAction ?? '') : job.browserAction === 'publish-draft') : job.type !== 'publish')) {
+              json(res, 200, { status: 'blocked', message: reply ? '当前账号没有这条待发送的评论任务' : '当前账号没有这条待发布作品任务' }); return
+            }
+          } else if ('type' in selected) {
             const { job } = z.object({ job: z.object({ id: z.uuid() }) }).parse(await invoke(
               current.id, 'workbench', 'prepare-job', { ...selected, operationKey: selected.type + ':' + randomUUID() }, context,
             ))
@@ -298,10 +373,16 @@ export async function applyBundle(ctx: Context, raw: unknown, root: string): Pro
               json(res, 200, { status: 'blocked', message: '当前账号没有这条网页读取任务' }); return
             }
           }
-          const batch = await ctx.tools.execute({ agent, signal, calls: [{
-            type: 'tool-call', id: randomUUID() as ToolCallId, name: desktopBrowserTool,
-            arguments: JSON.stringify(toolInput),
+          const toolId = randomUUID() as ToolCallId
+          const execute = () => ctx.tools.execute({ agent, signal, calls: [{
+            type: 'tool-call', id: toolId, name: desktopBrowserTool, arguments: JSON.stringify(toolInput),
           }] })
+          const batch = await (approval ? withWorkbenchPublishApproval(toolId, approval, execute) : execute())
+          if (write) {
+            const result = nativePublishResult.safeParse(batch.results[0]?.result?.value)
+            json(res, 200, result.success ? result.data : { status: 'failed', message: reply ? '评论未取得可核对的回执，请查看任务记录' : '发布未取得可核对的回执，请查看任务记录' })
+            return
+          }
           const result = nativeSyncResult.safeParse(batch.results[0]?.result?.value)
           if (!result.success) {
             json(res, 200, { status: 'failed', message: '同步未取得有效结果，请核对任务记录' }); return
@@ -312,10 +393,15 @@ export async function applyBundle(ctx: Context, raw: unknown, root: string): Pro
             json(res, 200, { status: 'failed', message: '视频号同步未取得有效结果，请核对任务记录' }); return
           }
           json(res, 200, { status, message, observedCount, worksObserved }); return
-        } finally { res.off('close', onClose) }
+        } finally {
+          res.off('close', onClose)
+          approval?.answer(false)
+          if (key) publicationRequests.delete(key)
+        }
       }
       if (path === '/state' && req.method === 'GET') {
         const value: BundleState = { id: manifest.id, title: manifest.name, description: manifest.description,
+          ...(isSocial && { directPublish: hasDesktopBrowser }),
           ...(videoPlatform === 'wechat-channels-ops' && { channelsBrowserAutomation: hasDesktopBrowser, channelsDirectSync: hasDesktopBrowser, channelsNativeReconcile }),
           ...(videoPlatform === 'douyin-ops' && { douyinDirectJobs: hasDesktopBrowser }),
           ...(manifest.id === 'xiaohongshu-ops' && { xiaohongshuBrowserAutomation: hasDesktopBrowser, xiaohongshuDirectSync: hasDesktopBrowser, xiaohongshuInboxComments }),
@@ -383,7 +469,7 @@ export async function applyBundle(ctx: Context, raw: unknown, root: string): Pro
       await new Promise<void>((done, reject) => {
         const upstream = httpRequest(target, { method: req.method, headers }, incoming => {
           const responseHeaders: OutgoingHttpHeaders = { ...incoming.headers, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' }
-          delete responseHeaders['set-cookie']; delete responseHeaders['content-length']
+          delete responseHeaders['set-cookie']
           if (typeof incoming.headers.location === 'string') {
             const destination = new URL(incoming.headers.location, target)
             if (destination.origin === launch.origin) {
@@ -392,13 +478,15 @@ export async function applyBundle(ctx: Context, raw: unknown, root: string): Pro
             }
           }
           if (String(incoming.headers['content-type']).includes('text/html')) {
+            // Only transformed HTML has a different length. Video seeking needs the original byte count.
+            delete responseHeaders['content-length']
             const chunks: Buffer[] = []; let size = 0
             incoming.on('data', (chunk: Buffer) => { size += chunk.length; if (size > 8 * 1024 * 1024) incoming.destroy(new Error('Page too large')); else chunks.push(chunk) })
             incoming.on('end', () => {
               const html = Buffer.concat(chunks).toString('utf8'), nonce = html.match(/name="ipollowork-ui-nonce" content="([A-Za-z0-9+/=_-]+)"/)?.[1] ?? randomUUID()
               responseHeaders['content-security-policy'] = `default-src 'self'; script-src 'self' 'nonce-${nonce}'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; base-uri 'self'; frame-ancestors 'self'`
               res.writeHead(incoming.statusCode ?? 502, responseHeaders)
-              res.end(html.replace(/(src|href|action)="\/(?!\/)/g, `$1="${prefix}/`).replace(/<script(?![^>]*\bnonce=)([^>]*)>/g, `<script nonce="${nonce}"$1>`).replace(/<head([^>]*)>/i, '<head$1>' + frameSetup(nonce, prefix) + `<base href="${prefix}/">`)); done()
+              res.end(html.replace(/(src|href|action)="\/(?!\/)/g, `$1="${prefix}/`).replace(/<script(?![^>]*\bnonce=)([^>]*)>/g, `<script nonce="${nonce}"$1>`).replace(/<head([^>]*)>/i, '<head$1>' + frameSetup(nonce, prefix, socialLoginPlugins.has(manifest.id)) + `<base href="${prefix}/">`)); done()
             })
           } else { res.writeHead(incoming.statusCode ?? 502, responseHeaders); incoming.pipe(res); incoming.on('end', done) }
           incoming.on('error', reject)

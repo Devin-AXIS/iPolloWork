@@ -5,6 +5,8 @@ import { DouyinApi, ApiError, CAPABILITY_SCOPES, MAX_VIDEO_BYTES } from './api.m
 import { BrowserOperations, routedActions, canUseBrowser, douyinUrl, isBrowserReadJob, canCancelReadJob } from './browser.mjs';
 
 export { MAX_VIDEO_BYTES } from './api.mjs';
+export const MEDIA_TYPES = { '.mp4': 'video/mp4', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' };
+export const mediaSizeLimit = extension => extension === '.mp4' ? MAX_VIDEO_BYTES : 10 * 1024 * 1024;
 export function fail(message, code = 'invalid_input') { throw Object.assign(new Error(message), { code }); }
 const text = (value, label, max = 2000, optional = false) => {
   if (optional && (value === undefined || value === '')) return '';
@@ -179,26 +181,42 @@ export class Operations {
     const root = await realpath(this.workspaceRoot);
     const source = await realpath(resolve(root, text(input.sourcePath, '素材路径', 2000)));
     const local = relative(root, source);
-    if (!local || local.startsWith('..') || isAbsolute(local)) fail('只能导入当前工作区内的 MP4 文件');
-    const metadata = await stat(source);
-    if (!metadata.isFile() || metadata.size <= 0 || metadata.size > MAX_VIDEO_BYTES || extname(source).toLowerCase() !== '.mp4') fail('请选择不超过 128 MiB 的 MP4 文件');
+    if (!local || local.startsWith('..') || isAbsolute(local)) fail('只能导入当前工作区内的素材');
+    const metadata = await stat(source), extension = extname(source).toLowerCase();
+    if (!Object.hasOwn(MEDIA_TYPES, extension) || !metadata.isFile() || metadata.size <= 0 || metadata.size > mediaSizeLimit(extension))
+      fail('请选择不超过 128 MiB 的 MP4 或不超过 10 MiB 的 PNG / JPG / WebP');
     const id = randomUUID(), directory = resolve(this.dataDir, 'assets');
     await mkdir(directory, { recursive: true, mode: 0o700 });
-    const path = resolve(directory, `${id}.mp4`);
+    const path = resolve(directory, `${id}${extension}`);
     await copyFile(source, path);
-    try { return await this.registerMedia(id, basename(source)); }
-    catch (error) { await unlink(path); throw error; }
+    try { return await this.registerMedia(id, basename(source), extension); }
+    catch (error) { await unlink(path).catch(() => {}); throw error; }
   }
-  async registerMedia(id, name) {
-    if (!/^[a-f0-9-]{36}$/.test(id)) fail('素材 ID 无效');
-    const path = resolve(this.dataDir, 'assets', `${id}.mp4`);
+  async registerMedia(id, name, extension = '.mp4') {
+    if (!/^[a-f0-9-]{36}$/.test(id) || !Object.hasOwn(MEDIA_TYPES, extension)) fail('素材格式无效');
+    const path = resolve(this.dataDir, 'assets', `${id}${extension}`);
     const file = await open(path, 'r');
     try {
       const metadata = await file.stat(), bytes = Buffer.alloc(12);
-      await file.read(bytes, 0, 12, 0);
-      if (metadata.size <= 12 || metadata.size > MAX_VIDEO_BYTES || bytes.toString('ascii', 4, 8) !== 'ftyp') fail('素材不是有效的 MP4 文件或超过 128 MiB');
-      return { asset: this.store.put('asset', { id, name: text(basename(name), '文件名', 300), size: metadata.size, createdAt: Date.now() }) };
+      await file.read(bytes, 0, bytes.length, 0);
+      const valid = extension === '.mp4' ? bytes.toString('ascii', 4, 8) === 'ftyp'
+        : extension === '.png' ? bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+        : extension === '.webp' ? bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP'
+        : bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
+      if (!metadata.isFile() || metadata.size <= bytes.length || metadata.size > mediaSizeLimit(extension) || !valid)
+        fail('素材内容与扩展名不符或超过大小限制');
+      return { asset: this.store.put('asset', { id, name: text(basename(name), '文件名', 300),
+        ...(extension !== '.mp4' && { extension, kind: 'image' }), size: metadata.size, createdAt: Date.now() }) };
     } finally { await file.close(); }
+  }
+  async previewMedia(id) {
+    const asset = this.store.get('asset', id), extension = asset?.extension ?? '.mp4';
+    if (!asset || !Object.hasOwn(MEDIA_TYPES, extension)) fail('素材不存在', 'not_found');
+    const root = await realpath(resolve(this.dataDir, 'assets'));
+    const path = await realpath(resolve(root, id + extension));
+    const local = relative(root, path);
+    if (!local || local.startsWith('..') || isAbsolute(local)) fail('素材不在当前工作台中', 'not_found');
+    return { path, contentType: MEDIA_TYPES[extension] };
   }
   saveDraft(input) {
     const account = this.account(input.accountId);
@@ -211,10 +229,14 @@ export class Operations {
       if (reused) return { draft: reused };
     }
     const assetId = text(input.assetId, '素材 ID', 100, true);
-    if (assetId && !this.store.get('asset', assetId)) fail('素材不存在，请先导入');
+    const asset = assetId && this.store.get('asset', assetId);
+    if (assetId && (!asset || asset.kind === 'image')) fail('请选择已导入的视频');
+    const previewCoverId = input.previewCoverId === undefined ? existing?.previewCoverId
+      : text(input.previewCoverId, '预览封面 ID', 100, true);
+    if (previewCoverId && this.store.get('asset', previewCoverId)?.kind !== 'image') fail('请选择已导入的封面图片');
     if (typeof input.text === 'string' && [...input.text].length > 1000) fail('作品文案最多 1000 字');
     return { draft: this.store.put('draft', { id: existing?.id ?? randomUUID(), accountId: account.id, operationKey,
-      title: text(input.title, '草稿标题', 100, true), text: text(input.text, '作品文案', 2000, true), assetId,
+      title: text(input.title, '草稿标题', 100, true), text: text(input.text, '作品文案', 2000, true), assetId, ...(previewCoverId && { previewCoverId }),
       status: 'draft', createdAt: existing?.createdAt ?? Date.now(), updatedAt: Date.now() }) };
   }
   beginJob(accountId, kind, operationKey, payload) {
@@ -394,6 +416,8 @@ export class Operations {
         const existing = this.store.byOperation('job', input.accountId, input.operationKey);
         if (existing?.transport === 'browser') return prepareBrowser(existing.reason);
       }
+      if (name === 'publish-draft' && input.browserOnly === true)
+        return prepareBrowser('通过所选账号的网页发布，执行前核对当前登录身份。');
       if (name !== 'search-videos' && input.accountId && this.account(input.accountId).connection === 'browser') {
         return prepareBrowser('复用插件账号浏览器，无需开放平台配置；执行前核对当前登录身份。');
       }
