@@ -1,0 +1,97 @@
+{
+  "category": "开发与运维",
+  "composer": {
+    "prompt": "使用 Floo 插件先确认目标应用和环境，再创建、部署或检查 Floo 上的应用、数据库和定时任务。"
+  },
+  "description": "通过 MCP 构建和运行生产 Web 应用：托管、Postgres、身份验证、定时任务和文件存储。",
+  "icon": {
+    "simpleIconSlug": "floo"
+  },
+  "id": "floo",
+  "localization": {
+    "defaultLocale": "zh",
+    "translations": {
+      "en": {
+        "category": "Development & Operations",
+        "composer": {
+          "prompt": "Use the Floo plugin to confirm the target app and environment before creating, deploying, or inspecting apps, databases, and scheduled jobs on Floo."
+        },
+        "description": "Floo - build and run production web apps with your agent: hosting, Postgres, auth, scheduled jobs and storage, managed through MCP.",
+        "permissions": {
+          "network": {
+            "reason": "Connect to the Floo remote MCP server and manage the apps and data the user authorized."
+          },
+          "workspace-read": {
+            "reason": "Read the current project's files and configuration so the right app can be deployed to Floo."
+          }
+        },
+        "resources": {
+          "floo-deploy": {
+            "description": "Create or deploy an app on Floo, then verify deploy status and logs before reporting the result.",
+            "label": "Deploy and Operate on Floo"
+          },
+          "floo-mcp": {
+            "description": "Connect to the Floo MCP server (OAuth, or a Floo API key as a Bearer token) and call its 40 tools for apps, deploys, Postgres, auth, scheduled jobs, and storage.",
+            "label": "Floo Remote MCP"
+          }
+        }
+      }
+    }
+  },
+  "name": "Floo",
+  "package": {
+    "compatibility": {
+      "ipollowork": ">=0.18.0"
+    },
+    "publisher": {
+      "id": "ipollowork",
+      "name": "iPolloWork"
+    },
+    "updateId": "ipollowork/floo",
+    "version": "0.1.0"
+  },
+  "permissions": [
+    {
+      "id": "network",
+      "reason": "连接 Floo 远程 MCP，并管理用户授权的应用和数据。"
+    },
+    {
+      "id": "workspace-read",
+      "optional": true,
+      "reason": "读取当前项目的文件与配置，以便把正确的应用部署到 Floo。"
+    }
+  ],
+  "resources": [
+    {
+      "description": "连接 Floo MCP 服务器（OAuth，或以 Floo API 密钥作为 Bearer 令牌），调用其 40 个工具管理应用、部署、Postgres、身份验证、定时任务和存储。",
+      "id": "floo-mcp",
+      "label": "Floo 远程 MCP",
+      "mcpServerName": "floo",
+      "oauth": true,
+      "path": "mcp/floo.json",
+      "required": true,
+      "type": "mcp"
+    },
+    {
+      "description": "在 Floo 上创建或部署应用，并在汇报结果前核对部署状态和日志。",
+      "id": "floo-deploy",
+      "label": "在 Floo 上部署和运维",
+      "path": "skills/floo-deploy/SKILL.md",
+      "provides": [
+        "workflow:floo-deploy"
+      ],
+      "required": true,
+      "requires": [
+        "resource:floo-mcp"
+      ],
+      "type": "skill"
+    }
+  ],
+  "schemaVersion": 2,
+  "source": {
+    "format": "ipollowork-extension-manifest",
+    "origin": "builtin",
+    "reference": "https://getfloo.com/docs/guides/mcp",
+    "trusted": true
+  }
+}

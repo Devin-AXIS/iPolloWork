@@ -1,0 +1,56 @@
+{
+  "description": "通过 MCP 构建和运行生产 Web 应用：托管、Postgres、身份验证、定时任务和文件存储。",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-workspace",
+        "@deepseek-ai/dsh-client-ui-theme",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-primitives"
+      ],
+      "platform": "web"
+    }
+  },
+  "engines": {
+    "dsh": "0.2.3-alpha.2",
+    "node": "^24.22.3 || >=26.13.1"
+  },
+  "exports": {
+    ".": "./lib/host.js",
+    "./client": "./lib/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "business",
+    "cordis.patch.yml",
+    "README.md",
+    "README.zh.md",
+    "LICENSE",
+    "NOTICE.md",
+    "icon.svg",
+    "NOTICE.dependencies.txt",
+    "locale"
+  ],
+  "icon": "./icon.svg",
+  "license": "SEE LICENSE IN LICENSE",
+  "name": "@ipollo/dsh-floo",
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "4.2.0-alpha.1",
+    "@deepseek-ai/dsh-credentials": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-tools": "0.2.3-alpha.2"
+  },
+  "scripts": {
+    "build": "node ../../integrations/tooling/ported-plugins.mjs build floo",
+    "check": "node ../../integrations/tooling/ported-plugins.mjs check floo",
+    "pack:check": "npm pack --dry-run"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}
