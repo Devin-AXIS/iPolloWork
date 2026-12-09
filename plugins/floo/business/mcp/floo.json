@@ -1,0 +1,6 @@
+{
+  "enabled": true,
+  "oauth": {},
+  "type": "remote",
+  "url": "https://api.getfloo.com/mcp"
+}

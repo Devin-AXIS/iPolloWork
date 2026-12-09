@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "description": "通过 MCP 构建和运行生产 Web 应用：托管、Postgres、身份验证、定时任务和文件存储。",
+    "detail": "README.zh.md",
+    "title": "Floo"
+  }
+}

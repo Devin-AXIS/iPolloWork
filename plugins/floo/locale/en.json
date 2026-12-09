@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "description": "Floo - build and run production web apps with your agent: hosting, Postgres, auth, scheduled jobs and storage, managed through MCP.",
+    "title": "Floo"
+  }
+}
