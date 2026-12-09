@@ -47,35 +47,37 @@ describe("MiniMax provider preset", () => {
 
   test("offers Flash first and carries verified limits and baseline prices", () => {
     expect(MINIMAX_PROVIDER.models.map((model) => model.id)).toEqual([
-      "MiniMax-M3.1-Flash", "MiniMax-M3",
+      "MiniMax-M3.1-Flash", "MiniMax-M4", "MiniMax-M3",
     ]);
     const models = buildMiniMaxProviderConfig("global-openai").models;
-    expect(Object.keys(models)).toEqual(["MiniMax-M3.1-Flash", "MiniMax-M3"]);
+    expect(Object.keys(models)).toEqual(["MiniMax-M3.1-Flash", "MiniMax-M4", "MiniMax-M3"]);
     for (const model of Object.values(models)) {
       expect(model).toMatchObject({
         attachment: true,
         reasoning: true,
-        limit: { context: 1_000_000, output: 524_288 },
+        limit: { context: 1_000_000, output: model.id === "MiniMax-M4" ? 262_144 : 524_288 },
         modalities: { input: ["text", "image", "video"] },
       });
       expect(model.cost).not.toHaveProperty("cache_write");
     }
+    expect(models["MiniMax-M4"].cost).toEqual({ input: 0.8, output: 3.1, cache_read: 0.05 });
     expect(models["MiniMax-M3.1-Flash"].cost).toEqual({ input: 0.15, output: 0.6, cache_read: 0.015 });
     expect(models["MiniMax-M3"].cost).toEqual({ input: 0.3, output: 1.2, cache_read: 0.06 });
-    expect(MINIMAX_PROVIDER.models[1].pricingNote).toContain("above 512k");
-    expect(MINIMAX_PROVIDER.models[1].pricingNote).toContain("1.5x");
+    expect(MINIMAX_PROVIDER.models.find((model) => model.id === "MiniMax-M3")?.pricingNote).toContain("above 512k");
+    expect(MINIMAX_PROVIDER.models.find((model) => model.id === "MiniMax-M3")?.pricingNote).toContain("1.5x");
   });
 
   test("maps effort by protocol and suppresses inherited Flash off variants", () => {
     for (const endpoint of MINIMAX_ENDPOINTS) {
       const models = buildMiniMaxProviderConfig(endpoint.id).models;
-      const flash = models["MiniMax-M3.1-Flash"];
-      const effortField = endpoint.protocol === "anthropic" ? "effort" : "reasoningEffort";
-      expect(flash.options).toEqual({ thinking: { type: "adaptive" }, [effortField]: "max" });
-      expect(flash.variants.none).toEqual({ disabled: true });
-      expect(flash.variants.thinking).toEqual({ disabled: true });
-      for (const effort of ["low", "medium", "high", "xhigh", "max"]) {
-        expect(flash.variants[effort]).toEqual({ thinking: { type: "adaptive" }, [effortField]: effort });
+      for (const model of [models["MiniMax-M3.1-Flash"], models["MiniMax-M4"]]) {
+        const effortField = endpoint.protocol === "anthropic" ? "effort" : "reasoningEffort";
+        expect(model.options).toEqual({ thinking: { type: "adaptive" }, [effortField]: "max" });
+        expect(model.variants.none).toEqual({ disabled: true });
+        expect(model.variants.thinking).toEqual({ disabled: true });
+        for (const effort of ["low", "medium", "high", "xhigh", "max"]) {
+          expect(model.variants[effort]).toEqual({ thinking: { type: "adaptive" }, [effortField]: effort });
+        }
       }
       expect(models["MiniMax-M3"].options).toEqual({
         thinking: { type: endpoint.protocol === "anthropic" ? "disabled" : "adaptive" },
@@ -104,7 +106,7 @@ describe("MiniMax provider preset", () => {
     });
   });
 
-  test("registers the executable extension and recommends both models", () => {
+  test("registers the executable extension and recommends the current models", () => {
     const extension = BUILT_IN_IPOLLOWORK_EXTENSION_MANIFESTS.find(
       (manifest) => manifest.id === "minimax",
     );
@@ -121,6 +123,7 @@ describe("MiniMax provider preset", () => {
       location: "settings-detail",
     });
     expect(isRecommendedModel("MiniMax-M3.1-Flash")).toBe(true);
+    expect(isRecommendedModel("MiniMax-M4")).toBe(true);
     expect(isRecommendedModel("MiniMax-M3")).toBe(true);
     expect(isRecommendedModel("MiniMax-M2.7")).toBe(false);
   });

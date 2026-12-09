@@ -19,6 +19,7 @@ export const RECOMMENDED_MODEL_PATTERNS: string[] = [
   "kimi-k2.6",
   "glm-5.2",
   "minimax-m3.1-flash",
+  "minimax-m4",
   "minimax-m3",
 ];
 

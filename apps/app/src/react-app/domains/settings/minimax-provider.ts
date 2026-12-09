@@ -47,6 +47,20 @@ export const MINIMAX_PROVIDER = {
       thinking: ["adaptive"],
     },
     {
+      id: "MiniMax-M4",
+      contextWindow: 1_000_000,
+      maxOutputTokens: 262_144,
+      pricingNote: "USD per million tokens; cache-write pricing is not published.",
+      pricingUsdPerMillionTokens: {
+        input: 0.8,
+        output: 3.1,
+        cacheRead: 0.05,
+        cacheWrite: null,
+      },
+      inputModalities: ["text", "image", "video"],
+      thinking: ["adaptive"],
+    },
+    {
       id: "MiniMax-M3",
       contextWindow: 1_000_000,
       maxOutputTokens: 524_288,
@@ -109,7 +123,7 @@ export function buildMiniMaxProviderConfig(endpointId: MiniMaxEndpointId) {
   const endpoint = getMiniMaxEndpoint(endpointId);
   const models = Object.fromEntries(
     MINIMAX_PROVIDER.models.map((model) => {
-      const flash = model.id === "MiniMax-M3.1-Flash";
+      const supportsEffort = model.id === "MiniMax-M3.1-Flash" || model.id === "MiniMax-M4";
       const effortOptions = (effort: string) => endpoint.protocol === "anthropic"
         ? { thinking: { type: "adaptive" }, effort }
         : { thinking: { type: "adaptive" }, reasoningEffort: effort };
@@ -119,12 +133,12 @@ export function buildMiniMaxProviderConfig(endpointId: MiniMaxEndpointId) {
         attachment: model.inputModalities.some((modality) => modality !== "text"),
         reasoning: model.thinking.length > 0,
         limit: { context: model.contextWindow, output: model.maxOutputTokens },
-        options: flash
+        options: supportsEffort
           ? effortOptions("max")
           : { thinking: { type: endpoint.protocol === "anthropic" ? "disabled" : "adaptive" } },
-        variants: flash
+        variants: supportsEffort
           ? {
-              // Override OpenCode's inherited M3 variants: Flash cannot disable thinking.
+              // Override OpenCode's inherited M3 variants: these models cannot disable thinking.
               none: { disabled: true },
               thinking: { disabled: true },
               ...Object.fromEntries(["low", "medium", "high", "xhigh", "max"].map(
