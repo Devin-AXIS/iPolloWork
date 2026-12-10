@@ -23,7 +23,10 @@ export function apply(ctx: AgentContext, { definition }: { definition: AgentDefi
     let previous = ''
     const refresh = () => {
       if (updating) return
-      const denied = ctx.tools.schemas().map(tool => tool.name).filter(name => name.startsWith('mcp__') && !definition.serviceNames!.some(server => name.startsWith(`mcp__${server}__`))).sort()
+      // Agents derive from the standard preset's native root; an unloaded root retries on tools/change.
+      let offered: readonly { name: string }[]
+      try { offered = ctx.tools.getAll() } catch { return }
+      const denied = offered.map(tool => tool.name).filter(name => name.startsWith('mcp__') && !definition.serviceNames!.some(server => name.startsWith(`mcp__${server}__`))).sort()
       const key = JSON.stringify(denied)
       if (key === previous) return
       updating = true

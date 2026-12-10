@@ -3,5 +3,5 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write integrations/runtime/README.md
 /official-dsh-dependency:
-  en: 8711bebb734fb085
-  zh: d6c3a616a07123d0
+  en: d12bf5fb2187b960
+  zh: c3ed4722b8616a9b

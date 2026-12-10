@@ -36,7 +36,7 @@ test('official cloud profile loads models and MCP, creates a workspace and rejec
  try{
   execFileSync(process.execPath,[cli,'plugin','--profile','web','add','link:'+suite],{env,stdio:'pipe',timeout:30000});
   const fixture=join(home,'model-catalog.mjs');
-  await writeFile(fixture,`export const inject=['webServer','sessionController'];export function apply(ctx){ctx.effect(()=>ctx.webServer.register({kind:'exact',path:'/test-model-catalog',handler:async(req,res)=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(await ctx.sessionController.modelCatalog()));}}));}`);
+  await writeFile(fixture,`export const inject=['webServer','modelController'];export function apply(ctx){ctx.effect(()=>ctx.webServer.register({kind:'exact',path:'/test-model-catalog',handler:async(req,res)=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(await ctx.modelController.catalog()));}}));}`);
   const patch=join(home,'cloud.json');
   await writeFile(patch,JSON.stringify([
    {id:'webserver',config:{host:'127.0.0.1',port:0}},

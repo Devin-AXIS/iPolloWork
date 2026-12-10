@@ -164,7 +164,9 @@ export interface NativeContext {
     events(input: { address: { kind: 'session'; sessionId: string }; maxMessages: number }, signal: AbortSignal): Promise<unknown>;
     cancel(input: { sessionId: string }): Promise<unknown>;
   };
-  tools: { register(tool: unknown, options?: { when(context: { signal: AbortSignal }): boolean }): unknown };
+  tools: { register(tool: unknown): unknown; include(registry: { get(name: string, scope?: object): unknown; getAll(scope?: object): readonly unknown[] }): unknown };
   skills: { register(skill: { name: string; description: string; content: string; source: 'runtime'; resourceBase: { kind: 'directory'; path: string } }): unknown };
 }
+/** Tools whose availability follows the latest decision for an Agent's conversation turn. */
+export interface TurnToolOffers { longPublish: boolean; hfpefWriting: boolean; legacyResearchReport: boolean; }
 export interface ToolExecution { agent?: { id: string; session: { id?: string; header: { cwd?: string } } }; signal: AbortSignal; }

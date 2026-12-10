@@ -1,11 +1,11 @@
 {
   "upstreamRepository": "https://github.com/deepseek-ai/deepseek-harness.git",
-  "releaseTag": "dsh-v0.2.3-alpha.2",
+  "releaseTag": "dsh-v0.2.3-alpha.4",
   "npmPackage": "@deepseek-ai/dsh",
-  "npmVersion": "0.2.3-alpha.2",
-  "npmIntegrity": "sha512-mi5hq96nk5x6HPU6gkcHSUZEKs0/xoyd8MV7GCTDpULYlcJVIUkfn5JiNv+UAMaV22VO4VQwbLWnjkFBV5b/ig==",
-  "sourceTree": "130215c8c7c9a99f77ea17ff851211e5c270713d",
-  "sourceRevision": "4b399c39a6d1479cd84ca591b4d7c88e24d38a96",
-  "sourceArchiveSha256": "d1f98112f7802b63cc2c33ef3827daa2ab4daa137ca10eab282aa46dcf38de7b",
+  "npmVersion": "0.2.3-alpha.4",
+  "npmIntegrity": "sha512-3kGUvztI16kWRm0ThLscWnwH5fPRJeN2I0Ajue+hiTBZPNttctUuW64nP3NpHPELADD8OZG86e6qiyBvKkoIlA==",
+  "sourceTree": "7af730822488501dfada892ac749a314c2ee5547",
+  "sourceRevision": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
+  "sourceArchiveSha256": "94185bb4d8d11c69bb7ffeffea4c9cbd9868c6f862d79dc5b08396500e883ad9",
   "packageManager": "pnpm@11.28.5"
 }

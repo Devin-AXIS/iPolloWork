@@ -1,13 +1,13 @@
 {
   "name": "@ipollo/dsh-conversation-export",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Export user and assistant messages as Markdown from the conversation menu.",
   "type": "module",
   "license": "SEE LICENSE IN lib/LICENSE",
   "icon": "./icon.svg",
   "engines": {
     "node": "^24.22.3 || >=26.13.1",
-    "dsh": "0.2.3-alpha.2"
+    "dsh": "0.2.3-alpha.4"
   },
   "exports": {
     ".": "./lib/host.js",

@@ -13,7 +13,7 @@
     "check:pin": "node check-pin.mjs"
   },
   "dependencies": {
-    "@deepseek-ai/dsh": "0.2.3-alpha.2"
+    "@deepseek-ai/dsh": "0.2.3-alpha.4"
   },
   "license": "SEE LICENSE IN LICENSE",
   "overrides": {

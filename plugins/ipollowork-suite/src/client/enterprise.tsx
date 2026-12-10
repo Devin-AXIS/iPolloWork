@@ -4,7 +4,7 @@ import { AnalyticsTab } from "./enterprise-analytics.tsx";
 import { MemberNoticeDialog, MemberNoticeHistory, noticeMessage, OrganizationActivityTab, OrganizationNotices, OrganizationPublications } from "./organization-publications.tsx";
 import { ConversationShareAction, OrganizationMessages } from "./conversation-shares.tsx";
 import { McpTab } from "./enterprise-mcp.tsx";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type JSX } from "react";
 import {
   Button,
   IconChevronDownOutlineRegular,

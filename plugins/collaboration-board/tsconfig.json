@@ -25,7 +25,7 @@
         "../../.upstream/dsh/packages/schedule/schedule/lib/types/index.d.ts"
       ],
       "@deepseek-ai/dsh-client-ui-primitives": [
-        "../../.upstream/dsh/packages/client/ui-primitives/lib/types/index.d.ts"
+        "../../.upstream/dsh/packages/client/ui-primitives/lib/types/client/index.d.ts"
       ]
     }
   },

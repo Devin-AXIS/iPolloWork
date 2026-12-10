@@ -44,7 +44,7 @@ export function LiveshareShareAction({
   const [defaultRelay, setDefaultRelay] = useState('')
   const [preparing, setPreparing] = useState(false)
   const [preparationError, setPreparationError] = useState('')
-  const preparation = useRef<AbortController>()
+  const preparation = useRef<AbortController | undefined>(undefined)
   const sessionTitle = useSessions(state => state.byId[sessionId]?.displayTitle) ?? sessionId
 
   useEffect(() => () => { preparation.current?.abort() }, [])

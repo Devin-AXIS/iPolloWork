@@ -1,12 +1,12 @@
 {
   "name": "@ipollo/dsh-stripe",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "把支付调查、订阅与账单、对账和高风险操作审查组合成安全的 Stripe 工作流。",
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",
   "engines": {
     "node": "^24.22.3 || >=26.13.1",
-    "dsh": "0.2.3-alpha.2"
+    "dsh": "0.2.3-alpha.4"
   },
   "exports": {
     ".": "./lib/host.js",
@@ -49,8 +49,8 @@
   },
   "icon": "./icon.svg",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "4.2.0-alpha.1",
-    "@deepseek-ai/dsh-tools": "0.2.3-alpha.2",
-    "@deepseek-ai/dsh-credentials": "0.2.3-alpha.2"
+    "@deepseek-ai/cordis": "4.2.0-alpha.3",
+    "@deepseek-ai/dsh-tools": "0.2.3-alpha.4",
+    "@deepseek-ai/dsh-credentials": "0.2.3-alpha.4"
   }
 }

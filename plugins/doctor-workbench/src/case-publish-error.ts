@@ -3,7 +3,8 @@ export const casePublishRetryPrompt = '上一请求提交病例教学成果时�
 export const casePublishFailureMessage = '模型提交病例教学成果时返回了无效的 JSON，本次提交未保存。';
 
 export function isCasePublishJsonFailure(failure?: { code?: unknown; message?: unknown }): boolean {
-  return failure?.code === 'MALFORMED_RESPONSE' && typeof failure.message === 'string' &&
+  // DSH 0.2.3-alpha.3 reports invalid tool arguments under their own code; sessions recorded earlier keep MALFORMED_RESPONSE.
+  return (failure?.code === 'INVALID_TOOL_ARGUMENTS' || failure?.code === 'MALFORMED_RESPONSE') && typeof failure.message === 'string' &&
     failure.message.startsWith('Tool call "medical_case_publish":');
 }
 

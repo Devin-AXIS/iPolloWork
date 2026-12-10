@@ -136,7 +136,7 @@ export async function apply(ctx: NativeContext): Promise<void> {
     } catch { return { ...job, message: '暂时无法读取原生状态，可打开对话核对或稍后刷新' }; }
   }
   registerConversationTools(ctx, store, lifetime.signal, (id, cwd) => native.session(id, cwd),
-    signal => native.canOfferLongPublish(signal), signal => native.canOfferHfpefWriting(signal), signal => native.canOfferLegacyResearchReport(signal));
+    agent => native.turnToolOffers(agent));
   ctx.tools.register({
     name: 'medical_case_publish',
     description: '保存结构化教学初稿。只接受任务绑定的会话，校验引文和版本。原生病例教学传reviewOnly:true可只保存核对稿，其他情况生成Word、PPT和Markdown。' + casePublishJsonGuidance,

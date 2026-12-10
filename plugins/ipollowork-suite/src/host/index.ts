@@ -337,7 +337,7 @@ export function apply(ctx: HostContext, input: ConfigInput): void {
     );
   }
   ctx.inject?.(["agents"], mountOutputContinuation);
-  ctx.inject?.(["llm", "agentDefaultModel", "sessionController", "settings", "credentials"], (scope) => {
+  ctx.inject?.(["llm", "agentDefaultModel", "modelController", "settings", "credentials"], (scope) => {
     if (!ctx.webServer.getOrigin) {
       services.modelStatus = "unsupported";
       return;
