@@ -25,7 +25,7 @@ execFileSync('git', ['apply', '--whitespace=nowarn', '--directory=' + relative(r
 await symlink(join(source, 'node_modules'), join(directory, 'node_modules'), 'junction')
 const file = join(directory, 'package.json'), pkg = JSON.parse(await readFile(file, 'utf8'))
 if (pkg.name !== '@ipollo/dsh-decision-intelligence') throw Error('Unexpected package identity')
-pkg.version = '1.0.0'; pkg.icon = './icon.svg'
+pkg.version = '1.0.1'; pkg.icon = './icon.svg'
 pkg.description = 'Save and explore decision atlases in a DSH workspace. Cloud App Data and online publishing require iPolloWork.'
 pkg.engines = { ...pkg.engines, node: suiteManifest.engines.node, dsh: pin.npmVersion }
 for (const section of ['dependencies', 'peerDependencies', 'devDependencies']) for (const name of Object.keys(pkg[section] ?? {})) {

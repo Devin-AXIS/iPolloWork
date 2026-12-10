@@ -3,171 +3,168 @@
   "plugins": [
     {
       "name": "@ipollo/dsh-data-annotation",
-      "version": "1.0.0",
-      "file": "ipollo-dsh-data-annotation-1.0.0-a99140600a2a.tgz",
-      "sha256": "a99140600a2a445eb43ec8a72f6ea89e73d59f1c5bfbea32e756c281fa3520c3"
+      "version": "1.0.1",
+      "file": "ipollo-dsh-data-annotation-1.0.1-a661530defd8.tgz",
+      "sha256": "a661530defd8274838bb6e50295bff6a0e3c8c40847ff89c4aabf3f4f04952f0"
     },
     {
       "name": "@ipollo/dsh-operation-recorder",
-      "version": "1.0.0",
-      "file": "ipollo-dsh-operation-recorder-1.0.0-50e9d9664469.tgz",
-      "sha256": "50e9d966446908ceb67764e7ea700f1343620592a9a655b4ad937f437d85357d"
+      "version": "1.0.1",
+      "file": "ipollo-dsh-operation-recorder-1.0.1-aa78e7cbe0b8.tgz",
+      "sha256": "aa78e7cbe0b83a7c9d70321aee712a9470693565537b09c7f8b3b81e9a5c48e2"
     },
     {
       "name": "@ipollo/dsh-deepseek-harness",
-      "version": "0.1.5",
-      "file": "ipollo-dsh-deepseek-harness-0.1.5-257534eb36ca.tgz",
-      "sha256": "257534eb36ca21d257ab51a5b765c7f2c15610c1f27d56deea707d9a9bd57da1",
-      "tag": "v1.0.16",
+      "version": "0.1.6",
+      "file": "ipollo-dsh-deepseek-harness-0.1.6-61a5eca5b99f.tgz",
+      "sha256": "61a5eca5b99f6d04d2d8c6aa75f474c54150db6fe11f178ee10401d5e6beb199",
       "upgradeOnly": true
     },
     {
       "name": "@ipollo/dsh-plugin-workshop",
-      "version": "0.1.5",
-      "file": "ipollo-dsh-plugin-workshop-0.1.5-c50d16c047e2.tgz",
-      "sha256": "c50d16c047e259701daf703233a1fd13883259b8c3f20502fef0698c8382879b",
-      "tag": "v1.0.16",
+      "version": "0.1.6",
+      "file": "ipollo-dsh-plugin-workshop-0.1.6-e00b231e26cf.tgz",
+      "sha256": "e00b231e26cf3002b324b32ef641c2e856ea3846a9f386f3035d413afc859a7f",
       "upgradeOnly": true
     },
     {
       "name": "@ipollo/dsh-reference-context",
-      "version": "0.1.5",
-      "file": "ipollo-dsh-reference-context-0.1.5-c6c1ed7972ea.tgz",
-      "sha256": "c6c1ed7972ea33be9d16dbc545b9472fabd72e8e8df7fec4c026630f90beef9f",
-      "tag": "v1.0.16",
+      "version": "0.1.6",
+      "file": "ipollo-dsh-reference-context-0.1.6-f06c739f338c.tgz",
+      "sha256": "f06c739f338ceac6ed609d5da4bf1d1e2089f70e0d83fd7a01740844be32bfa0",
       "upgradeOnly": true
     },
     {
       "name": "@ipollo/dsh-markdown-editor",
-      "version": "1.0.0",
-      "file": "ipollo-dsh-markdown-editor-1.0.0-12e4c1ef6848.tgz",
-      "sha256": "12e4c1ef6848fba9e4316a8e9dc8c2e26fe53aea179c2f128a1a667cc5917b2e"
+      "version": "1.0.1",
+      "file": "ipollo-dsh-markdown-editor-1.0.1-84670ccab406.tgz",
+      "sha256": "84670ccab406c10599e6a7936363e129b7c7c2812488b2176f5e4d8a486f9362"
     },
     {
       "name": "@ipollo/dsh-excel-editor",
-      "version": "1.0.0",
-      "file": "ipollo-dsh-excel-editor-1.0.0-922c5b7898f9.tgz",
-      "sha256": "922c5b7898f9e544446e822ef03dbedab7c1d7c1b5c94589803de87ef1261392"
+      "version": "1.0.1",
+      "file": "ipollo-dsh-excel-editor-1.0.1-b2fcbba8fd95.tgz",
+      "sha256": "b2fcbba8fd952b9ab0ee76db79ce562e4a9fc0ee53096eab4b4e4d7b9642b6e1"
     },
     {
       "name": "@ipollo/dsh-conversation-export",
-      "version": "1.0.0",
-      "file": "ipollo-dsh-conversation-export-1.0.0-04788481b25d.tgz",
-      "sha256": "04788481b25d0c96b81b83e79fce2861a577ed98ccca59fd052d3a8a8acdad54"
+      "version": "1.0.1",
+      "file": "ipollo-dsh-conversation-export-1.0.1-8fa4711b917e.tgz",
+      "sha256": "8fa4711b917e1c3c3a22f7a8b5ebbbd82fcbf356aa49d6ac4ebbae171809ee74"
     },
     {
       "name": "deepseek-idesign",
-      "version": "1.0.0",
-      "file": "deepseek-idesign-1.0.0-ee8d86085c36.tgz",
-      "sha256": "ee8d86085c36bcf8e5f021de2898d660045fcb92789f766b1d2a6a8fc5bc4346"
+      "version": "1.0.1",
+      "file": "deepseek-idesign-1.0.1-27e9484d76dd.tgz",
+      "sha256": "27e9484d76dd4ed5021f128e9a816309d83dc7da7ce7ebd9362f414fa6b5e932"
     },
     {
       "name": "deepseek-ivideo",
-      "version": "1.0.0",
-      "file": "deepseek-ivideo-1.0.0-3748a5251aa0.tgz",
-      "sha256": "3748a5251aa09b7d5519a417bbbcce73741293c8e107396427543d8138ff6181"
+      "version": "1.0.1",
+      "file": "deepseek-ivideo-1.0.1-5760e05dadff.tgz",
+      "sha256": "5760e05dadffc0afd3314c8765f515243647e25b8721497154c479733117ca06"
     },
     {
       "name": "@ipollo/dsh-context7",
-      "version": "1.0.0",
-      "file": "ipollo-dsh-context7-1.0.0-50deb0f69181.tgz",
-      "sha256": "50deb0f69181c7c7ed5b6b10c98c9d17df3a8f399949ad9dfada50d97d23def9"
+      "version": "1.0.1",
+      "file": "ipollo-dsh-context7-1.0.1-bb86bc6b89c2.tgz",
+      "sha256": "bb86bc6b89c2e3e8019560c7b0c9199cded6855aa1b12feb577c2d7c08ea6647"
     },
     {
       "name": "@ipollo/dsh-figma",
-      "version": "1.0.0",
-      "file": "ipollo-dsh-figma-1.0.0-fb64c771cd56.tgz",
-      "sha256": "fb64c771cd568ff6d17bd1ba16b90c4648021da2f4138329762ff4758a58c7c6"
+      "version": "1.0.1",
+      "file": "ipollo-dsh-figma-1.0.1-69d199dbbb0f.tgz",
+      "sha256": "69d199dbbb0fe153f925702af3b81daef7f75b8b64860e16b39f11f75e2c841d"
     },
     {
       "name": "@ipollo/dsh-github",
-      "version": "1.0.0",
-      "file": "ipollo-dsh-github-1.0.0-a490eb23cdbe.tgz",
-      "sha256": "a490eb23cdbeafe349596d99a64478f347aeb081cf87a2d8f8b53433e104234d"
+      "version": "1.0.1",
+      "file": "ipollo-dsh-github-1.0.1-e90cf6560f77.tgz",
+      "sha256": "e90cf6560f777e4cf10e54ced4360669cc6ebfedbf10d3fff6c0e7406aa40ecb"
     },
     {
       "name": "@ipollo/dsh-ipollo-onto",
-      "version": "1.0.0",
-      "file": "ipollo-dsh-ipollo-onto-1.0.0-0e7fba593e31.tgz",
-      "sha256": "0e7fba593e316dc615efc25f2276bfe3d945023f9aeee417727852fa508f02ff"
+      "version": "1.0.1",
+      "file": "ipollo-dsh-ipollo-onto-1.0.1-c4b5076dcc44.tgz",
+      "sha256": "c4b5076dcc442051184c8d68441914471d10a20ab2a9989dc9f07cbca116ea3b"
     },
     {
       "name": "@ipollo/dsh-jev-decision-model",
-      "version": "1.0.0",
-      "file": "ipollo-dsh-jev-decision-model-1.0.0-9a57557d41b8.tgz",
-      "sha256": "9a57557d41b85aa781ad06be7fea5bf8eb97375db0eab07fd1c6e79776c9690e"
+      "version": "1.0.1",
+      "file": "ipollo-dsh-jev-decision-model-1.0.1-86c101e3c6c9.tgz",
+      "sha256": "86c101e3c6c9462cc3d0b6208860a7d305ecf0d89f00cad25904ee64fe1583da"
     },
     {
       "name": "@ipollo/dsh-linear",
-      "version": "1.0.0",
-      "file": "ipollo-dsh-linear-1.0.0-98bf9f0d7c82.tgz",
-      "sha256": "98bf9f0d7c82e401e377be245ba73affa7a3145658b99ef654267e80110c5d82"
+      "version": "1.0.1",
+      "file": "ipollo-dsh-linear-1.0.1-6d19671e410f.tgz",
+      "sha256": "6d19671e410f8f15c7fb27f98de23de1673cff9d7344b11542701727b7f05bd4"
     },
     {
       "name": "@ipollo/dsh-notion",
-      "version": "1.0.0",
-      "file": "ipollo-dsh-notion-1.0.0-9b737eb39afd.tgz",
-      "sha256": "9b737eb39afdf3a787a91856a1385c1034ada10ca368286b8c07731a756b50b4"
+      "version": "1.0.1",
+      "file": "ipollo-dsh-notion-1.0.1-1e123753ee19.tgz",
+      "sha256": "1e123753ee19024ce723e19244f8f2923abd1158242a7315dfbba5534c51a123"
     },
     {
       "name": "@ipollo/dsh-sentry",
-      "version": "1.0.0",
-      "file": "ipollo-dsh-sentry-1.0.0-793a5a243f3b.tgz",
-      "sha256": "793a5a243f3bf7b3e7e07490314ae2367d6c02ef4758af1b9b5ce68ff6a28e3e"
+      "version": "1.0.1",
+      "file": "ipollo-dsh-sentry-1.0.1-c85ef67130d5.tgz",
+      "sha256": "c85ef67130d539772399d45ef5fd4529eb5ab951c9b562623aa3b54210fac451"
     },
     {
       "name": "@ipollo/dsh-short-video-studio",
-      "version": "1.0.0",
-      "file": "ipollo-dsh-short-video-studio-1.0.0-5877ce703dbc.tgz",
-      "sha256": "5877ce703dbc8d506ffa50f14f486d38ac08255d45c0a49662698ff41cf8b552"
+      "version": "1.0.1",
+      "file": "ipollo-dsh-short-video-studio-1.0.1-5eb2718e61ab.tgz",
+      "sha256": "5eb2718e61abfb463bcfaeba54cf56cfb40e50904590540244e251eab22fb4b5"
     },
     {
       "name": "@ipollo/dsh-stripe",
-      "version": "1.0.0",
-      "file": "ipollo-dsh-stripe-1.0.0-06749a8eeab3.tgz",
-      "sha256": "06749a8eeab35f62de20eb44a55119010904ecc57aa792de7acf86a7c1f4d1ed"
+      "version": "1.0.1",
+      "file": "ipollo-dsh-stripe-1.0.1-4c679d700917.tgz",
+      "sha256": "4c679d70091787111a8b656293a6dee7c6814fee116c13bdd9ebd0ca98fd12f0"
     },
     {
       "name": "@ipollo/dsh-media-studio",
-      "version": "1.0.0",
-      "file": "ipollo-dsh-media-studio-1.0.0-a9083b101627.tgz",
-      "sha256": "a9083b101627a56dd21a8881d33283fdc2e5659ce273489e5cd85c71c060f64c"
+      "version": "1.0.1",
+      "file": "ipollo-dsh-media-studio-1.0.1-91d1b096af08.tgz",
+      "sha256": "91d1b096af085741876298e19cc088d7f41b928f16fef443891884c2827b914b"
     },
     {
       "name": "@ipollo/dsh-decision-intelligence",
-      "version": "1.0.0",
-      "file": "ipollo-dsh-decision-intelligence-1.0.0-79103a2668ea.tgz",
-      "sha256": "79103a2668ea6b758f66fc2d12f7d14cbd39f64330a565f4daced772c5ad74ef"
+      "version": "1.0.1",
+      "file": "ipollo-dsh-decision-intelligence-1.0.1-e62cc5deeff4.tgz",
+      "sha256": "e62cc5deeff4dab3746391539571217d411f8caa18f34f4a3acbe1b241766dd3"
     },
     {
       "name": "@ipollo/dsh-wechat-official",
-      "version": "1.0.0",
-      "file": "ipollo-dsh-wechat-official-1.0.0-6cb8b5017c27.tgz",
-      "sha256": "6cb8b5017c270ccd021091d4ec43f37317385558524f2d387f94fb1f94bf389b"
+      "version": "1.0.1",
+      "file": "ipollo-dsh-wechat-official-1.0.1-4e615fa10229.tgz",
+      "sha256": "4e615fa102294297db1fb9612a863debc33705280bd1ac74b1fcbd4a51c2086f"
     },
     {
       "name": "@ipollo/dsh-douyin-ops",
-      "version": "1.0.4",
-      "file": "ipollo-dsh-douyin-ops-1.0.4-139187ada322.tgz",
-      "sha256": "139187ada32253479a168dcef75a8ffa214c7b35820158a9a285b1543a10e36c"
+      "version": "1.0.5",
+      "file": "ipollo-dsh-douyin-ops-1.0.5-84aa98c13c6b.tgz",
+      "sha256": "84aa98c13c6b81aa5b1dc740769225f10753b84d5fe0ca7f87b1c079b09a74aa"
     },
     {
       "name": "@ipollo/dsh-xiaohongshu-ops",
-      "version": "1.0.6",
-      "file": "ipollo-dsh-xiaohongshu-ops-1.0.6-b8c29fc95ae5.tgz",
-      "sha256": "b8c29fc95ae5272282a0e936c1325c5f8cc32ed51230d247016e688c62d4194f"
+      "version": "1.0.7",
+      "file": "ipollo-dsh-xiaohongshu-ops-1.0.7-a2003589eb1d.tgz",
+      "sha256": "a2003589eb1d177adbd39d5cbfff5c058bd69ee289905d2c9455d5a682c5ab6e"
     },
     {
       "name": "@ipollo/dsh-wechat-channels-ops",
-      "version": "1.0.4",
-      "file": "ipollo-dsh-wechat-channels-ops-1.0.4-745e42b245f8.tgz",
-      "sha256": "745e42b245f83bade0dbfcfa6489db2114fe92af8ec9c542cbdd60e76ec6eb17"
+      "version": "1.0.5",
+      "file": "ipollo-dsh-wechat-channels-ops-1.0.5-a343d402890d.tgz",
+      "sha256": "a343d402890df24b763abccdb28a47a11062cc1a534e6f05c176f58a59c0aaf4"
     },
     {
       "name": "@local/doctor-workbench",
-      "version": "1.0.0",
-      "file": "local-doctor-workbench-1.0.0-ed1641501400.tgz",
-      "sha256": "ed16415014004e432186f0ab8946a9ca84f79f2ff86e4112cffd4eb85d920fdb"
+      "version": "1.0.1",
+      "file": "local-doctor-workbench-1.0.1-dd62b309b582.tgz",
+      "sha256": "dd62b309b58253a9e9294d052f2003a51d9a74d985a2e9339e759cd3f8141a7b"
     }
   ]
 }

@@ -37,7 +37,7 @@ export interface AgentContext {
     acquireScope(id: string): Promise<{ key: object; [Symbol.asyncDispose](): Promise<void> }>;
   };
   skills: { list(options: { cwd?: string; scope: object }): Promise<AgentSkill[]>; get(name: string, options: { cwd?: string; scope: object }): Promise<AgentSkill | undefined>; register(skill: AgentSkill): unknown };
-  tools: { register(tool: ToolDefinition): unknown; schemas(): { name: string }[]; restrict(filter: { deny: string[] }): () => void };
+  tools: { register(tool: ToolDefinition): unknown; getAll(): readonly { name: string }[]; restrict(filter: { deny: string[] }): () => void };
   mcpManager: { list(): { name: string; configured: boolean; status: { state: string; toolCount?: number } }[] };
   systemPrompt: {
     getSectionOrder(name: string): number; getContextOrder(name: string): number;
@@ -49,7 +49,9 @@ export interface AgentContext {
   sessionController: {
     list(request: Record<string, never>, signal: AbortSignal): Promise<{ items: { sessionId: string; parentSessionId?: string; projections?: { values: { agentPreset?: string | null } } }[] }>;
     create(request: { workspaceId: string; agentPreset: string }): Promise<{ sessionId: string; agentPreset?: string }>;
-    modelCatalog(): Promise<{ default: AgentModelChoice; groups: { id: string; name: string; models: { id: string; name: string }[] }[]; failures: { id: string }[] }>;
+  };
+  modelController: {
+    catalog(): Promise<{ default: AgentModelChoice; groups: { id: string; name: string; models: { id: string; name: string }[] }[]; failures: { id: string }[] }>;
   };
   ipolloAgents: AgentRuntime;
 }

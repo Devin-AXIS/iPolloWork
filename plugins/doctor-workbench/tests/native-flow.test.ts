@@ -15,7 +15,7 @@ test('keeps execution active after a saved result, allows correction and honors 
   const ctx = {
     effect(fn: () => any) { const dispose = fn(); if (typeof dispose === 'function') cleanups.push(dispose); },
     get() { return { boardAgents: async () => [{ id: 'doctor', name: '医生夹具', preset: 'native-doctor' }] }; },
-    skills: { register() {} }, tools: { register(tool: any) { tools.set(tool.name, tool); } },
+    skills: { register() {} }, tools: { register(tool: any) { tools.set(tool.name, tool); }, include(registry: any) { for (const tool of registry.getAll()) tools.set(tool.name, tool); } },
     webServer: { register(route: any) { handler = route.handler; return () => {}; } },
     connection: { admit() { return { peer: { principal: { kind: 'owner' } } }; } },
     workspaceRegistry: { list() { return [workspace]; }, get(id: string) { return id === 'w' ? workspace : undefined; } },
@@ -66,7 +66,7 @@ test('supports a greeting and contextual follow-up without publishing an artifac
       if (name === 'agentDefaultModel') return { currentSelection: () => hostDefault };
     },
     on() {}, systemPrompt: { context() {} },
-    skills: { register() {} }, tools: { register(tool: any) { tools.set(tool.name, tool); } },
+    skills: { register() {} }, tools: { register(tool: any) { tools.set(tool.name, tool); }, include(registry: any) { for (const tool of registry.getAll()) tools.set(tool.name, tool); } },
     webServer: { register(route: any) { handler = route.handler; return () => {}; } },
     connection: { admit() { return { peer: { principal: { kind: 'owner' } } }; } },
     workspaceRegistry: { list() { return [workspace, offline]; }, get(id: string) { return [workspace, offline].find(row => row.id === id); } },

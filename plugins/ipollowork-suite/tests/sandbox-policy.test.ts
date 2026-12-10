@@ -31,7 +31,7 @@ test('cloud tools reject read-only execution before allocation and unregister on
       },
     });
     await fiber;
-    const schemas = ctx.tools.schemas().filter(tool => tool.name.startsWith('sandbox_'));
+    const schemas = ctx.tools.getAll().filter(tool => tool.name.startsWith('sandbox_')).map(({ name, description, parameters }) => ({ name, description, parameters }));
     const path = new URL('./expected/sandbox-tools.schemas.json', import.meta.url);
     if (process.env.UPDATE_SANDBOX_SNAPSHOT === '1') await writeFile(path, JSON.stringify(schemas, null, 2) + '\n');
     assert.deepEqual(schemas, JSON.parse(await readFile(path, 'utf8')));
@@ -47,7 +47,7 @@ test('cloud tools reject read-only execution before allocation and unregister on
     }
     assert.equal(creates, 0);
     await fiber.dispose();
-    assert.equal(ctx.tools.schemas().some(tool => tool.name.startsWith('sandbox_')), false);
+    assert.equal(ctx.tools.getAll().some(tool => tool.name.startsWith('sandbox_')), false);
   } finally {
     await ctx.fiber.dispose();
     if (prior === undefined) delete process.env.IPOLLO_POLICY_TEST_KEY;

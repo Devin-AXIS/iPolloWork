@@ -21,7 +21,7 @@ export function MembershipPanel({ account, t, refreshAccount, signOut, service }
   const [provider, setProvider] = useState<'stripe' | 'alipay' | 'wechat'>('stripe')
   const requests = useRef(new Map<string, string>())
   const submitting = useRef(false)
-  const lifetime = useRef<AbortController>()
+  const lifetime = useRef<AbortController | undefined>(undefined)
   useEffect(() => {
     const controller = new AbortController()
     lifetime.current = controller

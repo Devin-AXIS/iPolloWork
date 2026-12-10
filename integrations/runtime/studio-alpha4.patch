@@ -25,7 +25,7 @@ index 6b41668..7063113 100644
      {
        "path": "packages/studio-core/src/original/app/src/react-app/domains/session/design/design-system-drawer.tsx",
 diff --git a/package-lock.json b/package-lock.json
-index 7d5be35..5659b64 100644
+index 7d5be35..c8554af 100644
 --- a/package-lock.json
 +++ b/package-lock.json
 @@ -17,38 +17,38 @@
@@ -64,38 +64,38 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-util-workspace-path": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-workspace": "0.2.2-rc.3",
 -        "@deepseek-ai/schemastery": "3.19.0",
-+        "@deepseek-ai/cordis": "4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-agent": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-api-session-controller": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-api-workspace-controller": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-api-workspace-files": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-client-locale": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-client-resources": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-client-store": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-client-ui-chat": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-client-ui-conversation": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-client-ui-deliverables": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-client-ui-layout": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-client-ui-plugin-manager": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-client-ui-primitives": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-client-ui-renderer": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-client-ui-session": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-client-ui-settings": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-client-ui-sidebar": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-client-ui-sidebar-right": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-client-ui-slots": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-client-ui-workspace": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-credentials": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-error": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-host-webserver": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-llm": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-sandbox-policy": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-skill": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-tools": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-util-workspace-path": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-workspace": "0.2.3-alpha.2",
-+        "@deepseek-ai/schemastery": "3.20.0-alpha.1",
++        "@deepseek-ai/cordis": "4.2.0-alpha.3",
++        "@deepseek-ai/dsh-agent": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-api-session-controller": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-api-workspace-controller": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-api-workspace-files": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-client-locale": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-client-resources": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-client-store": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-client-ui-chat": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-client-ui-conversation": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-client-ui-deliverables": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-client-ui-layout": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-client-ui-plugin-manager": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-client-ui-primitives": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-client-ui-renderer": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-client-ui-session": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-client-ui-settings": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-client-ui-sidebar": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-client-ui-sidebar-right": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-client-ui-slots": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-client-ui-workspace": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-credentials": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-error": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-host-webserver": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-llm": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-sandbox-policy": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-skill": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-tools": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-util-workspace-path": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-workspace": "0.2.3-alpha.4",
++        "@deepseek-ai/schemastery": "3.20.0-alpha.3",
          "@fontsource-variable/geist": "^5.2.6",
          "@fontsource-variable/ibm-plex-sans": "^5.2.5",
          "@huggingface/transformers": "^3.8.1",
@@ -115,13 +115,13 @@ index 7d5be35..5659b64 100644
 -      "version": "4.1.0",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/cordis/-/cordis-4.1.0.tgz",
 -      "integrity": "sha512-CJrjNyBkKn1SfvBQUcgFYKFnLjS+uKrhdMsbHU60xabvi12d+xQ+IQSNlME5Z+B+4Zi6n4BDknKY94tEPeo47w==",
-+      "version": "4.2.0-alpha.1",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/cordis/-/cordis-4.2.0-alpha.1.tgz",
-+      "integrity": "sha512-SnqATTN5V8Izqu9LsWon6vxKedppIAhHaeBQ5r8D188UgG+VzNI3rpO5SIfzqxWt/3OUUCLo9OiXganW0IGdnA==",
++      "version": "4.2.0-alpha.3",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/cordis/-/cordis-4.2.0-alpha.3.tgz",
++      "integrity": "sha512-ouJHIPn844K9kHUsqy48NDlzdHjZtX+tOrqUkPVcNwo5MJ/p7K495Mc3/W3w491TlUlDKl42oFUoq4ykERnKnw==",
        "license": "MIT",
        "dependencies": {
 -        "@deepseek-ai/cosmokit": "~1.9.0",
-+        "@deepseek-ai/cosmokit": "~1.10.0-alpha.1",
++        "@deepseek-ai/cosmokit": "~1.10.0-alpha.3",
          "@standard-schema/spec": "^1.1.0"
        },
        "bin": {
@@ -130,8 +130,8 @@ index 7d5be35..5659b64 100644
        "peerDependencies": {
 -        "@deepseek-ai/cordis-plugin-include": "~1.1.0",
 -        "@deepseek-ai/cordis-plugin-loader": "~1.1.0"
-+        "@deepseek-ai/cordis-plugin-include": "~1.2.0-alpha.1",
-+        "@deepseek-ai/cordis-plugin-loader": "~1.2.0-alpha.1"
++        "@deepseek-ai/cordis-plugin-include": "~1.2.0-alpha.3",
++        "@deepseek-ai/cordis-plugin-loader": "~1.2.0-alpha.3"
        },
        "peerDependenciesMeta": {
          "@deepseek-ai/cordis-plugin-include": {
@@ -142,90 +142,90 @@ index 7d5be35..5659b64 100644
 -      "version": "1.1.0",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/cordis-plugin-group/-/cordis-plugin-group-1.1.0.tgz",
 -      "integrity": "sha512-VVGcw29YWG83D9YqYsivyfIkcPdd+tgrc/Lj4GkxS5n0i6++jpY6nNSKM/6JU7F7phUT/Q5Y9o30rcYbE1pW4w==",
-+      "version": "1.2.0-alpha.1",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/cordis-plugin-group/-/cordis-plugin-group-1.2.0-alpha.1.tgz",
-+      "integrity": "sha512-lLR+Iw3FDP/BDcpBQrdVS0kn8rJJNU6sZDAgLU/m+/YbBxvLP4d5MK1c18s72Qn0ZnOOghgSIZA5oka6bi4Mlw==",
++      "version": "1.2.0-alpha.3",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/cordis-plugin-group/-/cordis-plugin-group-1.2.0-alpha.3.tgz",
++      "integrity": "sha512-mGKq+AoSS6VgXbXBIPXR6RO8ZXVlMGLowE9HxB7wpzdtLn+YkLkPA1LcOruO4fa72n1ON1MlnfaPp9jRq+j5cg==",
        "dev": true,
        "license": "MIT",
        "peer": true,
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0",
 -        "@deepseek-ai/cordis-plugin-loader": "~1.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/cordis-plugin-loader": "~1.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/cordis-plugin-loader": "~1.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/cordis-plugin-include": {
 -      "version": "1.1.0",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/cordis-plugin-include/-/cordis-plugin-include-1.1.0.tgz",
 -      "integrity": "sha512-tD5JTHTDU1j1bkjgTK150UUSzypBSVhHoEl7/vgpYiDt7Czg43++IFUKaRlwXHMl5WC51S8T2V7p2IHpJ1Ny0A==",
-+      "version": "1.2.0-alpha.1",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/cordis-plugin-include/-/cordis-plugin-include-1.2.0-alpha.1.tgz",
-+      "integrity": "sha512-wVyDU8YnZhEMP89XfSMDtxff0B3RRDonqXZ//2VmVzYZmNcNTPsGbGvrSJVi3Z9YaQkLA7IoV7QkMBcVp4qnZQ==",
++      "version": "1.2.0-alpha.3",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/cordis-plugin-include/-/cordis-plugin-include-1.2.0-alpha.3.tgz",
++      "integrity": "sha512-8ZPKlmTFA+4w2VMGYr0lh3T6h2J7AZ3uMZ222cqIJCtZUfNCVe0C3PAPfU1Eez+l6SaoekEpAhrnuJkXSEA7qA==",
        "devOptional": true,
        "license": "MIT",
        "peer": true,
        "dependencies": {
 -        "@deepseek-ai/cosmokit": "~1.9.0",
 -        "js-yaml": "^4.1.0"
-+        "@deepseek-ai/cosmokit": "~1.10.0-alpha.1",
++        "@deepseek-ai/cosmokit": "~1.10.0-alpha.3",
 +        "yaml": "^2.9.0"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0",
 -        "@deepseek-ai/cordis-plugin-loader": "~1.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/cordis-plugin-loader": "~1.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/cordis-plugin-loader": "~1.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/cordis-plugin-loader": {
 -      "version": "1.1.0",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/cordis-plugin-loader/-/cordis-plugin-loader-1.1.0.tgz",
 -      "integrity": "sha512-154u0LnADauDvOdQ41QtoOrRFQtvP2Ih68aYYaXzI/l7gRPwX/5MDtDDsJWeDffQA3ELn2xt3MUYsyizi+O9KA==",
-+      "version": "1.2.0-alpha.1",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/cordis-plugin-loader/-/cordis-plugin-loader-1.2.0-alpha.1.tgz",
-+      "integrity": "sha512-AzyooqwHMPxAKIBo5abbxdFYETGpXoOZ/VcXo+kaQP9scezK5900C1URm777gTvrWZ/PRZc1KPOTNbXs3LTsJQ==",
++      "version": "1.2.0-alpha.3",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/cordis-plugin-loader/-/cordis-plugin-loader-1.2.0-alpha.3.tgz",
++      "integrity": "sha512-xMWqnycZUDktJ/5Mgn1nTVmKX91TfBg5Z8A1TY+sVzHbwpTKVy4duX7jxxV5EGkn5zSSfzU1VM4ENou8+ylR5A==",
        "devOptional": true,
        "license": "MIT",
        "peer": true,
        "dependencies": {
 -        "@deepseek-ai/cosmokit": "~1.9.0",
 -        "@deepseek-ai/schemastery": "~3.19.0"
-+        "@deepseek-ai/cosmokit": "~1.10.0-alpha.1",
-+        "@deepseek-ai/schemastery": "~3.20.0-alpha.1"
++        "@deepseek-ai/cosmokit": "~1.10.0-alpha.3",
++        "@deepseek-ai/schemastery": "~3.20.0-alpha.3"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0",
 -        "node-addon-require-builtin": "^0.1.9"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
 +        "node-addon-require-builtin": "^0.1.10"
        },
        "peerDependenciesMeta": {
          "node-addon-require-builtin": {
-@@ -858,31 +858,31 @@
+@@ -858,31 +858,32 @@
        }
      },
      "node_modules/@deepseek-ai/cosmokit": {
 -      "version": "1.9.0",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/cosmokit/-/cosmokit-1.9.0.tgz",
 -      "integrity": "sha512-5O1S53mZiJyZYcvxxD0Qv1EY7qFPSxbGyD8CbVK6gw7W9FvcXZj2YIX1ZkOqyQQ3Xt2rFkZDHJv0+V3Zmmp8CA==",
-+      "version": "1.10.0-alpha.1",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/cosmokit/-/cosmokit-1.10.0-alpha.1.tgz",
-+      "integrity": "sha512-vg1+m19Crrq4dVZ2Q6Zs/ydeyE2s9vENqmktJ1+liocKnvYZb3Jnt2bSvq6kLpVpsiM8OtvXVzschB9HfmGAxg==",
++      "version": "1.10.0-alpha.3",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/cosmokit/-/cosmokit-1.10.0-alpha.3.tgz",
++      "integrity": "sha512-QA2nUuwjTq+K5898sZ3N3xSyxXRX2Skr00saAKTpFF9Vk0WlT5xD8TxntW5Ic2LY1jm7kovfqwG6kEiwy8/kDA==",
        "license": "MIT"
      },
      "node_modules/@deepseek-ai/dsh-agent": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-agent/-/dsh-agent-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-e8ZraO5pcjJh7JJrTpjT3DhGVYjjzZFEiAOnqpqZyUW+WT3hK84yaBqV+wgiqmUz+A43ucd8ilPzkq/yWEUaLA==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-agent/-/dsh-agent-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-Z1cIrwp8Sq1+6IxxMB1c5NZLQI4T38TrbHufcrbb41mz8oJVZQsQV/48KQnohtV/m+/UFqHpQhOoAMZVKmpGyg==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-agent/-/dsh-agent-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-WbGRUY3H86P1nisgnRP9wYCEOAPgAQxEL23PD6Zm9c6fpHzzrmtXWCtGXMWKmiBObA9IT0JsI/Ou2SY9+vUYog==",
        "dev": true,
        "license": "MIT",
        "dependencies": {
 -        "@deepseek-ai/dsh-brand": "0.2.2-rc.3",
-+        "@deepseek-ai/dsh-brand": "0.2.3-alpha.2",
++        "@deepseek-ai/dsh-brand": "0.2.3-alpha.4",
          "zod": "4.6.6"
        },
        "peerDependencies": {
@@ -238,54 +238,55 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-util-values": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-workspace": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-llm": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-scope": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session-projection": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-typert-protocol": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-workspace": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-llm": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-scope": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-data": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-projection": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-typert-protocol": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-workspace": "0.2.3-alpha.4"
        },
        "peerDependenciesMeta": {
          "@deepseek-ai/dsh-workspace": {
-@@ -891,52 +891,52 @@
+@@ -891,47 +892,47 @@
        }
      },
      "node_modules/@deepseek-ai/dsh-agent-default-model": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-agent-default-model/-/dsh-agent-default-model-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-GrEe1WGsdlnz5zNESZ6KtgmHnLM8i/LogJOcVujp+k+Oe/Xz/TiDJZ46SxbCc465gjm1L4IBIrBxCS/cSHL9ng==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-agent-default-model/-/dsh-agent-default-model-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-ZiKesql5cma9Fy4ig770cFh1fmD2eZFr0h5eJTIXmKVfTFTQrFhV6DOojsK3oqtqB1B4FDlzocjBYKGFb/FCvQ==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-agent-default-model/-/dsh-agent-default-model-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-OZzPJD5CXLNSEUFbbLS37G2FOFjLx6hR9FEdn0iymtqkLYKKPSmoXL7eTVoHMGVQRXOCXE27e6subNxmsz8KhA==",
        "dev": true,
        "license": "MIT",
        "peer": true,
        "dependencies": {
 -        "@deepseek-ai/dsh-config-editor": "0.2.2-rc.3",
 -        "@deepseek-ai/schemastery": "~3.19.0"
-+        "@deepseek-ai/dsh-brand": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-config-editor": "0.2.3-alpha.2",
-+        "@deepseek-ai/schemastery": "~3.20.0-alpha.1"
++        "@deepseek-ai/dsh-brand": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-config-editor": "0.2.3-alpha.4",
++        "@deepseek-ai/schemastery": "~3.20.0-alpha.3"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0",
 -        "@deepseek-ai/dsh-agent": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-llm": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-agent": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-llm": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-agent": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-llm": "0.2.3-alpha.4"
        }
      },
      "node_modules/@deepseek-ai/dsh-agent-preset-registry": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-agent-preset-registry/-/dsh-agent-preset-registry-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-vDb4Lsf32sRydAnQQBoHNVSqC+RT9QJ7YMTj4olqxZaTvDOy8cAFZBLn6EpC06EJqyaP1P9OMaALMa+Gpcmovw==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-agent-preset-registry/-/dsh-agent-preset-registry-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-5PjMaiJFIjGs/14BJnE6T5qWhyco8D8g9F/bOxqjvSOfYq/pKayHPVyR2BM/zb6/N+mCPXajHjQJ5OZKImF/Kw==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-agent-preset-registry/-/dsh-agent-preset-registry-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-Bh8Ac5MhuonpIva6kHmd/Mu9PWiAwDm68UjxQEKgHXdVpHRDg9wYuoCHXsYdslREunp4vPN+I7gYaHg+TLRgbw==",
        "dev": true,
        "license": "MIT",
        "peer": true,
@@ -293,8 +294,8 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-app-boot": "0.2.2-rc.3",
 -        "@deepseek-ai/schemastery": "~3.19.0",
 -        "js-yaml": "^4.3.2",
-+        "@deepseek-ai/dsh-app-boot": "0.2.3-alpha.2",
-+        "@deepseek-ai/schemastery": "~3.20.0-alpha.1",
++        "@deepseek-ai/dsh-app-boot": "0.2.3-alpha.4",
++        "@deepseek-ai/schemastery": "~3.20.0-alpha.3",
          "zod": "4.6.6"
        },
        "peerDependencies": {
@@ -309,45 +310,30 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-system-prompt": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-tools": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/cordis-plugin-include": "~1.2.0-alpha.1",
-+        "@deepseek-ai/cordis-plugin-loader": "~1.2.0-alpha.1",
-+        "@deepseek-ai/dsh-agent": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-scope": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session-projection": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-settings": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-tools": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-typert-protocol": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/cordis-plugin-include": "~1.2.0-alpha.3",
++        "@deepseek-ai/cordis-plugin-loader": "~1.2.0-alpha.3",
++        "@deepseek-ai/dsh-agent": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-scope": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-projection": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-settings": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-tools": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-typert-protocol": "0.2.3-alpha.4"
        }
      },
      "node_modules/@deepseek-ai/dsh-agent-preset-registry/node_modules/zod": {
-       "version": "4.6.6",
--      "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.6.tgz",
-+      "resolved": "https://registry.npmmirror.com/zod/-/zod-4.6.6.tgz",
-       "integrity": "sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==",
-       "dev": true,
-       "license": "MIT",
-@@ -947,7 +947,7 @@
-     },
-     "node_modules/@deepseek-ai/dsh-agent/node_modules/zod": {
-       "version": "4.6.6",
--      "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.6.tgz",
-+      "resolved": "https://registry.npmmirror.com/zod/-/zod-4.6.6.tgz",
-       "integrity": "sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==",
-       "dev": true,
-       "license": "MIT",
-@@ -956,69 +956,69 @@
+@@ -956,69 +957,66 @@
        }
      },
      "node_modules/@deepseek-ai/dsh-api-gateway": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-api-gateway/-/dsh-api-gateway-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-+VePedVzTuHyZ7oZircdb05BxSRvw0ya32bB/tTMW7fnI6F/nhEbwrEXM2Wh2PCwfzTwPQzLx1vkuRGYnHK7lQ==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-api-gateway/-/dsh-api-gateway-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-63kIMrr+iy8foZQpA9/1UYcDinSgJMnD3aLs/i4wSULPvZJ4aT99f9G6n0G35kJOUt1+VNkZGX9ci8+E+fG2pg==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-api-gateway/-/dsh-api-gateway-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-d2gYLAhorC9I2bOlG40RgdCqSKXsfldwiywzdehumHsyojc0jY6dsr18QOnetClbek565Dg65biU7Q5qQR6FRQ==",
        "dev": true,
        "license": "MIT",
        "peer": true,
@@ -356,24 +342,25 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-timeout": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.3",
 -        "@deepseek-ai/schemastery": "~3.19.0",
-+        "@deepseek-ai/dsh-deque": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-timeout": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-typert-protocol": "0.2.3-alpha.2",
-+        "@deepseek-ai/schemastery": "~3.20.0-alpha.1",
++        "@deepseek-ai/dsh-deque": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-timeout": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-typert-protocol": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.4",
++        "@deepseek-ai/schemastery": "~3.20.0-alpha.3",
          "ws": "^8.21.3"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-api-session-controller": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-api-session-controller/-/dsh-api-session-controller-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-lgeDnD2qM14TELJMgtcuiHi2n2uLAPMxXwzVPUbAEQ+hFUA0HFlqnV9cEJWNvGaHZesuLEDeC6Wf45AnCO4dIA==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-api-session-controller/-/dsh-api-session-controller-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-gk/ppY1C2BN8gd+YaVOjotHxg4QbWQDlBU41AuT4liUA2L6BjNQq+2Bf8aYX+H7hjr0D4XwoPqkuocI2AORf4g==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-api-session-controller/-/dsh-api-session-controller-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-Ch13NsvGD3GTRVZSgiIAi6qlzxkNCrh1JjcpB+Gf3edb0nOKoggHbdPcQ+RyLNOi1Or/P0gv5DHnsZ+LeFK8mw==",
        "dev": true,
        "license": "MIT",
        "dependencies": {
@@ -381,10 +368,10 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-deque": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-timeout": "0.2.2-rc.3",
 -        "@deepseek-ai/schemastery": "~3.19.0",
-+        "@deepseek-ai/dsh-brand": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-deque": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-timeout": "0.2.3-alpha.2",
-+        "@deepseek-ai/schemastery": "~3.20.0-alpha.1",
++        "@deepseek-ai/dsh-brand": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-deque": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-timeout": "0.2.3-alpha.4",
++        "@deepseek-ai/schemastery": "~3.20.0-alpha.3",
          "mime-types": "^3.0.2",
          "zod": "4.6.6"
        },
@@ -420,69 +407,66 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-util-workspace-path": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-working-directory": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-workspace": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-agent": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-agent-default-model": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-agent-preset-registry": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-api-gateway": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-attachment": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-client-connection": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-client-file-upload": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-commands": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-credentials": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-file-reference": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-fs": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-llm": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-native-command": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-scope": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session-persistence": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session-projection": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session-projection-cache": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session-query": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session-title": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-settings": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-skill": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-subagent": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-typert-protocol": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-typert-registry": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-util-time": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-util-workspace-path": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-working-directory": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-workspace": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-agent": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-agent-default-model": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-agent-preset-registry": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-api-gateway": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-attachment": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-client-connection": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-client-file-upload": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-commands": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-fs": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-llm": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-scope": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-persistence": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-projection": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-projection-cache": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-query": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-title": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-skill": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-subagent": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-typert-protocol": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-typert-registry": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-util-time": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-util-workspace-path": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-working-directory": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-workspace": "0.2.3-alpha.4"
        },
        "peerDependenciesMeta": {
          "@deepseek-ai/dsh-session-persistence": {
-@@ -1034,7 +1034,7 @@
+@@ -1026,9 +1024,6 @@
+         },
+         "@deepseek-ai/dsh-session-projection-cache": {
+           "optional": true
+-        },
+-        "@deepseek-ai/dsh-settings": {
+-          "optional": true
+         }
+       }
      },
-     "node_modules/@deepseek-ai/dsh-api-session-controller/node_modules/zod": {
-       "version": "4.6.6",
--      "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.6.tgz",
-+      "resolved": "https://registry.npmmirror.com/zod/-/zod-4.6.6.tgz",
-       "integrity": "sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==",
-       "dev": true,
-       "license": "MIT",
-@@ -1043,31 +1043,32 @@
+@@ -1043,26 +1038,28 @@
        }
      },
      "node_modules/@deepseek-ai/dsh-api-workspace-controller": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-api-workspace-controller/-/dsh-api-workspace-controller-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-a8AwNWtsG1y9nas52xvx0tP9dWqoY4kCwoeSAOQ+xhLO+csgA7K5yFbmIfqo0fiFuLYW0zpX3Ue+YXgsewRNSA==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-api-workspace-controller/-/dsh-api-workspace-controller-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-5cvGEp19OIQB5D12aBAn9iAT5sKBxUziy6s9gGLzh8u6kMTinEz7EfOn4qdNZ/cJFmqHdzNydfFNHaQsNkJieQ==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-api-workspace-controller/-/dsh-api-workspace-controller-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-+LVk0h8nqco5yf2DENd0BL1c/JfMXMNK1/Rx54trp0WV+Oup/5POp7e33EeYRSGY6jq463WCiCE5ae3CjeWS8Q==",
        "dev": true,
        "license": "MIT",
        "dependencies": {
 -        "@deepseek-ai/dsh-deque": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-native-command": "0.2.2-rc.3",
 -        "@deepseek-ai/schemastery": "~3.19.0",
-+        "@deepseek-ai/dsh-brand": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-deque": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-native-command": "0.2.3-alpha.2",
-+        "@deepseek-ai/schemastery": "~3.20.0-alpha.1",
++        "@deepseek-ai/dsh-brand": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-deque": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-native-command": "0.2.3-alpha.4",
++        "@deepseek-ai/schemastery": "~3.20.0-alpha.3",
          "zod": "4.6.6"
        },
        "peerDependencies": {
@@ -494,33 +478,28 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-storage-domain": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-workspace": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-api-gateway": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-client-connection": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-host-directory-picker": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-storage-domain": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-typert-protocol": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-workspace": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-api-gateway": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-client-connection": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-error": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-host-directory-picker": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-storage-domain": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-typert-protocol": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-workspace": "0.2.3-alpha.4"
        }
      },
      "node_modules/@deepseek-ai/dsh-api-workspace-controller/node_modules/zod": {
-       "version": "4.6.6",
--      "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.6.tgz",
-+      "resolved": "https://registry.npmmirror.com/zod/-/zod-4.6.6.tgz",
-       "integrity": "sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==",
-       "dev": true,
-       "license": "MIT",
-@@ -1076,25 +1077,25 @@
+@@ -1076,20 +1073,21 @@
        }
      },
      "node_modules/@deepseek-ai/dsh-api-workspace-files": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-api-workspace-files/-/dsh-api-workspace-files-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-H+POXACv7hZxoBEzy5ADmm34+ArZd1Azk94n/IcgwcvDp97CaswYxBat2fh+5YWQWHIBDI07LzQsUVlHK5N2KA==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-api-workspace-files/-/dsh-api-workspace-files-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-1LNrm1gn9/V0chPi3q35n50bPzUVgPORIr6fh7tOMV6bJKELFKdtn2HCxWiToDlHqmi5JXZvSpyz2C3zgj11zw==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-api-workspace-files/-/dsh-api-workspace-files-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-2GEw6q0F2CsHcln1XdUCTqioBKc/Ods4fAOeXrx7cJFROZBj2ujeT2eCei9x3llDhiXHqAoxOaytgNp7RhGeqA==",
        "dev": true,
        "license": "MIT",
        "dependencies": {
@@ -528,34 +507,29 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-util-ripgrep": "0.2.2-rc.3",
 -        "@deepseek-ai/schemastery": "~3.19.0",
-+        "@deepseek-ai/dsh-deque": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-typert-protocol": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-util-ripgrep": "0.2.3-alpha.2",
-+        "@deepseek-ai/schemastery": "~3.20.0-alpha.1",
++        "@deepseek-ai/dsh-deque": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-typert-protocol": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-util-ripgrep": "0.2.3-alpha.4",
++        "@deepseek-ai/schemastery": "~3.20.0-alpha.3",
          "zod": "4.6.6"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-native-command": "0.2.3-alpha.4"
        }
      },
      "node_modules/@deepseek-ai/dsh-api-workspace-files/node_modules/zod": {
-       "version": "4.6.6",
--      "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.6.tgz",
-+      "resolved": "https://registry.npmmirror.com/zod/-/zod-4.6.6.tgz",
-       "integrity": "sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==",
-       "dev": true,
-       "license": "MIT",
-@@ -1103,71 +1104,70 @@
+@@ -1103,71 +1101,70 @@
        }
      },
      "node_modules/@deepseek-ai/dsh-app-boot": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-app-boot/-/dsh-app-boot-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-941lNL4hi4cP1iFHCFsPF5tK67SCebuaL7TvCLVFy0YaSzBwUVajTUK65WiiXC99gjm8/JwS7wVXt9F4/QqVQQ==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-app-boot/-/dsh-app-boot-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-5CMNhctrM6NiHm1XP2HW8ig3bfDdXj6eTyX2LQ/lk0CR98vRZm0S4hQ8kLu2o8UseKhgeOGuAC0qf5UgR0KmMw==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-app-boot/-/dsh-app-boot-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-nkJoYflU6Q5tCrmpegtjq64bvKkJKP++mm3wYyQTvbzcenjPslKaqEkJkt7Jd00oZLKPk9ISDYn5S0Xi9wBs0w==",
        "dev": true,
        "license": "MIT",
        "peer": true,
@@ -564,10 +538,10 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-native-command": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-official-bundles": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-package-manifest": "0.2.2-rc.3",
-+        "@deepseek-ai/dsh-atomic-write": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-native-command": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-official-bundles": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-package-manifest": "0.2.3-alpha.2",
++        "@deepseek-ai/dsh-atomic-write": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-native-command": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-official-bundles": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-package-manifest": "0.2.3-alpha.4",
          "@eslint-community/regexpp": "^4.12.2",
          "ajv": "^8.20.0",
 -        "js-yaml": "^4.3.2",
@@ -583,37 +557,37 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/cordis-plugin-loader": "~1.1.0",
 -        "@deepseek-ai/dsh-home-paths": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-launch-environment": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/cordis-plugin-group": "~1.2.0-alpha.1",
-+        "@deepseek-ai/cordis-plugin-include": "~1.2.0-alpha.1",
-+        "@deepseek-ai/cordis-plugin-loader": "~1.2.0-alpha.1",
-+        "@deepseek-ai/dsh-home-paths": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-launch-environment": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/cordis-plugin-group": "~1.2.0-alpha.3",
++        "@deepseek-ai/cordis-plugin-include": "~1.2.0-alpha.3",
++        "@deepseek-ai/cordis-plugin-loader": "~1.2.0-alpha.3",
++        "@deepseek-ai/dsh-home-paths": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-launch-environment": "0.2.3-alpha.4"
        }
      },
      "node_modules/@deepseek-ai/dsh-atomic-write": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-atomic-write/-/dsh-atomic-write-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-/BVE47AQSuNvsWYlsiWRRmZ6bD4J+hJl7gkZOkKnl8dsZ2P73qk0Exfl4oi1+NtTzLMo6R4zjiS5LHGf0RzasQ==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-atomic-write/-/dsh-atomic-write-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-6OrUReKwRrI2DYTvxncI8IOCIA1fl2TXPYNEEv5I2iOJgHf4TBg373k6KEq/Mb97pugWHOolNCuCkwFXwFhPsA==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-atomic-write/-/dsh-atomic-write-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-xpvIvORGiwcV7mpyf7UvJcMGFZuGCi7hJrUyx2t4/h1VAPtu3fvh7BREcmX6O2gtJpQdDrQ08lCuPfCWeLJPLg==",
        "dev": true,
        "license": "MIT",
        "peer": true,
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-error": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-error": "0.2.3-alpha.4"
        }
      },
      "node_modules/@deepseek-ai/dsh-attachment": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-attachment/-/dsh-attachment-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-lTWxyJXEDN7QXQ2voe3EAyxnqLaiM7a/m2VoBBEK5aFSxNNjC6Dkl/TkPQHc5/56DFHICvqWp8im9MZiHwh3qg==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-attachment/-/dsh-attachment-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-WyMaC+RBqqbLTLeDdfmBZ0Keb2ytwcAyIMIF4Og/PRO9PfOQvxEBBDrp7QI1gDZN2MQMOiqrWBQBL8A6GDGfyA==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-attachment/-/dsh-attachment-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-aKdMEIIc/X8l4pK9LnJgJIcMvA699Eb/1bt6V3W7XxzSaJc8Lm0tjrgYJA3mrf5kICERP3MiDZSs8KxoELQ3xQ==",
        "dev": true,
        "license": "MIT",
        "peer": true,
@@ -621,397 +595,373 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/cordis": "~4.1.0",
 -        "@deepseek-ai/dsh-brand": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-error": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-error": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-error": "0.2.3-alpha.4"
        }
      },
      "node_modules/@deepseek-ai/dsh-brand": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-brand/-/dsh-brand-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-vX7Ugoqs9GTO/1r/R7K3wZ6Vq1erJHLPvzEr78yxMigCitM0PA4kBZ8i/WOZrsNTLUOu/OiiBqr9HW3CQ4jEww==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-brand/-/dsh-brand-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-y+n0lE7gHp6EJyA2IBRYp5crlubn/AIHmEO8tJu6vk+4vtNlUvlL6FmyHTNEcsd9o5sk3zZOq63YX6Db6LlmjA==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-brand/-/dsh-brand-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-eLlNVAegZDPLjMTuDY/txDK9maozHqnjuwO8TMgVvw3lHZSFE5NWJHV6SjTMMTvAO5miAa0GM/QxUfQcLsHb0g==",
        "dev": true,
        "license": "MIT",
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-chunked-list": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-chunked-list/-/dsh-chunked-list-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-csgm4k1yx3ygQpEm/xOTyZN1GA3uYqkfMTHrXLMc8oLviMGgUdK9PvfU1SMVvGvPJlI6cRZND8c4OSMO3X/c5w==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-chunked-list/-/dsh-chunked-list-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-NMKH72LKRCr9zeSzcX6IbhzkLkxeVZAkLyT07z+VtH7noWwHP7jKbPVgqoFPRXVxtMRr97tpWikT3fTvKhaI7g==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-chunked-list/-/dsh-chunked-list-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-sAeoWjnfHPsyYqwWoxEQDHvYMMWyzmWJrN5a6nUKoed2BbpKbWhqSWNBLoN1HG4bAYoSFA3MQ53Frc0TqRI1sA==",
        "dev": true,
        "license": "MIT",
        "peer": true,
-@@ -1175,12 +1175,12 @@
+@@ -1175,7 +1172,7 @@
          "zod": "4.6.6"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-chunked-list/node_modules/zod": {
-       "version": "4.6.6",
--      "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.6.tgz",
-+      "resolved": "https://registry.npmmirror.com/zod/-/zod-4.6.6.tgz",
-       "integrity": "sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==",
-       "dev": true,
-       "license": "MIT",
-@@ -1190,24 +1190,24 @@
+@@ -1190,19 +1187,19 @@
        }
      },
      "node_modules/@deepseek-ai/dsh-client-connection": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-connection/-/dsh-client-connection-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-DZf0MBPHWXCVgyknuqOgdOxAMSY7hg3Z8pQwAlFotxJQPEewtvwuFrKmyccKC4K5gbZ6h4uw2KqBQJlZdTEmgQ==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-client-connection/-/dsh-client-connection-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-TwL6yB21qmfNGMedrswz5HDkeX+gNdZhvDos3HTVs68bpiyc+lxR1usSKDE0uoQle9spO03VFQ3q9mysAEQWhg==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-connection/-/dsh-client-connection-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-rNydP98VtTLFQlPa+31IrUrlOWfxHr5PWylGFU7Z+g0/9ugkBpEveYNrrnRJPZRSNoV6Mbm/DrGTQ8y73XrSMw==",
        "dev": true,
        "license": "MIT",
        "dependencies": {
 -        "@deepseek-ai/dsh-credentials": "0.2.2-rc.3",
 -        "@deepseek-ai/schemastery": "~3.19.0",
-+        "@deepseek-ai/dsh-brand": "0.2.3-alpha.2",
-+        "@deepseek-ai/schemastery": "~3.20.0-alpha.1",
++        "@deepseek-ai/dsh-brand": "0.2.3-alpha.4",
++        "@deepseek-ai/schemastery": "~3.20.0-alpha.3",
          "zod": "4.6.6"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0",
 -        "@deepseek-ai/dsh-scope": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-scope": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-scope": "0.2.3-alpha.4"
        }
      },
      "node_modules/@deepseek-ai/dsh-client-connection/node_modules/zod": {
-       "version": "4.6.6",
--      "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.6.tgz",
-+      "resolved": "https://registry.npmmirror.com/zod/-/zod-4.6.6.tgz",
-       "integrity": "sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==",
-       "dev": true,
-       "license": "MIT",
-@@ -1216,24 +1216,24 @@
+@@ -1216,19 +1213,19 @@
        }
      },
      "node_modules/@deepseek-ai/dsh-client-file-upload": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-file-upload/-/dsh-client-file-upload-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-YWPedcJhN9xV1G2tDrXfLNFJkfLOifr1bBb1kzIYqlsVWYhTaHP+Tj/am1DwLiOlyhKiuYsQfaHpoTbJ+xWNmw==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-client-file-upload/-/dsh-client-file-upload-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-kaz0NsLrOckitw2V1AAe8xZnDjj8dU5xregOwmMZwblkVF5JgMuQONDHuBeQZr4Z9NvXVClvrsMHQNYSkIVloA==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-file-upload/-/dsh-client-file-upload-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-9JEUVBmbXf0qgRN0bwmzKaKaMvTKt+jzeDUGhbTKuT/wU/l3DkaFmIoSmhknctMb8Ptkib0w14IyNTW0qV0bNQ==",
        "dev": true,
        "license": "MIT",
        "peer": true,
        "dependencies": {
 -        "@deepseek-ai/dsh-brand": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.3",
-+        "@deepseek-ai/dsh-brand": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-typert-protocol": "0.2.3-alpha.2",
++        "@deepseek-ai/dsh-brand": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-typert-protocol": "0.2.3-alpha.4",
          "zod": "4.6.6"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-client-file-upload/node_modules/zod": {
-       "version": "4.6.6",
--      "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.6.tgz",
-+      "resolved": "https://registry.npmmirror.com/zod/-/zod-4.6.6.tgz",
-       "integrity": "sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==",
-       "dev": true,
-       "license": "MIT",
-@@ -1243,106 +1243,106 @@
+@@ -1243,101 +1240,101 @@
        }
      },
      "node_modules/@deepseek-ai/dsh-client-locale": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-locale/-/dsh-client-locale-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-UqSxYC8rb43KKIoZMpMOs8gQ6aVivowUglt0tdf0xzUC/qZ+71ooNxlqhA6MpfZXfSbism8lFqo0QTYYV6Xvig==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-client-locale/-/dsh-client-locale-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-ZpaXRORJ9N2MsOkX67YD3w3ttBMiTe1/axmYKBl8TnKPAE0QAPVGqVGux/5TV7szA17/qlavgnsKr5sYaWikzw==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-locale/-/dsh-client-locale-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-HIy8hQZi6MzJGnvMQJsybT4nrn9Yzty9rLb4Mrk7pCsDT6yhB8zjiWBq+JwyUNXK/6lCZiPM6nLbiPRLlIQcqg==",
        "dev": true,
        "license": "MIT",
        "dependencies": {
 -        "@deepseek-ai/schemastery": "~3.19.0"
-+        "@deepseek-ai/schemastery": "~3.20.0-alpha.1"
++        "@deepseek-ai/schemastery": "~3.20.0-alpha.3"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-client-resources": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-resources/-/dsh-client-resources-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-3V+dW3QZid3RzwmuGy68nsTAFYAzLj61xampPlFfZymb4/axS08flKcYq76ed1h5ijWWQVYxk1LvMF9YO8OB6Q==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-client-resources/-/dsh-client-resources-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-8iYvXRo8XRfI+Tt/ylQjGfDbteTCekpPC51mv+T5XsYPf340ikAGIfjcjCXV10p/q++UAaEId3EuusFBvr0kpQ==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-resources/-/dsh-client-resources-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-vuwFfbMvg7Xvp8cdjt7kHk6SQMfQjNoyrEY1EiFB8ZqgXcXEAh71MhjlOkmtbs9HnI/dCJ1KmMFcJ1D+WKpAkQ==",
        "dev": true,
        "license": "MIT",
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-client-store": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-store/-/dsh-client-store-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-mobiVazDtYKQ0woonT5XMae1EK+6HKyMgUVWEwCy+57NOzdoOtCzwvsoDCLoGaV8PAROm1LgftcKXt/LS1AdUA==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-client-store/-/dsh-client-store-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-8tYJx2U0/3n137D77RXMaFqQDwOM8ajepVqwZdz/3sca2IGnjzw4iDMbEwX7x/UYpHSzwR2FmN02cpSKiz/ZmQ==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-store/-/dsh-client-store-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-ltRkf+sSTzdby4Fe7Vrgm4plsl3Qjct6EenCumC7lqDwrexex4sSDsYFGtsnJLNtmakqqpsTBlzkSfnQYTIaTA==",
        "dev": true,
        "license": "MIT",
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-client-ui-chat": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-chat/-/dsh-client-ui-chat-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-D5+Kh4XQ+BKTPt7brGaRaOX+GNyb0KZpshUcIH8Mj4wT4TRj1lpT32tupykc4uTgFwbRdW0TIjEdYsaqP1My5A==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-client-ui-chat/-/dsh-client-ui-chat-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-ekY6bxJTUzLvS68Nci0iP9Z7vb0xL1GkpT6XYjoLqWjLgdnl7j/piWlULAgRVtlZ2kBK1GhkGwajHPCaGFnBzw==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-chat/-/dsh-client-ui-chat-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-RCEZcJvTQpEG7HzwOwUTYhtGKzDwVN8wvX8C0DVTXxHI3h9ydzLPWY9Y+QbnzGfw6Es8/iFV5bQMPrRRJzoSjw==",
        "dev": true,
        "license": "MIT",
        "dependencies": {
 -        "@deepseek-ai/schemastery": "~3.19.0"
-+        "@deepseek-ai/schemastery": "~3.20.0-alpha.1"
++        "@deepseek-ai/schemastery": "~3.20.0-alpha.3"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-client-ui-conversation": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-conversation/-/dsh-client-ui-conversation-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-GB32NCH4eTmVd171Ty1c4yC0oK49qEKxfo/DUNsR9M3eoxF4L1Vok63a7UUmdcXJBfwm6NSPatFnV13/173qJQ==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-client-ui-conversation/-/dsh-client-ui-conversation-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-07PRNIEL2HpUcpptuNWek6TZIGherwXKBIOJJhpEA1zjO1XcKEigxZZV1g57NZMewmFhM1YL5BTFFnv3kZyQPg==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-conversation/-/dsh-client-ui-conversation-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-gSi+2fhWvv4qykgxwTzxeGh1K+/9Lg4xlQQWfaAVDHeQByQx4WOAHVUwFyfTKfV9QO6fZw7Iz2oc4vUIg2Axsw==",
        "dev": true,
        "license": "MIT",
        "dependencies": {
 -        "@deepseek-ai/schemastery": "~3.19.0"
-+        "@deepseek-ai/schemastery": "~3.20.0-alpha.1"
++        "@deepseek-ai/schemastery": "~3.20.0-alpha.3"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-client-ui-deliverables": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-deliverables/-/dsh-client-ui-deliverables-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-ZIqBTEsy2E8Esn69kcpilOqUAYlIfSvGjFed/bOnWSMdyelIbMUZ1oPp2L9WX5OXGarRBFhIoxH1ZJul8AXvKQ==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-client-ui-deliverables/-/dsh-client-ui-deliverables-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-UXDI6Sv3VKDVBORESxduiuvZIceqiO2mN4avlK9UjT/KAdmkun/ZusdB8NwV5luXbRIK943tz0R28FjWGr8Edw==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-deliverables/-/dsh-client-ui-deliverables-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-2tfuQi2wwlr4P/UKzB11KAhmQp6nGo9ProPHa6NeDyH8ifgGHpQnlZVcqogwQ47xPESzndXoLPrmnGFwKhl9XQ==",
        "dev": true,
        "license": "MIT",
        "dependencies": {
 -        "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.3"
-+        "@deepseek-ai/dsh-typert-protocol": "0.2.3-alpha.2"
++        "@deepseek-ai/dsh-typert-protocol": "0.2.3-alpha.4"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-client-ui-layout": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-layout/-/dsh-client-ui-layout-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-Iutv5TKbB8VOobha/Kyr8C7ktVT572RgQchjljJU7Qm1hN6mnui/Vy3MLZrcZBHXwuqOoDTozW5QhwiSdYyBOg==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-client-ui-layout/-/dsh-client-ui-layout-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-TCcP5htf0kxPNzPa5wg9gZj9AQWqWIumXnsUe/o9K1tJ3lTgB0ZOoXZi3NhfOcIwEpGkkVd4WoZ53wz8z1S2sw==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-layout/-/dsh-client-ui-layout-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-sVz1m3eFz3BLVG/4wHYqAq8baCjipt9lCwegi7hmLJMq+qTIxzqvU7DeaYoDtjdW0pdJhzijvuroG7GB3mMx9A==",
        "dev": true,
        "license": "MIT",
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-client-ui-plugin-manager": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-plugin-manager/-/dsh-client-ui-plugin-manager-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-6spuZOVwG/Vu1kilz2RXjSXvuI5JD15hMzYHYX2iAPeVYbmHXjpMKhAtmH1r7SJBBU1IDvpFVDrm8bY+lZBQUw==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-client-ui-plugin-manager/-/dsh-client-ui-plugin-manager-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-JUG1sSQftpq6flll4zzioLhetlCpzw+0fIuDMFTsubPZJieDmHfy5VGd+Y8ihCUqcSpDrg/+HlTvCpBOoc5pSg==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-plugin-manager/-/dsh-client-ui-plugin-manager-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-CZ5HyhQgACdp3bbXCLL2a1iOLsFOcFEAoVicBcei3av3SgHMEtfza1vUVaaqOJRtwRs+BoB201Hvc+zeBLltRg==",
        "dev": true,
        "license": "MIT",
        "dependencies": {
 -        "@deepseek-ai/dsh-timeout": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.3",
 -        "@deepseek-ai/schemastery": "~3.19.0",
-+        "@deepseek-ai/dsh-timeout": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-typert-protocol": "0.2.3-alpha.2",
-+        "@deepseek-ai/schemastery": "~3.20.0-alpha.1",
++        "@deepseek-ai/dsh-timeout": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-typert-protocol": "0.2.3-alpha.4",
++        "@deepseek-ai/schemastery": "~3.20.0-alpha.3",
          "zod": "4.6.6"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-client-ui-plugin-manager/node_modules/zod": {
-       "version": "4.6.6",
--      "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.6.tgz",
-+      "resolved": "https://registry.npmmirror.com/zod/-/zod-4.6.6.tgz",
-       "integrity": "sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==",
-       "dev": true,
-       "license": "MIT",
-@@ -1351,113 +1351,116 @@
+@@ -1351,108 +1348,111 @@
        }
      },
      "node_modules/@deepseek-ai/dsh-client-ui-primitives": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-primitives/-/dsh-client-ui-primitives-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-IVNAhE2SGXpLAyOtSk9JYJQcgoNj1yBuoNWg5ZeddcBx4O8ZZCF2ehpkT8M8dfg3VkQ38Rhr8kbwlpOhe3wJKg==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-client-ui-primitives/-/dsh-client-ui-primitives-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-IfdmimIoxj6hJCaLiRw333BXCupJ2XjDFLrTwKpince89jTTuX34E2WDo5WKIaFajoPhrGzJQ0H2MF8Dx0L83g==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-primitives/-/dsh-client-ui-primitives-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-wKT/QrJ+z9NDk3bVqnAo9nH/yr5GnodlQikV8HeTFz6kc+4vms48kYI/zEgcIS8c6jInIm8nNEoCoudN5PHS5Q==",
        "dev": true,
        "license": "MIT",
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-client-ui-renderer": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-renderer/-/dsh-client-ui-renderer-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-6xZyfLizVjscbJ7MIyKTE1QuyWA314Fazte65/CJfO+SRqURGZ96MI8v0S0m843RAaEkKlfZGOMzXCsVtRo8Dg==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-client-ui-renderer/-/dsh-client-ui-renderer-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-03dAODr5AnhDvjvpwb/dkcwxLOSn39S3Vk6/glnEuOKbC6BgDUt7yCVTsy/8WIlO0vtOu2depDn8dMCbSyupVg==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-renderer/-/dsh-client-ui-renderer-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-V3Lw/OdCgYXMGUwo4d4EV6icI9WO1DtvFDyRmNhM9TmKgquGG8P+hFhOqv7YejBiaEdDKxW3WRqENufvgo3tFw==",
        "dev": true,
        "license": "MIT",
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-client-ui-session": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-session/-/dsh-client-ui-session-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-pjSDf+mfBapLK6/o5kEW1Z52iFI+3+Guro5ZV8W4dbrnaotKcb8X1LRpUdNgFYQXdXJLiiiMsVazxQsWGJ+3/Q==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-client-ui-session/-/dsh-client-ui-session-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-aEuh9CjAtoswXvPw9b2SA5UVk/SfjsBScVKVe+vwl6ypMrpN5yTmh2iXdGTXl8S3WL6WOc0iLdKQkBXBwrNI7g==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-session/-/dsh-client-ui-session-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-Azt4MA8+mg/g0zU4ehiKUO0EO3CZNaDjEHzmo0YzwwQf7jYyVMZcUazCx+zXc39Fie5TeyuHCpaxrlbUnvpQFQ==",
        "dev": true,
        "license": "MIT",
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-client-ui-settings": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-settings/-/dsh-client-ui-settings-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-TKhhqu88UGr71A90AND+As6ioxRZmaUyLgferrCcKurAlJ7O8mClJZZj8EjsMtjzM1TZy1SOxa23WDsT5IZuvQ==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-client-ui-settings/-/dsh-client-ui-settings-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-iOY47hFuywPgvVQkDLHRStsTTFx9HScPz0rUMkXGhtMMQHlYD/m9849ASh3mfI8RGYgvnSmOfB9FbFyVh6K1+w==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-settings/-/dsh-client-ui-settings-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-jjvjnUgDwAU4O3FM6FVoBOWjtKQrMbaFwPSD6kxUkd+Si4UkDV83n2djvINtTASKeBmiavEF6YRhEga4GvvsAw==",
        "dev": true,
        "license": "MIT",
        "dependencies": {
 -        "@deepseek-ai/schemastery": "~3.19.0"
-+        "@deepseek-ai/schemastery": "~3.20.0-alpha.1"
++        "@deepseek-ai/schemastery": "~3.20.0-alpha.3"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-client-ui-sidebar": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-sidebar/-/dsh-client-ui-sidebar-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-HjuNi4UjH+9rQsB8spcO7u1nsnpoiC8GESRMQISWeBjgcEUssq4IQNwACauay1M+tGr7Ro18k0qsSEOCeIKO2A==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-client-ui-sidebar/-/dsh-client-ui-sidebar-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-Ltc/yP685I8Nqt4EMYbmEoouteTGZ3Azkb16v1cQpIjWM8OqE1F1kYqi+JyMKCFKUBrtcrfrn2XwVrgrqahDtQ==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-sidebar/-/dsh-client-ui-sidebar-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-qybhgNWBfyhEF3nAOk/RNM135fl24hKFA9GArxIPcgoeO3381CLdBERriQtbSIE5PCaPRLb8SNqBEe0j/AuMFw==",
        "dev": true,
        "license": "MIT",
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-client-ui-sidebar-right": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-sidebar-right/-/dsh-client-ui-sidebar-right-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-8BeeL7BU3sF0bee9fZUsLLnEB0agZtBOYUSLU73H7iWwlQSj+sZUdY1TdKk4vvD/9SswBbCdOk0k/BXw0VTAbg==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-client-ui-sidebar-right/-/dsh-client-ui-sidebar-right-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-qBn5QBYJOkPPjUrWzFjwj1LbsgpsV4IqjTYCbNZSSc65nb+RDlTOPEkIFFw1zeFcNIaUtXXrNJnf0Gn9KifU8Q==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-sidebar-right/-/dsh-client-ui-sidebar-right-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-MwalhBOJWgBxIZX9fRKA5plWWLR4LECXTwiu2PUPm9f2x8xWufX04k61fYGS7pNG9LwNvPVNxCO8DipCJ5MFUg==",
        "dev": true,
        "license": "MIT",
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-client-ui-slots": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-slots/-/dsh-client-ui-slots-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-cnPMSWLRezJu6xkxZr+IQ4NwPmNbiIS5A0kFZpE6JmdnFUmpOWGUeNu34kEDdShLL+89ultT8kiX9LMxtp7UPQ==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-client-ui-slots/-/dsh-client-ui-slots-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-4/WtIv72F1YkFPAaIF/Y0RZK2BDo7zvk/T99II2TeViWdmd8AS6RlJpRwVe3VpaHhqPRsbPXTLnTHd9czS3uAQ==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-slots/-/dsh-client-ui-slots-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-pTzonkZM99bD1jarkT6p2K2LLDVyManqho6YtXNIQ93G4Hi9RPjiZ3e3lHez0ZDWIrdkCM38Du92ZoY08UkvNw==",
        "dev": true,
        "license": "MIT",
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-client-ui-workspace": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-workspace/-/dsh-client-ui-workspace-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-dUOw4brjiiUr383sTWuI4D/Az0u0jnb8Nad1wqoGsZS12YNwSnpKx0y5n1cyRL5NCCM+2nJpl+zBQh35CyUPzg==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-client-ui-workspace/-/dsh-client-ui-workspace-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-tx13a1ubSQb8UkpZkisr2WU2THa0gVgRWzEtxvS2WzF2Yv9iWftT+L8hZtWlO2dos/bbM3mECPtwmmyUJvcY0A==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-client-ui-workspace/-/dsh-client-ui-workspace-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-ud0XYwi/rotdj9fqOsDVzf6wODOPCOqxxcCwo4uS46449XjaB8F14snkSbPTjITs68dSSssyIg4qUF+TEIIqCw==",
        "dev": true,
        "license": "MIT",
 +      "dependencies": {
-+        "@deepseek-ai/schemastery": "~3.20.0-alpha.1"
++        "@deepseek-ai/schemastery": "~3.20.0-alpha.3"
 +      },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-commands": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-commands/-/dsh-commands-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-/BfwhWpyameafVwUis8TNNewBFF0RiZTsH7D+ilDRH9daYg/Ed10D1jOQf55RQCnH/SX/9QQtHygC0OLL06WyA==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-commands/-/dsh-commands-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-l4sRDSX5yJO+3Rm5SLQHHLxfGjNDB8wVLWIQRqZRn464CU24LaNrCZlKlYca6/VWc/Sv8lE6h6D6MRH/ulec5A==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-commands/-/dsh-commands-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-hNv/iTj6odsWeFGx0uoaiFLiTJL71n3yFW0s6UJZwpBXr5qCGWYi6Q9eGx0agsqZAR8fhJKP2CXo+94RM6h/Tg==",
        "dev": true,
        "license": "MIT",
        "peer": true,
        "dependencies": {
 -        "@deepseek-ai/dsh-util-crypto": "0.2.2-rc.3",
-+        "@deepseek-ai/dsh-brand": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-util-crypto": "0.2.3-alpha.2",
++        "@deepseek-ai/dsh-brand": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-util-crypto": "0.2.3-alpha.4",
          "zod": "4.6.6"
        },
        "peerDependencies": {
@@ -1023,32 +973,26 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-scope": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-session": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-agent": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-attachment": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-llm": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-scope": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-typert-protocol": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-agent": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-attachment": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-llm": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-scope": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-typert-protocol": "0.2.3-alpha.4"
        }
      },
      "node_modules/@deepseek-ai/dsh-commands/node_modules/zod": {
-       "version": "4.6.6",
--      "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.6.tgz",
-+      "resolved": "https://registry.npmmirror.com/zod/-/zod-4.6.6.tgz",
-       "integrity": "sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==",
-       "dev": true,
-       "license": "MIT",
-@@ -1467,56 +1470,54 @@
+@@ -1467,56 +1467,54 @@
        }
      },
      "node_modules/@deepseek-ai/dsh-compaction": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-compaction/-/dsh-compaction-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-/MR655vo8K1HPPIRKMDrHIL627jRWWeP4h6svCE8ZwTWDpEDuvFeNdqr6erZvP7JjUFibl7dITqvlrqXP+6nRA==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-compaction/-/dsh-compaction-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-vc4uYqwT8DRc5ltiSnfQdIda0iMNLjjLcm+8ZILNyYMEPmAmxM8coKA5loVg8gfJjvTYTLGQfAoMKlxUmKoqaw==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-compaction/-/dsh-compaction-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-COsMm4kAQzerIPSmYuaLMBHMxmKG+lb+Twt9GSWazZBOxqMFcdHNazf5EI1wlex8uwTb5lTNxWtvU+JnmrcQYA==",
        "dev": true,
        "license": "MIT",
        "peer": true,
@@ -1058,25 +1002,25 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-commands": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-llm": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-session": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-commands": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-llm": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-commands": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-llm": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session": "0.2.3-alpha.4"
        }
      },
      "node_modules/@deepseek-ai/dsh-compaction-image-offload": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-compaction-image-offload/-/dsh-compaction-image-offload-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-pTXC90dCD5Ui6K/jFFGFjsFNAYsBgpMu/t6ERoMCp2PdKCSBOFjpnUDcGJVxoN80do7vrLastvIK8ABvVaGSoQ==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-compaction-image-offload/-/dsh-compaction-image-offload-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-kFukdsXhFirfpfgTemAZ85/0Uc6KDniDooX2uhyY932jPoNZZPfr6c47p1jIM7BgPbzk35AGxP7TM4xBQLu52Q==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-compaction-image-offload/-/dsh-compaction-image-offload-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-InYDmAo2aTeeNfDzx64IgEh1EZfUQvEiqRDICoIlzwYW7MAJ4ySCEzjSPZuYD670DxKMrWfshdXmZte7vLrsUg==",
        "dev": true,
        "license": "MIT",
        "peer": true,
        "dependencies": {
 -        "@deepseek-ai/dsh-util-values": "0.2.2-rc.3"
-+        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.2"
++        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.4"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0",
@@ -1084,27 +1028,27 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-compaction": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-llm": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-session": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-agent": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-compaction": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-llm": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-agent": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-compaction": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-llm": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session": "0.2.3-alpha.4"
        }
      },
      "node_modules/@deepseek-ai/dsh-config-editor": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-config-editor/-/dsh-config-editor-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-iCRHp29uDWAyj9DRXxURkHkaHk49Qw3fMX6ny4vFKgIOY8jOYoySvFrb6ReMcPl657fNaHNGVOqHXDAAIOdyBQ==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-config-editor/-/dsh-config-editor-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-xyZtYXBcMNt5VE7M5455WUiI0XvfCkyPXMnrRmhOAB/bCcYfzFL3gfTqd677xNVetBSTSXgiX0ewvero6qe5iA==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-config-editor/-/dsh-config-editor-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-hAsPh+waMmIEcxVeaYHtL6nodMErgJM+m3V2CCLcJJLZm6HoD6bM3Q7iKBaEliykyVsKeZv/m73PGAjl7TRicA==",
        "dev": true,
        "license": "MIT",
        "peer": true,
        "dependencies": {
 -        "@deepseek-ai/dsh-atomic-write": "0.2.2-rc.3",
 -        "js-yaml": "^4.3.2",
-+        "@deepseek-ai/dsh-atomic-write": "0.2.3-alpha.2",
++        "@deepseek-ai/dsh-atomic-write": "0.2.3-alpha.4",
          "yaml": "^2.8.1"
        },
        "peerDependencies": {
@@ -1113,178 +1057,173 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/cordis-plugin-loader": "~1.1.0",
 -        "@deepseek-ai/dsh-app-boot": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-hmr": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/cordis-plugin-include": "~1.2.0-alpha.1",
-+        "@deepseek-ai/cordis-plugin-loader": "~1.2.0-alpha.1",
-+        "@deepseek-ai/dsh-app-boot": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-hmr": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/cordis-plugin-include": "~1.2.0-alpha.3",
++        "@deepseek-ai/cordis-plugin-loader": "~1.2.0-alpha.3",
++        "@deepseek-ai/dsh-app-boot": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-hmr": "0.2.3-alpha.4"
        },
        "peerDependenciesMeta": {
          "@deepseek-ai/dsh-hmr": {
-@@ -1525,164 +1526,164 @@
+@@ -1525,159 +1523,147 @@
        }
      },
      "node_modules/@deepseek-ai/dsh-credentials": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-credentials/-/dsh-credentials-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-xizozgwRn1arS+X74v/+AE11iUiaklfdtm85hrptwowVdBeILrPz08/kpxHKrwOV6+nVNRjTVyEqrMyE9yRHBg==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-credentials/-/dsh-credentials-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-5abIzylTyE0ZZa2X3vYGIq+SQZGCW5c4inNdJYR9dP7OiYKb9OPpmqZlbRNZW+prIn209O7F5N40WhNVt0UpYQ==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-credentials/-/dsh-credentials-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-e2y9hp1awrIGKCQOeGjP9FeXuaHuDHP6vsP1jsaGe8h2+II+SsC5hhGjeW1wNkM+nvBK8cxLiE6rXrfdpiDXyA==",
        "dev": true,
        "license": "MIT",
        "dependencies": {
 -        "@deepseek-ai/dsh-brand": "0.2.2-rc.3"
-+        "@deepseek-ai/dsh-brand": "0.2.3-alpha.2"
++        "@deepseek-ai/dsh-brand": "0.2.3-alpha.4"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-launch-environment": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-launch-environment": "0.2.3-alpha.4"
        }
      },
      "node_modules/@deepseek-ai/dsh-deque": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-deque/-/dsh-deque-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-lw0MPTbwDm8YZJ4U2wNKlLRpvyGGZPKoj7VBocCeIx+VY9dOPDC/CUJQsgeu1acBlXlHpCv6vrHqYr7KWeb2tQ==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-deque/-/dsh-deque-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-a1MXxtVNsEzrJbEJ10j5oJoCNasIY9GgEAzXN2Rf+be+dDt2VOE+8Wj2UJQvV0o8UFzttPMNP4RYqRGiEeZySA==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-deque/-/dsh-deque-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-C8exm+7eDKNJ8kiKcGUU3DwaNeFSa6uOwr28LCgHonWeI3kYyeHoI7GY6lg7j98q9HzekuxKA2/QPzkThsJxkA==",
        "dev": true,
        "license": "MIT",
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-error": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-error/-/dsh-error-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-yxbiGjg8Y3LRIwZZBG5juutzZbVAHRZOPGTlSXaMtdBbnY6wbeV2BAnVnP9bGLb+Si+GKhbbQCA23RV/9+FMUQ==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-error/-/dsh-error-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-0TcXIOtsGpursCrI53LsbRyJHi91ypcQYzta7RM+2yD4rIGXbnBHme4Ppd9OScUqwTvZAUqZe09GJC1riBECwQ==",
-       "dev": true,
-       "license": "MIT",
-       "peerDependencies": {
+-      "dev": true,
+-      "license": "MIT",
+-      "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
-       }
-     },
-     "node_modules/@deepseek-ai/dsh-file-reference": {
+-      }
+-    },
+-    "node_modules/@deepseek-ai/dsh-file-reference": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-file-reference/-/dsh-file-reference-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-jAKudg/VZBLaKeUbLVngN5Csn3aRBj1SUOca3tMiJH3AbXipTt7tTKmDV7otTIKjoySKfLFkoFQ4dckOBgQMDg==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-file-reference/-/dsh-file-reference-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-A5TAZRybet0hoPpg6F8yX1Mf1Td0vbvPymOrKxNgqHPwLtWStAagvEpBCvjdu3gOO2D55GVW3Uuv61malx6AnQ==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-error/-/dsh-error-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-9yQ8vcF3/v18sktMOrrzWVdzcI3p7iaQlrVs4sHzzmN5QuRIobi3Qnz+VmJUugsJ56cI+YobgmoHItvKPoACCw==",
        "dev": true,
        "license": "MIT",
-       "peer": true,
+-      "peer": true,
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0",
 -        "@deepseek-ai/dsh-agent": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-agent": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-fs": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-fs/-/dsh-fs-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-h8ReyBEZqDOUzpdqNVCDSirSR9s3Pykf90Nbg1Py5sFVd/LvGRF0yJlhCQFKr1KCdPonsedpNbMiMB6lYXNa1w==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-fs/-/dsh-fs-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-ekXacOte29gckrNIDHdNOSsU4yPGf0VfqyoSkk9KlFwrPMcbghsl6FSoYC1v/vOPdQnZXNMdAoI6EWFXW5De+Q==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-fs/-/dsh-fs-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-6X9NltX0ONbQwvnt0ajDfpASCxhIg9zMvSdros8I+NSXmWqanEtpH3EY3/hS7LWWKZb1t5Vg80Wu2T3Aqa6V8g==",
        "dev": true,
        "license": "MIT",
        "peer": true,
        "dependencies": {
 -        "@deepseek-ai/dsh-fs-patch": "0.2.2-rc.3"
-+        "@deepseek-ai/dsh-fs-patch": "0.2.3-alpha.2"
++        "@deepseek-ai/dsh-fs-patch": "0.2.3-alpha.4"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0",
 -        "@deepseek-ai/dsh-brand": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-llm": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-sandbox": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-llm": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-sandbox": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-llm": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-sandbox": "0.2.3-alpha.4"
        }
      },
      "node_modules/@deepseek-ai/dsh-fs-patch": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-fs-patch/-/dsh-fs-patch-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-INQsYbXrsyDaEqtKELc42qwAF6Vwtg4sb/pKUUXn8NBDvn67Hel/jFbs6jKTQ/38jD7Ee+Jsxrw5HO/riUKJ4A==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-fs-patch/-/dsh-fs-patch-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-Vejr7zqvJ75MlD3dR0FNRVc8DqWDscoXQPZMIwexoFgevSRRcsjInhfvJxAijq2sXoWaSnd6Ux+enXE/6RUWDQ==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-fs-patch/-/dsh-fs-patch-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-RL/Ibk84OdNOSXTz8Ddy9I6o7dD4MQbtBquTSCvrF5GIJ15bqUwOHZBJL7oWPYWczkMaoBOHc4Cj4vGVa9n5nQ==",
        "dev": true,
        "license": "MIT",
        "peer": true,
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-home-paths": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-home-paths/-/dsh-home-paths-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-6T9lBevc9Myz5jgBCBdHQsBWTqpq3POxQ6PpuhqkXnAn38DnUcA52/79SUTK8tkkkFE1vAnXBhZfY6ePCzDAGQ==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-home-paths/-/dsh-home-paths-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-tyRtkZyTxur3YyVAmfb4HrQgeRNZmUaGATpUXIBaZ+HGGw/Nhz8N8FQCwWblpcS9ePcFi8gcm2+jmGc6eNXsgg==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-home-paths/-/dsh-home-paths-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-cluT2EEYP+XmxcaTVBTtu+p/k/jCP/rLPlkMjbmpT53ZHE9Fp9uZhtIHWnh7taRNgB6D8eYNZODwX8FjvL3blQ==",
        "dev": true,
        "license": "MIT",
        "peer": true,
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-host-directory-picker": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-host-directory-picker/-/dsh-host-directory-picker-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-h3Y5VC2PKP5VZvcDjvYrVLdNWFruRrwqoE0gb9QcHikEhKjolPL+ldfKt2ggXyGAly0KoMtsNYSLfeppBipYPQ==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-host-directory-picker/-/dsh-host-directory-picker-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-9VFf9hmSIJWq1GuCntHdPONn1zYj5Sk+GYPEUARcRmzTUn6F0vdJPJS7lg3eMrT87dPgBj3U5oK44AEDT7cO7w==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-host-directory-picker/-/dsh-host-directory-picker-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-Ye+BvdrHLDhhxcnddYcXQj5bp46/NwZ1r/TqTiGekqVt2S1Ybz1ThWZT+6taNFajFo91PSxajvWrigStJ3vaxw==",
        "dev": true,
        "license": "MIT",
        "peer": true,
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-host-webserver": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-host-webserver/-/dsh-host-webserver-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-vx1x4HtVMIAJNJ9kqpMj62vj1CVS+hPsrs/JD0/vN4uR+r+eywjj8HEzy7fb4ywuI/V2cZjgpqNpfIC1MTJIwQ==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-host-webserver/-/dsh-host-webserver-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-q9yOu4p7JgqLY1F2T6j1Q5ntiBiJ4zbYdp1fvm7x7XOFEUMeQAA7FfJ/sw/m0EwZNhek+MjOt/6NB9BDg1EkNQ==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-host-webserver/-/dsh-host-webserver-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-ZHYU3NWUZY89iXRoAluokkFqMGk60jqDptXJTUYSRKMYxEYWWBPyE+xRXTGRj2R+9epdeIUO/NO5iW5Zi2RYJA==",
        "dev": true,
        "license": "MIT",
        "dependencies": {
 -        "@deepseek-ai/schemastery": "~3.19.0",
-+        "@deepseek-ai/schemastery": "~3.20.0-alpha.1",
++        "@deepseek-ai/schemastery": "~3.20.0-alpha.3",
          "compression": "^1.8.1",
          "ipaddr.js": "^2.5.0",
          "negotiator": "^1.1.0"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-http-proxy": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-http-proxy/-/dsh-http-proxy-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-iglkIbimvcYd7J+7TEQEh/xxytcNpgUU+h6MZJu97ffs6xudHLTupva9u7jJ8mHbZD5PTrVuqBXTasJb2PMKuA==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-http-proxy/-/dsh-http-proxy-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-e16dffHNxXzDBtPQuI+ILIBOsPov7jRaK3swLCAgJ/uYPq2mbt44b1Y8/Eju4TQUNw8cS5Xtc5ru4eabubarlQ==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-http-proxy/-/dsh-http-proxy-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-Wwfsl7Xz+m23eOF5ZQ9bOG5/K2VXbB1/mvC7QhRJQ748ApF2XG9I62+fdY+w7rl/ySj8ZWTfx0UGBh2LqOuXGQ==",
        "dev": true,
        "license": "MIT",
        "peer": true,
@@ -1294,31 +1233,31 @@ index 7d5be35..5659b64 100644
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-launch-environment": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-launch-environment/-/dsh-launch-environment-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-gsgQT68LSztMlcSAgARoXpivw+5T20/mid3qWKFY1+GXvX3pN5qSR57SW3Zd+fvw8zxAsQEefsyLzFcy3QHhkQ==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-launch-environment/-/dsh-launch-environment-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-rwMogrTC+zbWVKoqrQ83zBCCuCQeQP3thus+LykBpnb+0mbV1aShDoIe9BeP1s2le1UyNc5T7n6O8Wyqb9zw7g==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-launch-environment/-/dsh-launch-environment-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-iQuW8pZIX861uO0k5OV80nihT813tBhv8UBRW1UV5bz0k6CKGmRfuEDIIIHh1BmC3a4bfwCe0CrYg4DN3Eo90Q==",
        "dev": true,
        "license": "MIT",
        "peer": true,
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-llm": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-llm/-/dsh-llm-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-WdpGURXwBmFchHE7k8o+PUtncjPjU4NNkpnv4lBWT02ZrA+2sIF0WwcU3L/g40QmT6C9yRtFEUe+2GhpzUcTWQ==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-llm/-/dsh-llm-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-73J0C4J5nI/Hldi0SS3r/AozJ94tKGOSDnDQW3/cEf5z8UJhfAhBEeU9fXGfG1dhxv1fP4OBK5LUlaT1oynzAg==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-llm/-/dsh-llm-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-DJLyGVMR6B14/9w8rINi1C19OK1gSNRx/KQHkAL7HmxpmWj8w3495rnptNmQUhcu3OrFq0/unyai03IxbHiDFw==",
        "dev": true,
        "license": "MIT",
        "dependencies": {
@@ -1328,116 +1267,110 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-util-crypto": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-util-values": "0.2.2-rc.3",
 -        "@deepseek-ai/schemastery": "~3.19.0",
-+        "@deepseek-ai/dsh-brand": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-timeout": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-typert-protocol": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-util-crypto": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.2",
-+        "@deepseek-ai/schemastery": "~3.20.0-alpha.1",
++        "@deepseek-ai/dsh-brand": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-timeout": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-typert-protocol": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-util-crypto": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.4",
++        "@deepseek-ai/schemastery": "~3.20.0-alpha.3",
          "zod": "4.6.6"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0",
 -        "@deepseek-ai/dsh-error": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-error": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-error": "0.2.3-alpha.4"
        }
      },
      "node_modules/@deepseek-ai/dsh-llm/node_modules/zod": {
-       "version": "4.6.6",
--      "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.6.tgz",
-+      "resolved": "https://registry.npmmirror.com/zod/-/zod-4.6.6.tgz",
-       "integrity": "sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==",
-       "dev": true,
-       "license": "MIT",
-@@ -1691,79 +1692,79 @@
+@@ -1691,74 +1677,74 @@
        }
      },
      "node_modules/@deepseek-ai/dsh-native-command": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-native-command/-/dsh-native-command-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-ksPy1FjEKuDJgNZ6IkzWnCMisdSKQcoheUqnIac58LaJmprNPLm0rSBKiVkhgRXERdvNoEJmvr2JI1RfMVFhlw==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-native-command/-/dsh-native-command-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-tadKl99Ojq5vOYG4ejMfYsMwWp7+wTojd4QIh7XRj74DYFCxONFygVUG06mIGSYXROA/1GYVfRdg5N6KHYyTFQ==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-native-command/-/dsh-native-command-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-lqo/67XLyBPKXQm74VitmSHwzVKXgCBsB7BFsgXd0FGN+pvEFLypzijUGmRx8zpydeAJZAtLUKwpHks3CbTktQ==",
        "dev": true,
        "license": "MIT",
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-official-bundles": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-official-bundles/-/dsh-official-bundles-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-XCrI+QuRPaUado8qgmuAX4xfdcwxUJQLMr3V0NEIXMe6/I/qHjdcNE6hakhIXUlv3I9+DoQw+qi0l8fNjG2ykg==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-official-bundles/-/dsh-official-bundles-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-Yrvrq9tu8LsJv22yZr0+/ubRvUJ+TCysH24giCR595dmsyuVh7CZsplHszwzWJUbkTWf0Af/byuUz3kdEtkZ/g==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-official-bundles/-/dsh-official-bundles-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-WCQlAtxUmMyy0XPWwFFFEb3cfInxUfx8Ax0MKq8vjNr8kKiLsvyf+/J3kIeDC7yh4sYI0eKYeJSHRKwrEl19Sw==",
        "dev": true,
        "license": "MIT",
        "peer": true,
        "dependencies": {
 -        "@deepseek-ai/dsh-package-manifest": "0.2.2-rc.3"
-+        "@deepseek-ai/dsh-package-manifest": "0.2.3-alpha.2"
++        "@deepseek-ai/dsh-package-manifest": "0.2.3-alpha.4"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-package-manifest": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-package-manifest/-/dsh-package-manifest-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-5HhXGTnI0CDmFfJ08OYte3iIp+dr406qjKZGhfaxqdCtgZoHUFBrE+KerEZ3TK/fZbzVQ+qouTS5jIax+UcL3w==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-package-manifest/-/dsh-package-manifest-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-FzYYIj0fkGYGMjbUBfv6jO0EIkeEd18gkPz/DyENI9Xuq1Yq2T0JuXtY+Zf46POTvyAdDrqrlYvknS7c+9C+6A==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-package-manifest/-/dsh-package-manifest-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-c5Qrk2CnsUK4sK3CLJ7dgFlJ+0yCSOF1qJ81os70OJPVl5pP468Z5WryFEbydZaKn7jZ2Qevmo7UV3FtOBGX6Q==",
        "dev": true,
        "license": "MIT",
        "peer": true,
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-sandbox": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-sandbox/-/dsh-sandbox-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-Ik/4WA0O3DKrPUx12ZZbpcAjZBhdAHOJlCOOtBcVAIBTFNBxr/fslTXrJIwJjoAUE0cIAQ0FJq+rUka9WytbJw==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-sandbox/-/dsh-sandbox-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-rCqQpzCo0yaPVCMLWICCi7qVwRwmsQYPEc5ThtxhDEBO3iomcY1fSElkEsCGgefZLxTG1FcRjmZpn65wzMHYMQ==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-sandbox/-/dsh-sandbox-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-VEZD/sfHjIfOBuyypdjE4Q6Vs2ALjq5MMNt+nzTuO2Dc8RcevhLDIWH5TGxPM7CmQz23Ow2j9U63IvS+xDR9xQ==",
        "dev": true,
        "license": "MIT",
        "peer": true,
        "dependencies": {
 -        "@deepseek-ai/dsh-util-values": "0.2.2-rc.3"
-+        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.2"
++        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.4"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0",
 -        "@deepseek-ai/dsh-error": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-llm": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-session": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-error": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-llm": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-error": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-llm": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session": "0.2.3-alpha.4"
        }
      },
      "node_modules/@deepseek-ai/dsh-sandbox-policy": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-sandbox-policy/-/dsh-sandbox-policy-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-V+1w2/X6o9zz79gd5GS3KYcgjHsZdgnyoq6LWfcQEd7BVJgakS/m6e3ZqOiwju0qtu/yX7o5t5RDQwf/l3VHMA==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-sandbox-policy/-/dsh-sandbox-policy-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-g5gBeFGBOb5cWeNx962VQrb0A8u4ZvPCFw1LYQm14iLQhhvcuSiKYimdBbMLc7suMBOYw1hlEItTntepcC8g6w==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-sandbox-policy/-/dsh-sandbox-policy-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-iI5DvNM3nqAQQwYG3++UoIkha8Fn2Ce4MSwaghgoWPeEjirlHvXVwe623wrnqEKQiQgWG/Iy0IaPLxYfN9K4jg==",
        "dev": true,
        "license": "MIT",
        "dependencies": {
 -        "@deepseek-ai/schemastery": "~3.19.0",
-+        "@deepseek-ai/schemastery": "~3.20.0-alpha.1",
++        "@deepseek-ai/schemastery": "~3.20.0-alpha.3",
          "zod": "4.6.6"
        },
        "peerDependencies": {
@@ -1447,46 +1380,56 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-session": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-session-projection": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-system-prompt": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-agent": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-sandbox": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session-projection": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-agent": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-sandbox": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-projection": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.4"
        }
      },
      "node_modules/@deepseek-ai/dsh-sandbox-policy/node_modules/zod": {
-       "version": "4.6.6",
--      "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.6.tgz",
-+      "resolved": "https://registry.npmmirror.com/zod/-/zod-4.6.6.tgz",
-       "integrity": "sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==",
-       "dev": true,
-       "license": "MIT",
-@@ -1772,152 +1773,152 @@
+@@ -1772,152 +1758,168 @@
        }
      },
      "node_modules/@deepseek-ai/dsh-scope": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-scope/-/dsh-scope-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-TVTdI+9rhGpDUAgoApgLt/Iyi4hq+S5Ml7zFZ1JPCXGaU5etc8FqpBfGaKB9ei3siCKfpw1PuFQGvDwgFxOZsw==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-scope/-/dsh-scope-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-Tb3hHeOXfUdJKqpPcL5Pa6GPAq6RA6vwe5USf7Znrb/KDsBCfTcUYjg5YWYjqxAdnlKdhDhLFZZ2v63NQWv+cQ==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-scope/-/dsh-scope-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-qdBVwMoGP25fp4s0iFidIU/TJK6/12W05JMrwT6l88XDc1vAd0zR92fBISfoEvl3gRgKe2uO1lj/MEroS6/3kQ==",
        "dev": true,
        "license": "MIT",
        "peer": true,
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-session": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-session/-/dsh-session-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-OPrsoWwbzyrv7FpbtYs8bb/KBjBwY/1DUc7iAdXq33m/ON4bVn+OWKYeyOPLAVcP8LoNQhp26KdseG5x69OSBg==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-session/-/dsh-session-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-JbRKLLCOQcI5PxZQ1BVz0GW7LJ+2AiH2QbDbON3UP68vJrI+G7hGRYFTSvtBjLhEzpF9B9ChA/VT5M6GpjIBvA==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-session/-/dsh-session-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-Fwd/0C2Qs0ubn/RF9Pm1TcXfb4IvbVVz4uC/o4LrBocddsN3NcrAqUceHSZxsNWNX8LyuOUCgsL8tE98drskHw==",
++      "dev": true,
++      "license": "MIT",
++      "peer": true,
++      "dependencies": {
++        "@deepseek-ai/dsh-brand": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.4"
++      },
++      "peerDependencies": {
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-llm": "0.2.3-alpha.4"
++      }
++    },
++    "node_modules/@deepseek-ai/dsh-session-data": {
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-session-data/-/dsh-session-data-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-dHn6axdOYRuY2EFswaHTLodPSv6jdsPKk+N0QHRnOJFTpH0DRyPyWeyMIOKqmbjZ+O19eLyYbDcEDut054IgVw==",
        "dev": true,
        "license": "MIT",
        "peer": true,
@@ -1494,43 +1437,42 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-brand": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-llm": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-util-values": "0.2.2-rc.3"
-+        "@deepseek-ai/dsh-brand": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-llm": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.2"
++        "@deepseek-ai/dsh-error": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.4"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0",
 -        "@deepseek-ai/dsh-scope": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-scope": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-session": "0.2.3-alpha.4"
        }
      },
      "node_modules/@deepseek-ai/dsh-session-format": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-session-format/-/dsh-session-format-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-+xRK/l/bO+tY/c4DzNuaSz6IMZx8X/6nsVgxrw3MRFNTpW1ijBW/FiQAt8eurWhgIGXyRs2atuNnRCDCWYM5+A==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-session-format/-/dsh-session-format-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-LMJla6KL5emuJHoWssMWm7LxkJluThfqo+sNLpvTjbDLQtGtdUoFADwRRuiCi9bVzo90rctYQJjl1I73/SOOZQ==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-session-format/-/dsh-session-format-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-HC7gS3jRf6ry4ZBnJBUEaWgN3WHfudpWwAzNm1zYO8haHFm6FHrVxH4r9Ex/npu4B+505kc+BWOyvbKblWxZlQ==",
        "dev": true,
        "license": "MIT",
        "peer": true,
        "dependencies": {
 -        "@deepseek-ai/dsh-util-values": "0.2.2-rc.3"
-+        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.2"
++        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.4"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-session-format-catalog": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-session-format-catalog/-/dsh-session-format-catalog-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-NnlRZKnc1EYqs8G0shUGECeoHeWHbZxxx1X60WsRdnRsEFAdP0kMCwrzzC0kHPFtJ9pRIJBp88etbzOizznGNg==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-session-format-catalog/-/dsh-session-format-catalog-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-Fep26frt+WMIZJ7UIcePEtdaGXIHRLKmSfvHr/zsosuaUMXdqK+uAJdGxjKYAgIuIY1+K2IWVK3HMnQfq6Z+Gg==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-session-format-catalog/-/dsh-session-format-catalog-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-z+moyG5sqw5dCiR5bkbmRA0L74wlgmQX27nkANUOoxwjoJC4vH+tTTu9pK/I6oJOzvYGyUsBVF4AYsijHnz/nA==",
        "dev": true,
        "license": "MIT",
        "peer": true,
@@ -1541,28 +1483,29 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-session-format-v1-to-v2": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-session-format-v2-to-v3": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-session-format-v3-to-v4": "0.2.2-rc.3"
-+        "@deepseek-ai/dsh-brand": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-compaction-image-offload": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session-format": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session-format-v0-to-v1": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session-format-v1-to-v2": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session-format-v2-to-v3": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session-format-v3-to-v4": "0.2.3-alpha.2"
++        "@deepseek-ai/dsh-brand": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-compaction-image-offload": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-format": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-format-v0-to-v1": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-format-v1-to-v2": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-format-v2-to-v3": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-format-v3-to-v4": "0.2.3-alpha.4"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0",
 -        "@deepseek-ai/dsh-session": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-session": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-session": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-store": "0.2.3-alpha.4"
        }
      },
      "node_modules/@deepseek-ai/dsh-session-format-v0-to-v1": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-session-format-v0-to-v1/-/dsh-session-format-v0-to-v1-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-Q0KkEg5cP99pvt3ZhIB8+oc5HEL/BZkcaHdxFAepSzvZBT9ZR6f6O6vz2ny08LYI4XsVu47wUGUE0it0M7Dt+g==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-session-format-v0-to-v1/-/dsh-session-format-v0-to-v1-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-p0VQSZ8wU5K40JYwslZdogrseIMrI/RO8Sb4GCsAiybCFEtqh0cqMzjoO0glCmDronhKS3yMrocmcE4vl17qNg==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-session-format-v0-to-v1/-/dsh-session-format-v0-to-v1-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-EvyF/G93P51zgUSrVqZd3PxTpc3uuw5lS1J13qB127HLH2s1K6PyiO/IS9gN784WQ4uF27VhK4zUl6VsHSD5Dw==",
        "dev": true,
        "license": "MIT",
        "peer": true,
@@ -1570,22 +1513,22 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-session-format": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-util-time": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-util-values": "0.2.2-rc.3"
-+        "@deepseek-ai/dsh-session-format": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-util-time": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.2"
++        "@deepseek-ai/dsh-session-format": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-util-time": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.4"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-session-format-v1-to-v2": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-session-format-v1-to-v2/-/dsh-session-format-v1-to-v2-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-W7hP9UV0hK/gU8WF4H8VNRTTeDVREk2yHAMaTULpDRTce8GbvCPjR+EdBPJus6z0f8rZba7vo8SFce0mLxJptg==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-session-format-v1-to-v2/-/dsh-session-format-v1-to-v2-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-CvxWTRTuMHv/JyD7RWyo1TGDBCHaDtyN/Z6nnJn/rBSx8vuR9gNT7cK0KKSuk9c2mUu1JbxXge4MDInDZ3+9mw==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-session-format-v1-to-v2/-/dsh-session-format-v1-to-v2-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-fLThMxS73XdzZ5YCvzl7MY/FVuwD4dKqUiyVKfMbtopNFuq1AAMj5IEcIHMNW9ayuquv/H91aXHtwb1wZ3QO0A==",
        "dev": true,
        "license": "MIT",
        "peer": true,
@@ -1594,23 +1537,23 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-session-format": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-session-format-v0-to-v1": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-util-values": "0.2.2-rc.3"
-+        "@deepseek-ai/dsh-llm": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session-format": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session-format-v0-to-v1": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.2"
++        "@deepseek-ai/dsh-llm": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-format": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-format-v0-to-v1": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.4"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-session-format-v2-to-v3": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-session-format-v2-to-v3/-/dsh-session-format-v2-to-v3-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-SmG3gdVZom9zrVwlA0Xw8BrQnCra4xOpg5XlAPIUTfB6+Uc/QHeUxCxjMJkyZUb2w+2MsWwToz3fPfFApvg5VQ==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-session-format-v2-to-v3/-/dsh-session-format-v2-to-v3-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-IUJyy891MzATMNdTQxq/w+DDKe9vl+X603fiGGuM/Mbvc1/mgXGKxGfK6Ua1g1nGIihUmXO2nPtP0riXdO+4dA==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-session-format-v2-to-v3/-/dsh-session-format-v2-to-v3-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-SF9LkFkD3zY1g/h+pgtAeG/lbozPHP5+CMX5YH4aHf7pG0j+mVnlhxOhl38oVB6rMKYA2EEr01IYPdBM5+EwOQ==",
        "dev": true,
        "license": "MIT",
        "peer": true,
@@ -1618,103 +1561,98 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-session-format": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-session-format-v0-to-v1": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-session-format-v1-to-v2": "0.2.2-rc.3"
-+        "@deepseek-ai/dsh-session-format": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session-format-v0-to-v1": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session-format-v1-to-v2": "0.2.3-alpha.2"
++        "@deepseek-ai/dsh-session-format": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-format-v0-to-v1": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-format-v1-to-v2": "0.2.3-alpha.4"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-session-format-v3-to-v4": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-session-format-v3-to-v4/-/dsh-session-format-v3-to-v4-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-cb+8R22meuphdZBopmDaF6A4XOBbvATfjJp8v15B99OvoM3A9EQZbtJvoVaFor9+Ecgl18euFUwW6Zs66GmRSg==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-session-format-v3-to-v4/-/dsh-session-format-v3-to-v4-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-Y88hBg4vepfoqG2IMJIJ5ZZEjA0tsRi8StYm0tpDlTPwtyje0Law7vf7iLZOyu0JKckjbnnipN3ZKRkh6nEVtg==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-session-format-v3-to-v4/-/dsh-session-format-v3-to-v4-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-TcYoKXwdF4tZ2yKnbTQgur1I65PKExcnpqUN3YK4Om4RqymtRA2qQLQKe1/4gCv91BMpQloA3eMQTzihKFr9+g==",
        "dev": true,
        "license": "MIT",
        "peer": true,
        "dependencies": {
 -        "@deepseek-ai/dsh-session-format": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-session-format-v2-to-v3": "0.2.2-rc.3"
-+        "@deepseek-ai/dsh-session-format": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session-format-v2-to-v3": "0.2.3-alpha.2"
++        "@deepseek-ai/dsh-session-format": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-format-v2-to-v3": "0.2.3-alpha.4"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-session-persistence": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-session-persistence/-/dsh-session-persistence-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-ebRzm2Bn1csUhTP9tzjt8WsBaxiPj1P54pMS8ZBxqdNaa8Xq+lytqQKsyAzhzc+MLzMGcRxNbPwfT/KRI7avfA==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-session-persistence/-/dsh-session-persistence-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-yxZNufiJJFktkyt4IZY8euM3sv5ANN+u+zAbV7uojVvOqFxqFAxkIlQtedwvxmytaDxemtw8QMKhFCra1Xm9UA==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-session-persistence/-/dsh-session-persistence-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-/RLtUUnqscJZvuPx+z5kZKIh5RzkxRDcicvZnV74MwasNXKt9oTly8Qu515d/ZYx2fGvjxjEAZHYmY9kmrJFgQ==",
        "dev": true,
        "license": "MIT",
        "peer": true,
        "dependencies": {
 -        "@deepseek-ai/dsh-util-values": "0.2.2-rc.3"
-+        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.2"
++        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.4"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0",
 -        "@deepseek-ai/dsh-brand": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-session": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-timeout": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-session": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-timeout": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-session": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-timeout": "0.2.3-alpha.4"
        }
      },
      "node_modules/@deepseek-ai/dsh-session-projection": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-session-projection/-/dsh-session-projection-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-lWBGpP4EvnV+1+2uzsEyxZSaBHVcoqHUaLcNdA/VyHDp8YmR0MOIcFleR2oPYKi90pyGgEp5XAxGsbpXwC569w==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-session-projection/-/dsh-session-projection-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-80efivDoXzpUqdBnJqwovYKyLT6QgQ6ZwbFNjvM7EX2t/Jrbc45Q3MCQYEekiMOssZeEapoB5xgcqdzZEnDeIg==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-session-projection/-/dsh-session-projection-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-5OFIV7ABuETiDV+QD2jpaKA8E1HAUmAi+VI7V9aUK9ShZ0G2ltb0HBnIH9y+950jhdEMAjXodt19UuxtYkc0yw==",
        "dev": true,
        "license": "MIT",
        "peer": true,
-@@ -1925,13 +1926,13 @@
+@@ -1925,8 +1927,9 @@
          "zod": "4.6.6"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0",
 -        "@deepseek-ai/dsh-session": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-session": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-session": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-data": "0.2.3-alpha.4"
        }
      },
      "node_modules/@deepseek-ai/dsh-session-projection/node_modules/zod": {
-       "version": "4.6.6",
--      "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.6.tgz",
-+      "resolved": "https://registry.npmmirror.com/zod/-/zod-4.6.6.tgz",
-       "integrity": "sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==",
-       "dev": true,
-       "license": "MIT",
-@@ -1941,62 +1942,69 @@
+@@ -1941,57 +1944,84 @@
        }
      },
      "node_modules/@deepseek-ai/dsh-session-query": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-session-query/-/dsh-session-query-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-T1XdnRXfAawt/jae5bYlirqKT3qBVq67Uet6U6Bs8CICdlyhdCjzbGdZT04cOObE0T4/AJxGB4/nQ5BWP/NLjw==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-session-query/-/dsh-session-query-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-rJuCeJhFCuqhFUCTr4ufy3gFoEFATzsynUcEdr0Lj3Ww4l8ZU9WVl4NtGUgcaRgf00SOvfaVM4yGE0BjFUynrQ==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-session-query/-/dsh-session-query-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-xpEpjCGurxCLqeWByGREe9SZCan2XXKKJohMSrnti2jpwyMR1/VAedC4jIgu/LaK2x6lT+//bWeC0hbk8TPk0g==",
        "dev": true,
        "license": "MIT",
        "peer": true,
        "dependencies": {
 -        "@deepseek-ai/dsh-session-format-catalog": "0.2.2-rc.3"
-+        "@deepseek-ai/dsh-session-format-catalog": "0.2.3-alpha.2",
++        "@deepseek-ai/dsh-session-format-catalog": "0.2.3-alpha.4",
 +        "zod": "4.6.6"
        },
        "peerDependencies": {
@@ -1727,14 +1665,16 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-session-projection-cache": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-session-title": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-tool-todo": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-llm": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session-persistence": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session-projection": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session-projection-cache": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session-title": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-tool-todo": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-llm": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-data": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-persistence": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-projection": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-projection-cache": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-store": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-title": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-tool-todo": "0.2.3-alpha.4"
        },
        "peerDependenciesMeta": {
          "@deepseek-ai/dsh-session-persistence": {
@@ -1750,7 +1690,7 @@ index 7d5be35..5659b64 100644
      },
 +    "node_modules/@deepseek-ai/dsh-session-query/node_modules/zod": {
 +      "version": "4.6.6",
-+      "resolved": "https://registry.npmmirror.com/zod/-/zod-4.6.6.tgz",
++      "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.6.tgz",
 +      "integrity": "sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==",
 +      "dev": true,
 +      "license": "MIT",
@@ -1759,21 +1699,39 @@ index 7d5be35..5659b64 100644
 +        "url": "https://github.com/sponsors/colinhacks"
 +      }
 +    },
++    "node_modules/@deepseek-ai/dsh-session-store": {
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-session-store/-/dsh-session-store-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-19vqR0IqYIcyyCqcwgFNDDgRRHWaPOAXVDYb5u8Vh9+304laVkbmhudXOWn1Rp1opTZar8eoRiRsZBI4aMbIiA==",
++      "dev": true,
++      "license": "MIT",
++      "peer": true,
++      "dependencies": {
++        "@deepseek-ai/dsh-llm": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.4"
++      },
++      "peerDependencies": {
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-scope": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-data": "0.2.3-alpha.4"
++      }
++    },
      "node_modules/@deepseek-ai/dsh-session-title": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-session-title/-/dsh-session-title-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-alOBoE7AwjVQ7YqPJCxAbnqXBnoiH0eH3/CbRZd6UzYLgSGkW/KOBjfCYLc55URUxOnqS0wC7LUM3S44U9FFdQ==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-session-title/-/dsh-session-title-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-IfiWW9vrrLz0a6Mz1FAJNN9IbcM91tAOEPSa5vSsgzNIXOlPelq5rfNbYSpdW2a/DM3cXLH+rsxo5eQ8PJ+6bw==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-session-title/-/dsh-session-title-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-+dkyNMMZVjv0F+hG/t6M5+ffGcL0d8WpQOLlQ+Qj8UElRgCIuu3j9MhGY2dl64fh16w4hErngQF5+sZb+vYIiA==",
        "dev": true,
        "license": "MIT",
        "peer": true,
        "dependencies": {
 -        "@deepseek-ai/dsh-util-values": "0.2.2-rc.3",
 -        "@deepseek-ai/schemastery": "~3.19.0",
-+        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.2",
-+        "@deepseek-ai/schemastery": "~3.20.0-alpha.1",
++        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.4",
++        "@deepseek-ai/schemastery": "~3.20.0-alpha.3",
          "zod": "4.6.6"
        },
        "peerDependencies": {
@@ -1783,30 +1741,24 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-llm": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-session": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-session-projection": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-agent": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-llm": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session-projection": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-agent": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-llm": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-projection": "0.2.3-alpha.4"
        }
      },
      "node_modules/@deepseek-ai/dsh-session-title/node_modules/zod": {
-       "version": "4.6.6",
--      "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.6.tgz",
-+      "resolved": "https://registry.npmmirror.com/zod/-/zod-4.6.6.tgz",
-       "integrity": "sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==",
-       "dev": true,
-       "license": "MIT",
-@@ -2006,72 +2014,73 @@
+@@ -2006,67 +2036,68 @@
        }
      },
      "node_modules/@deepseek-ai/dsh-settings": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-settings/-/dsh-settings-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-zffm4EPuRxgPxzbXrxCQomJvpEb+/+Ajc8+UfoZxk4OecwogfIYm/KtbJ3qjlBHMPprBnBQO9FWj8KE6jCYCLA==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-settings/-/dsh-settings-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-HsMwNp+uTKtBkUvqmyyDB92Cx+Qo35diJoj8ssMLKYPg5NLFjWnsZOYiJgN6urLilp45lIGjHhwoA3XXtW2ZZQ==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-settings/-/dsh-settings-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-PoDWgR2Ky33Ki3onvsiFrlMgsb7IrpbfSY5oyYU//RMkM6F60IfYyJqCrvGHIDSil+pToXO8lWoUCII7eDM4wA==",
        "dev": true,
        "license": "MIT",
        "peer": true,
@@ -1815,10 +1767,10 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/cosmokit": "~1.9.0",
 -        "@deepseek-ai/dsh-config-editor": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-util-values": "0.2.2-rc.3",
-+        "@deepseek-ai/cordis-plugin-loader": "~1.2.0-alpha.1",
-+        "@deepseek-ai/cosmokit": "~1.10.0-alpha.1",
-+        "@deepseek-ai/dsh-config-editor": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.2",
++        "@deepseek-ai/cordis-plugin-loader": "~1.2.0-alpha.3",
++        "@deepseek-ai/cosmokit": "~1.10.0-alpha.3",
++        "@deepseek-ai/dsh-config-editor": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.4",
          "yaml": "^2.8.1"
        },
        "peerDependencies": {
@@ -1826,91 +1778,85 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-brand": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-session": "0.2.2-rc.3",
 -        "@deepseek-ai/schemastery": "~3.19.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-brand": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session": "0.2.3-alpha.2",
-+        "@deepseek-ai/schemastery": "~3.20.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-brand": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session": "0.2.3-alpha.4",
++        "@deepseek-ai/schemastery": "~3.20.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-skill": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-skill/-/dsh-skill-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-kqENOXnyQgTLoBtj+PYaEG831mwr09h8qvXj8haRMtgpkLcum9uFCdHP/Qdl4SrTBvF+g4zGqaBgRHem2Tt73g==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-skill/-/dsh-skill-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-nTq/aXb4Qx4oKjtZGAItIgq6p0ZfoihhyWunczrqOpBtmpJNZamUEWA5RexBHu5gsJfrapDBe9c9fujHlr7L0Q==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-skill/-/dsh-skill-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-cyGZh6bIsdmLwmItVHzOq1BeTMObRIMWvHex/Y6tJ0fTSFbtrzNDGYqHfbOMBXvl1LF85ZD4yBayK2wrAVQpmA==",
        "dev": true,
        "license": "MIT",
        "dependencies": {
 -        "@deepseek-ai/dsh-util-values": "0.2.2-rc.3",
 -        "@deepseek-ai/schemastery": "~3.19.0"
-+        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.2",
-+        "@deepseek-ai/schemastery": "~3.20.0-alpha.1"
++        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.4",
++        "@deepseek-ai/schemastery": "~3.20.0-alpha.3"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0",
 -        "@deepseek-ai/dsh-llm": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-scope": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-error": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-llm": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-scope": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-error": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-llm": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-scope": "0.2.3-alpha.4"
        }
      },
      "node_modules/@deepseek-ai/dsh-storage": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-storage/-/dsh-storage-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-WeBp+PsprUeElLMOp94h88azvizUvmdMkST8nyVI3C6C7JrlOeyYLaQH2Bizvj6RCImwrSGsNGHaNw1IY31LgA==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-storage/-/dsh-storage-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-7ekMwJDQ5nH2jr2p9C8IO8KmJWqkr5E93lf9cZKRdlmIBXkiv/BTjPKyNkyp94pdXv52UcSiz6+yfopZRdnvdg==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-storage/-/dsh-storage-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-24fDcOQjnBmXHt73bepmEWDRjpNu8LfR85xpjELKS1DeFwKSEYkPDTkRlEDU0t56Tl9Xv2qUEG0lCrzElSh33A==",
        "dev": true,
        "license": "MIT",
        "peer": true,
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-storage-domain": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-storage-domain/-/dsh-storage-domain-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-6kIAi2q8+8DrToCd2l04suZYHqT0qdanh0yuvR7z8X675YUPVjWmcg3HeY/HmJ55AsIPaqIQA3iX1qyoPJEPcQ==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-storage-domain/-/dsh-storage-domain-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-0SxZZ2UH5CBYbGQnbrMqZgrxYp5mFqDpbu9ZYWEO3ocvdWKce7sDJoRZvrAl/Zhic2QejaqKx0NiBlCtsXrRSQ==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-storage-domain/-/dsh-storage-domain-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-73Qd8+yaTl/pcVxfU62gQMFRRoZt4KuE8VFhHNQfMt+hf0nKl9MC8OSSNpnrYV/QNFtNBwVd4wd5DpTuQ73Ftw==",
        "dev": true,
        "license": "MIT",
        "peer": true,
        "dependencies": {
 -        "@deepseek-ai/schemastery": "~3.19.0",
-+        "@deepseek-ai/schemastery": "~3.20.0-alpha.1",
++        "@deepseek-ai/schemastery": "~3.20.0-alpha.3",
          "zod": "4.6.6"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0",
 -        "@deepseek-ai/dsh-storage": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-storage": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-storage": "0.2.3-alpha.4"
        }
      },
      "node_modules/@deepseek-ai/dsh-storage-domain/node_modules/zod": {
-       "version": "4.6.6",
--      "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.6.tgz",
-+      "resolved": "https://registry.npmmirror.com/zod/-/zod-4.6.6.tgz",
-       "integrity": "sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==",
-       "dev": true,
-       "license": "MIT",
-@@ -2081,40 +2090,40 @@
+@@ -2081,40 +2112,40 @@
        }
      },
      "node_modules/@deepseek-ai/dsh-subagent": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-subagent/-/dsh-subagent-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-06ALidqO/sR8jlAjS94a+G/4+NYHGPEYbuFl9bwBdI5D69flPKx/UKceWr9MiLzNNLLnIRv4625w8iA7A/nf/Q==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-subagent/-/dsh-subagent-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-dL9McGPuGNF6Wwn6Vxh8bTAM4IXsEHv4LUlKW/HvM5Rnoaqq3kC3quhe1b1P5RFyyKMrVM+DB7IvDfyAdxQVRQ==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-subagent/-/dsh-subagent-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-GUm0dZD9B4SZG8AGyEZmajroTpB6Lm3viV0kh7V8hJpbhew4wWjDMiCRLRKJYVE6/OR+XPWKQkVqaPK+gmwEKw==",
        "dev": true,
        "license": "MIT",
        "peer": true,
@@ -1919,10 +1865,10 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-chunked-list": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-util-values": "0.2.2-rc.3",
 -        "@deepseek-ai/schemastery": "~3.19.0",
-+        "@deepseek-ai/dsh-brand": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-chunked-list": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.2",
-+        "@deepseek-ai/schemastery": "~3.20.0-alpha.1",
++        "@deepseek-ai/dsh-brand": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-chunked-list": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.4",
++        "@deepseek-ai/schemastery": "~3.20.0-alpha.3",
          "zod": "4.6.6"
        },
        "peerDependencies": {
@@ -1946,48 +1892,39 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-util-time": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-working-directory": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-workspace": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-agent": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-agent-preset-registry": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-attachment": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-llm": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-permission-presets": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-sandbox": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-sandbox-policy": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-scope": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session-persistence": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session-projection": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session-query": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-tools": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-typert-protocol": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-user-approval": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-util-time": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-working-directory": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-workspace": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-agent": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-agent-preset-registry": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-attachment": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-llm": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-permission-presets": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-sandbox": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-sandbox-policy": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-scope": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-persistence": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-projection": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-query": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-tools": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-typert-protocol": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-user-approval": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-util-time": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-working-directory": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-workspace": "0.2.3-alpha.4"
        },
        "peerDependenciesMeta": {
          "@deepseek-ai/dsh-agent-preset-registry": {
-@@ -2145,7 +2154,7 @@
-     },
-     "node_modules/@deepseek-ai/dsh-subagent/node_modules/zod": {
-       "version": "4.6.6",
--      "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.6.tgz",
-+      "resolved": "https://registry.npmmirror.com/zod/-/zod-4.6.6.tgz",
-       "integrity": "sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==",
-       "dev": true,
-       "license": "MIT",
-@@ -2155,65 +2164,78 @@
+@@ -2155,60 +2186,74 @@
        }
      },
      "node_modules/@deepseek-ai/dsh-subprocess": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-subprocess/-/dsh-subprocess-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-B8T44mlbjlQInQdS69uI8F+5q5z7tZCuhFhGrlx61JD+Slr+4BbXYlpeX1DZRmu+myq/L+QcpN/8YPFftn+URA==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-subprocess/-/dsh-subprocess-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-1I1wxGNdoZHXVK2OoN05i0vwL4wiTTZmWX8plZwx4z8k+ZyuddjZj6n8TrSHQ2i4xQ3tHq5/AdqfiU6aIAOTyw==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-subprocess/-/dsh-subprocess-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-U3CFvQx8KV5MvTukTqfsrXMPAIPTvPtxwXHSRduF9yW+P3mrbcolLOsYbJOKn7KAtp5JS78uMhvxAfzI9b9+/A==",
        "dev": true,
        "license": "MIT",
        "peer": true,
@@ -1995,39 +1932,39 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/cordis": "~4.1.0",
 -        "@deepseek-ai/dsh-error": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-http-proxy": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-error": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-http-proxy": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-error": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-http-proxy": "0.2.3-alpha.4"
        }
      },
      "node_modules/@deepseek-ai/dsh-system-prompt": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-system-prompt/-/dsh-system-prompt-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-T/F5VSFLR8xj3/A5vkMPwCv0QjURSrNzKruVFPj8F3BYSc7mHTFVunbVXu0dF6iPukDhtDq+/wrQaUty6mLgZw==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-system-prompt/-/dsh-system-prompt-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-Eg67t2ULjASEhJNxW4E1Wbsp11r4r7w1DQXg7XkV0J1trGgeoBoOBKTdkiMxYi6Co/LAFWr1FpkcpiBsB5hn5g==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-system-prompt/-/dsh-system-prompt-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-NAq1kDxg1mo/7jOQuC3F24X0dSstwbB9eP0Gy2YhJPN+iuo8XcWpLOeEmXJvmzKvQWE4po9xpjCjws7zoRliLw==",
        "dev": true,
        "license": "MIT",
        "dependencies": {
 -        "@deepseek-ai/schemastery": "~3.19.0"
-+        "@deepseek-ai/schemastery": "~3.20.0-alpha.1",
++        "@deepseek-ai/schemastery": "~3.20.0-alpha.3",
 +        "zod": "4.6.6"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0",
 -        "@deepseek-ai/dsh-llm": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-scope": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-llm": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-scope": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session-projection": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-llm": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-scope": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-projection": "0.2.3-alpha.4"
 +      }
 +    },
 +    "node_modules/@deepseek-ai/dsh-system-prompt/node_modules/zod": {
 +      "version": "4.6.6",
-+      "resolved": "https://registry.npmmirror.com/zod/-/zod-4.6.6.tgz",
++      "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.6.tgz",
 +      "integrity": "sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==",
 +      "dev": true,
 +      "license": "MIT",
@@ -2039,29 +1976,29 @@ index 7d5be35..5659b64 100644
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-timeout/-/dsh-timeout-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-Yi2FZmvSLYZQCCTEx5SH+IbA0WMyjT05dib7x9HYKMD7sDbgRLUgVS54ZgNSzkoBIK0GEaN5g9suwo8cs9gLxQ==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-timeout/-/dsh-timeout-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-I9PN1hOVdIr5i97WIcE9M+BiugSiCJvNbU8qcmyESBa5R3aqO/BbPVtrvEUCAReJJaRsypEoTKWksHnSfxCstg==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-timeout/-/dsh-timeout-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-uLbCxowL4R7L35yuLx364RWUTY1+I1bXfjAxANqWcMu0EUInfSdtqajYMWEJ0P5zFajU0AU7nHSVF5v4seJAVA==",
        "dev": true,
        "license": "MIT",
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-tool-todo": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-tool-todo/-/dsh-tool-todo-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-FTsDEHeV80UrUBci54S9LmF+0BDZkVIuVd6fH+x9Y7qkR18FHXiovBP/Ehcqrlll4H0gXbNK9TUIkFInADq06A==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-tool-todo/-/dsh-tool-todo-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-lKAreJg9kE6yYWcJ0x+lg5m6N2Im9uZOd9TeGBqbvvMru+PnEmAUqzbAQmA7/n+McmYpuvQkav3IFiKDt00ugA==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-tool-todo/-/dsh-tool-todo-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-s94VItH1j/68Vq+6OHKmF6YKSE5ZUU3VEGzgw4Y/BFyxQpf8ej3mEyatKBgab7cpYebBA8CDAYQZj1GVnrYszQ==",
        "dev": true,
        "license": "MIT",
        "peer": true,
        "dependencies": {
 -        "@deepseek-ai/schemastery": "~3.19.0",
-+        "@deepseek-ai/schemastery": "~3.20.0-alpha.1",
++        "@deepseek-ai/schemastery": "~3.20.0-alpha.3",
          "zod": "4.6.6"
        },
        "peerDependencies": {
@@ -2070,38 +2007,33 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-session": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-session-projection": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-tools": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-agent": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session-projection": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-tools": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-agent": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-llm": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-projection": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-tools": "0.2.3-alpha.4"
        }
      },
      "node_modules/@deepseek-ai/dsh-tool-todo/node_modules/zod": {
-       "version": "4.6.6",
--      "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.6.tgz",
-+      "resolved": "https://registry.npmmirror.com/zod/-/zod-4.6.6.tgz",
-       "integrity": "sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==",
-       "dev": true,
-       "license": "MIT",
-@@ -2223,43 +2245,43 @@
+@@ -2223,38 +2268,40 @@
        }
      },
      "node_modules/@deepseek-ai/dsh-tools": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-tools/-/dsh-tools-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-6IGKOJzAl41jyUB+TCNBmtb2NfAryhTfsXH17rQPukWQteluyvZRNjwJsPnTRYJE27s6TeojZReT5MJxi7iIyA==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-tools/-/dsh-tools-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-j9HYvYQvv8qm/CeUJjHZpFj1Vgj65k4bpl/F56ZQ7tXV/0wfFAbGmjPBfG4my6BJBOjn2wsFkf4KEooLs06gyg==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-tools/-/dsh-tools-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-j0JRIY7Nzgg+1Ca90gNF5VTJUlDsEdjHVqmWASO1Ab3DMot+vrYG2lrwgDqrzyivlE3Z+qzibQPgRxQWrwK/mA==",
        "dev": true,
        "license": "MIT",
        "dependencies": {
 -        "@deepseek-ai/dsh-brand": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-util-values": "0.2.2-rc.3",
 -        "@deepseek-ai/schemastery": "~3.19.0"
-+        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.2",
-+        "@deepseek-ai/schemastery": "~3.20.0-alpha.1"
++        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.4",
++        "@deepseek-ai/schemastery": "~3.20.0-alpha.3"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0",
@@ -2111,87 +2043,77 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-session": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-system-prompt": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-user-approval": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-agent": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-llm": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-scope": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-user-approval": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-agent": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-error": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-llm": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-scope": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-user-approval": "0.2.3-alpha.4"
        }
      },
      "node_modules/@deepseek-ai/dsh-typert-protocol": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-typert-protocol/-/dsh-typert-protocol-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-CXn6ILbfWN4a6NMsnIPPq22iVaKAWPb9522l01o903BqNM+hLWbSNipQ7myIUBRv4wn0Zw8ZgYGy9yrmfU4Htw==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-typert-protocol/-/dsh-typert-protocol-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-WaTjbBZBUvATFUWKCTyKYMjLz8QyNePyOWrddliiGvV2iQY0tUJ53rFEqtgpp0wyeItkB8ho+RlLfGuS9D7K6A==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-typert-protocol/-/dsh-typert-protocol-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-tov0Q1Ay2/KR2cZRKqBs0vLRR9/hfYlhc7Bb5ATXd32LTzRARto7s9j4WVg1kSctUcV110YjX0i3DLIbphxpRQ==",
        "dev": true,
        "license": "MIT",
        "dependencies": {
 -        "@deepseek-ai/dsh-brand": "0.2.2-rc.3",
-+        "@deepseek-ai/dsh-brand": "0.2.3-alpha.2",
++        "@deepseek-ai/dsh-brand": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-util-values": "0.2.3-alpha.4",
          "zod": "4.6.6"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-error": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-error": "0.2.3-alpha.4"
        }
      },
      "node_modules/@deepseek-ai/dsh-typert-protocol/node_modules/zod": {
-       "version": "4.6.6",
--      "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.6.tgz",
-+      "resolved": "https://registry.npmmirror.com/zod/-/zod-4.6.6.tgz",
-       "integrity": "sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==",
-       "dev": true,
-       "license": "MIT",
-@@ -2268,9 +2290,9 @@
+@@ -2268,9 +2315,9 @@
        }
      },
      "node_modules/@deepseek-ai/dsh-typert-registry": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-typert-registry/-/dsh-typert-registry-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-3RHnhpauKxw52G9Zun7r3nElwFZzhBd11GNkoBCHJvULMPX2MXtcIRx7lawYbxjvuvEV7F67TstA0yU8lpNNfA==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-typert-registry/-/dsh-typert-registry-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-Tu1A+mF1O2wKg23Ow9eHXK0jqrl7/4VDhvd7Z6pbWFRer4k/IYf1WG174OkZxkFPiyWH9woO3K6a7CpULSSKGw==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-typert-registry/-/dsh-typert-registry-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-RHxiw3LOaJYrUP+ALaRuCD3/6ECSp39Y/UPuvfv+kgnufFefmLI30XFENNdpZUPFPSLroR5uLRBi5Qdtv5C41g==",
        "dev": true,
        "license": "MIT",
        "peer": true,
-@@ -2278,12 +2300,12 @@
+@@ -2278,7 +2325,7 @@
          "zod": "4.6.6"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-typert-registry/node_modules/zod": {
-       "version": "4.6.6",
--      "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.6.tgz",
-+      "resolved": "https://registry.npmmirror.com/zod/-/zod-4.6.6.tgz",
-       "integrity": "sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==",
-       "dev": true,
-       "license": "MIT",
-@@ -2293,30 +2315,30 @@
+@@ -2293,25 +2340,25 @@
        }
      },
      "node_modules/@deepseek-ai/dsh-user-approval": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-user-approval/-/dsh-user-approval-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-1GyFfOsB5QfFdWs4Lb4/XkHfewE67cGzwAG3fRGzwR76mBtLsUVqvU0+sv8B+so6KdGCH+YdPU71Q8xs2ADTxw==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-user-approval/-/dsh-user-approval-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-Wq82ZQi1xnMSA3sEleJA+oobJFge4NDXYtpnot0KzUyJVBInKcv+Z1VhlHqs3KENN8v8GMVy/sPVTPQ2djtmTQ==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-user-approval/-/dsh-user-approval-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-hjAPN1LYo90W8AHMtO++hLpYjs0K/HYPGayZeN4TnATyiiKveKZqtwVT3t6FWa5quXsEuNHLsoSU3zafPNCwag==",
        "dev": true,
        "license": "MIT",
        "peer": true,
        "dependencies": {
 -        "@deepseek-ai/schemastery": "~3.19.0",
-+        "@deepseek-ai/dsh-brand": "0.2.3-alpha.2",
-+        "@deepseek-ai/schemastery": "~3.20.0-alpha.1",
++        "@deepseek-ai/dsh-brand": "0.2.3-alpha.4",
++        "@deepseek-ai/schemastery": "~3.20.0-alpha.3",
          "zod": "4.6.6"
        },
        "peerDependencies": {
@@ -2203,46 +2125,40 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-session": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-session-projection": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-system-prompt": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-agent": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-llm": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-scope": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session-projection": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-agent": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-llm": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-scope": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-projection": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.4"
        }
      },
      "node_modules/@deepseek-ai/dsh-user-approval/node_modules/zod": {
-       "version": "4.6.6",
--      "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.6.tgz",
-+      "resolved": "https://registry.npmmirror.com/zod/-/zod-4.6.6.tgz",
-       "integrity": "sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==",
-       "dev": true,
-       "license": "MIT",
-@@ -2326,33 +2348,33 @@
+@@ -2326,33 +2373,33 @@
        }
      },
      "node_modules/@deepseek-ai/dsh-util-crypto": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-util-crypto/-/dsh-util-crypto-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-T7EUGf331mGi4n9gjFhLw1oLQyzWzfkUepHR0FiY0WWWc9Z96LD9NBH9P3w3905SaDsb98L4H8BVLX62m+kZjg==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-util-crypto/-/dsh-util-crypto-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-M6/3vjWCm9EjxDl2lwQAuiJdbOno2yUcI6LCaofkcmn0ewsn3Z79dqzhFkpSuvbl57BEH6htyVWyNXQXoHmSmw==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-util-crypto/-/dsh-util-crypto-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-jT3Wam1sgcZGSmjn91E98jSLgSXd7bjveUVTuAqiqCos6QceUlwijJHTbAORo6I1t9pyf3CyeLAnLaLIEZVFNQ==",
        "dev": true,
        "license": "MIT",
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-util-ripgrep": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-util-ripgrep/-/dsh-util-ripgrep-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-A4bvEoNvjFUcmm0RKcF2ddR58D+kQthQIT3wX3YF+ZFKYG8YQXxoR0tWPuNQ6ASuWyeUJgDoQghExuAgPk1WqQ==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-util-ripgrep/-/dsh-util-ripgrep-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-U5uF3nx7h9C6QoMOHKAPtggAVNvH9YvkIh4Yk7EZoD7Y/8yk1aI2wTM4x0GHQo7YyG+Arc0Mp51BpdmtUqLUtQ==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-util-ripgrep/-/dsh-util-ripgrep-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-6cJTx69P3id+LHOVxeoWQgrC1M1d37673NJ2+MEc0Afi9RAEZjUnIqzLVLVhMoltpTn1UNTYbczLweU9anZj7A==",
        "dev": true,
        "license": "MIT",
        "dependencies": {
@@ -2251,69 +2167,69 @@ index 7d5be35..5659b64 100644
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0",
 -        "@deepseek-ai/dsh-subprocess": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-subprocess": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-subprocess": "0.2.3-alpha.4"
        }
      },
      "node_modules/@deepseek-ai/dsh-util-time": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-util-time/-/dsh-util-time-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-LPoBVycRVCvB7gmHVoRqWe6bJeSudZUjc+NLEAekyUDKimEet/C+smWig/+dOHRfsj346Rm5oDKCVcmXtjxiVg==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-util-time/-/dsh-util-time-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-ZBfzeOvjFDn2MXgbqk4dFLIoEiyaTibTGGlfGoFWJW7pxQM7WjvNGCBRSLFA3KQtbmEbXUTOKpBhl7KadWOCEA==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-util-time/-/dsh-util-time-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-N0RsUo0RJaaBtDBisCbqL5Mbg6jD95d5dnq8QW3VCxhqSG0y9mSsBNCAVMU3xZ9WKDjJ+5hhWdDlDUcL0fBjuw==",
        "dev": true,
        "license": "MIT",
        "peer": true,
-@@ -2361,54 +2383,54 @@
+@@ -2361,49 +2408,49 @@
          "rrule": "2.8.1"
        },
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-util-values": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-util-values/-/dsh-util-values-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-WF8DOmVfOPLhybptIS9c+OompFiZzrMjWAxtCe9tbRNadVSRopf5eUtkspNU2Bsll2KzBc+Bz5ap8/DC1t70CQ==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-util-values/-/dsh-util-values-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-1b6RNmdQiYfgTwr/uB9IpxwBeLX+nOGGcT4lRALR5mTFRbVdTeHYD22Qm+0w9DEDreRmrNeI5uHyrggdvdAwFg==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-util-values/-/dsh-util-values-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-nSZaMhzVoKspe/vuE3BCHa+LgvT074YIhgYFK4ZlEGeWQaF6pWBzV4yEFFTyGDiN06syt4lnhDYALKdBEry1WQ==",
        "dev": true,
        "license": "MIT",
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-util-workspace-path": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-util-workspace-path/-/dsh-util-workspace-path-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-J2XCw0PhnKhcGiVWsW7s2Pdjtmr5YbGBPuUKr3+hrCU2txA3lrc99HT2MThIYbPXcnaevsue2NOHDKaA5dscmw==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-util-workspace-path/-/dsh-util-workspace-path-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-UQ4CsHT3x1RT4vdFLf90X2ZBEgG039nQci+FqZzCXZASOhV04EJN7L/w+6XoSemfIR7OSQbghoQ4qRDTUdRWfA==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-util-workspace-path/-/dsh-util-workspace-path-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-RD9p094TP4sKzxMd8/7fcQhba3niHWgiSJfrJrpcu3sQl6CRhHzVZBNqiHgqJOQ1JPZZyDHhA05haol/mqbrxA==",
        "dev": true,
        "license": "MIT",
        "peerDependencies": {
 -        "@deepseek-ai/cordis": "~4.1.0"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3"
        }
      },
      "node_modules/@deepseek-ai/dsh-working-directory": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-working-directory/-/dsh-working-directory-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-FVoqpQ0RtDTSQKuAMMTT3VDIw5FOF8TPvwc1DomJ9GCAofiOPANF4HgLVC75yR9cqy9yB7ZG3DvrYza7VQTm/A==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-working-directory/-/dsh-working-directory-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-sFtvTQbaEWilGMyKsLc0TKMRmPDm/eecfj0WzPRbXt5IBQknpj1UyV6863Jb8OX2o1+R4SYGf/zovNZsIn/xkQ==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-working-directory/-/dsh-working-directory-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-PgUmXQjxQX6/n0TvfHnyed0by/3Pz0SoLQBX8GE/qyqqKs3CdrEmA/M7r8WhsepVeRLBFEGzQIg+IR/Wngr6fA==",
        "dev": true,
        "license": "MIT",
        "peer": true,
        "dependencies": {
 -        "@deepseek-ai/schemastery": "~3.19.0",
-+        "@deepseek-ai/schemastery": "~3.20.0-alpha.1",
++        "@deepseek-ai/schemastery": "~3.20.0-alpha.3",
          "zod": "4.6.6"
        },
        "peerDependencies": {
@@ -2325,38 +2241,34 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-session": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-session-projection": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-system-prompt": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-agent": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-error": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-fs": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-llm": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session-projection": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-agent": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-error": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-fs": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-llm": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-projection": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.4"
        }
      },
      "node_modules/@deepseek-ai/dsh-working-directory/node_modules/zod": {
-       "version": "4.6.6",
--      "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.6.tgz",
-+      "resolved": "https://registry.npmmirror.com/zod/-/zod-4.6.6.tgz",
-       "integrity": "sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==",
-       "dev": true,
-       "license": "MIT",
-@@ -2418,27 +2440,27 @@
+@@ -2418,22 +2465,40 @@
        }
      },
      "node_modules/@deepseek-ai/dsh-workspace": {
 -      "version": "0.2.2-rc.3",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-workspace/-/dsh-workspace-0.2.2-rc.3.tgz",
 -      "integrity": "sha512-hHgJoXNJKgeorwRo0UG14i/c/dsoZ+QKELDjW1HOBgGSpJonldmeML1BSYr3zlFGTgNiQ5SsIi4DJSo4onRxow==",
-+      "version": "0.2.3-alpha.2",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/dsh-workspace/-/dsh-workspace-0.2.3-alpha.2.tgz",
-+      "integrity": "sha512-HjcJXzlFNMXQvlTrg4HAtbM8RJYD6f8mdZFkGJ5Y7TgFnWVcaX3L1CqDXo1HDZJUQreuS6hffieKzaxDq1BIrw==",
++      "version": "0.2.3-alpha.4",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/dsh-workspace/-/dsh-workspace-0.2.3-alpha.4.tgz",
++      "integrity": "sha512-R4XlSWL+o8T+/oZIDEwaK/M1xODfhiWZs7eD/L57q6xsCP9RFCN30KCvjYbW08XIJkXWcUp+WXDuQ7l3/NDzDg==",
        "dev": true,
        "license": "MIT",
        "dependencies": {
 -        "@deepseek-ai/dsh-brand": "0.2.2-rc.3",
-+        "@deepseek-ai/dsh-brand": "0.2.3-alpha.2",
++        "@deepseek-ai/dsh-brand": "0.2.3-alpha.4",
++        "@deepseek-ai/schemastery": "~3.20.0-alpha.3",
++        "p-limit": "7.3.3",
          "zod": "4.6.6"
        },
        "peerDependencies": {
@@ -2366,39 +2278,49 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-storage": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-storage-domain": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.3"
-+        "@deepseek-ai/cordis": "~4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-session": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-session-persistence": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-storage": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-storage-domain": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-typert-protocol": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "~4.2.0-alpha.3",
++        "@deepseek-ai/dsh-session": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-session-persistence": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-storage": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-storage-domain": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-typert-protocol": "0.2.3-alpha.4"
++      }
++    },
++    "node_modules/@deepseek-ai/dsh-workspace/node_modules/p-limit": {
++      "version": "7.3.3",
++      "resolved": "https://registry.npmjs.org/p-limit/-/p-limit-7.3.3.tgz",
++      "integrity": "sha512-SKgVvDU5TNIxQ4r30U75BNLC6a+6GOEjngrk/ysM5+Zu3oJuk1SC5ApzIzY/7PjCEjoVPMWJ0zho/4QUiEB7TQ==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "yocto-queue": "^1.2.1"
++      },
++      "engines": {
++        "node": ">=20"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/sindresorhus"
        }
      },
      "node_modules/@deepseek-ai/dsh-workspace/node_modules/zod": {
-       "version": "4.6.6",
--      "resolved": "https://registry.npmjs.org/zod/-/zod-4.6.6.tgz",
-+      "resolved": "https://registry.npmmirror.com/zod/-/zod-4.6.6.tgz",
-       "integrity": "sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==",
-       "dev": true,
-       "license": "MIT",
-@@ -2447,12 +2469,12 @@
+@@ -2447,12 +2512,12 @@
        }
      },
      "node_modules/@deepseek-ai/schemastery": {
 -      "version": "3.19.0",
 -      "resolved": "https://registry.npmjs.org/@deepseek-ai/schemastery/-/schemastery-3.19.0.tgz",
 -      "integrity": "sha512-bDXoYQa7ghAhmdYD5VPlzKxEzJV/aKkz5l4V5h1u06z8GAPN1ROewSjvR9WiXhpa52E9fng8lpH5QdCRIQgnyQ==",
-+      "version": "3.20.0-alpha.1",
-+      "resolved": "https://registry.npmmirror.com/@deepseek-ai/schemastery/-/schemastery-3.20.0-alpha.1.tgz",
-+      "integrity": "sha512-FOiLPnQmNNDz5kDzAMXQOjSAY6SZNHiz3CIOKOPqTZGwZTGCKqbTYtG9lQMi9sjOMUzqQPBH0lFunYsnlg8ddg==",
++      "version": "3.20.0-alpha.3",
++      "resolved": "https://registry.npmjs.org/@deepseek-ai/schemastery/-/schemastery-3.20.0-alpha.3.tgz",
++      "integrity": "sha512-Apa5biZZmQZHonNcq1FRCotLjf6tNPspgbfSl8uqJXL4jJ5oXO9HNkzbgH+7S5C0n9nM3zjOSH8UOJ/OYe4dAQ==",
        "license": "MIT",
        "dependencies": {
 -        "@deepseek-ai/cosmokit": "~1.9.0",
-+        "@deepseek-ai/cosmokit": "~1.10.0-alpha.1",
++        "@deepseek-ai/cosmokit": "~1.10.0-alpha.3",
          "@standard-schema/spec": "^1.1.0"
        }
      },
-@@ -5704,7 +5726,7 @@
+@@ -5704,7 +5769,7 @@
        "version": "2.0.1",
        "resolved": "https://registry.npmjs.org/argparse/-/argparse-2.0.1.tgz",
        "integrity": "sha512-8+9WqebbFzpX9OR+Wa6O29asIogeRMzcGtAINdpMHHyAg10f05aSFVBbcEqGf/PXw1EjAZ+q2/bEBg3DvurK3Q==",
@@ -2407,7 +2329,7 @@ index 7d5be35..5659b64 100644
        "license": "Python-2.0"
      },
      "node_modules/ast-types": {
-@@ -9504,7 +9526,7 @@
+@@ -9504,7 +9569,7 @@
        "version": "4.3.2",
        "resolved": "https://registry.npmjs.org/js-yaml/-/js-yaml-4.3.2.tgz",
        "integrity": "sha512-SFNOvSJ+Dgf/9An904Yx+CgSlIPCkIpao4qo51lpee25TIRejdH3rhR4EZMGoNx3/TP3O+wzWuiTFl4sqbltzA==",
@@ -2416,7 +2338,7 @@ index 7d5be35..5659b64 100644
        "funding": [
          {
            "type": "github",
-@@ -10621,9 +10643,9 @@
+@@ -10621,9 +10686,9 @@
        }
      },
      "node_modules/node-addon-native-custom-loader": {
@@ -2429,7 +2351,7 @@ index 7d5be35..5659b64 100644
        "devOptional": true,
        "license": "MIT",
        "peer": true,
-@@ -10632,34 +10654,34 @@
+@@ -10632,34 +10697,34 @@
        }
      },
      "node_modules/node-addon-require-builtin": {
@@ -2480,7 +2402,7 @@ index 7d5be35..5659b64 100644
        "cpu": [
          "arm64"
        ],
-@@ -10670,16 +10692,16 @@
+@@ -10670,16 +10735,16 @@
        ],
        "peer": true,
        "dependencies": {
@@ -2501,7 +2423,7 @@ index 7d5be35..5659b64 100644
        "cpu": [
          "x64"
        ],
-@@ -10690,19 +10712,22 @@
+@@ -10690,19 +10755,22 @@
        ],
        "peer": true,
        "dependencies": {
@@ -2528,7 +2450,7 @@ index 7d5be35..5659b64 100644
        "license": "MIT",
        "optional": true,
        "os": [
-@@ -10710,19 +10735,22 @@
+@@ -10710,19 +10778,22 @@
        ],
        "peer": true,
        "dependencies": {
@@ -2555,7 +2477,7 @@ index 7d5be35..5659b64 100644
        "license": "MIT",
        "optional": true,
        "os": [
-@@ -10730,19 +10758,22 @@
+@@ -10730,19 +10801,22 @@
        ],
        "peer": true,
        "dependencies": {
@@ -2582,7 +2504,7 @@ index 7d5be35..5659b64 100644
        "license": "MIT",
        "optional": true,
        "os": [
-@@ -10750,19 +10781,22 @@
+@@ -10750,19 +10824,22 @@
        ],
        "peer": true,
        "dependencies": {
@@ -2609,7 +2531,7 @@ index 7d5be35..5659b64 100644
        "license": "MIT",
        "optional": true,
        "os": [
-@@ -10770,16 +10804,16 @@
+@@ -10770,16 +10847,16 @@
        ],
        "peer": true,
        "dependencies": {
@@ -2630,7 +2552,7 @@ index 7d5be35..5659b64 100644
        "cpu": [
          "arm64"
        ],
-@@ -10790,16 +10824,16 @@
+@@ -10790,16 +10867,16 @@
        ],
        "peer": true,
        "dependencies": {
@@ -2651,7 +2573,7 @@ index 7d5be35..5659b64 100644
        "cpu": [
          "ia32"
        ],
-@@ -10810,16 +10844,16 @@
+@@ -10810,16 +10887,16 @@
        ],
        "peer": true,
        "dependencies": {
@@ -2672,7 +2594,7 @@ index 7d5be35..5659b64 100644
        "cpu": [
          "x64"
        ],
-@@ -10830,7 +10864,7 @@
+@@ -10830,7 +10907,7 @@
        ],
        "peer": true,
        "dependencies": {
@@ -2681,7 +2603,7 @@ index 7d5be35..5659b64 100644
        },
        "engines": {
          "node": ">=20"
-@@ -13597,9 +13631,9 @@
+@@ -13597,9 +13674,9 @@
        }
      },
      "node_modules/undici": {
@@ -2694,7 +2616,7 @@ index 7d5be35..5659b64 100644
        "dev": true,
        "license": "MIT",
        "peer": true,
-@@ -14078,7 +14112,7 @@
+@@ -14078,7 +14155,7 @@
        "version": "2.9.1",
        "resolved": "https://registry.npmjs.org/yaml/-/yaml-2.9.1.tgz",
        "integrity": "sha512-3NxN8+78OdzbT7C/WjGsyfPAtJaN3FNDsWxv7Y7mcDsT/oOmgW8BpyQQFFBnvZE3j9Y2Sdz1ULFLezL7Eb2yFw==",
@@ -2703,20 +2625,40 @@ index 7d5be35..5659b64 100644
        "license": "ISC",
        "peer": true,
        "bin": {
-@@ -14264,10 +14298,10 @@
+@@ -14173,6 +14250,19 @@
+         "node": ">=12"
+       }
+     },
++    "node_modules/yocto-queue": {
++      "version": "1.2.2",
++      "resolved": "https://registry.npmjs.org/yocto-queue/-/yocto-queue-1.2.2.tgz",
++      "integrity": "sha512-4LCcse/U2MHZ63HAJVE+v71o7yOdIe4cZ70Wpf8D/IyjDKYQLV5GD46B+hSTjJsvV5PztjvHoU580EftxjDZFQ==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=12.20"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/sindresorhus"
++      }
++    },
+     "node_modules/yocto-spinner": {
+       "version": "1.2.2",
+       "resolved": "https://registry.npmjs.org/yocto-spinner/-/yocto-spinner-1.2.2.tgz",
+@@ -14264,10 +14354,10 @@
      },
      "packages/deepseek-design": {
        "name": "deepseek-idesign",
 -      "version": "1.0.0-beta.38",
-+      "version": "1.0.0",
++      "version": "1.0.1",
        "license": "SEE LICENSE IN LICENSE",
        "dependencies": {
 -        "@deepseek-ai/schemastery": "3.19.0",
-+        "@deepseek-ai/schemastery": "3.20.0-alpha.1",
++        "@deepseek-ai/schemastery": "3.20.0-alpha.3",
          "@hono/node-server": "^2.0.5",
          "@puppeteer/browsers": "^3.2.2",
          "adm-zip": "^0.6.0",
-@@ -14290,43 +14324,43 @@
+@@ -14290,43 +14380,43 @@
          "zod": "^4.0.0"
        },
        "devDependencies": {
@@ -2757,60 +2699,60 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-tools": ">=0.2.2-rc.3 <0.2.3-0",
 -        "@deepseek-ai/dsh-util-workspace-path": ">=0.2.2-rc.3 <0.2.3-0",
 -        "@deepseek-ai/dsh-workspace": ">=0.2.2-rc.3 <0.2.3-0"
-+        "@deepseek-ai/dsh-agent": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-api-workspace-files": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-client-connection": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-client-resources": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-client-ui-chat": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-client-ui-deliverables": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-client-ui-primitives": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-credentials": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-error": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-host-webserver": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-skill": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-tools": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-util-workspace-path": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-workspace": "0.2.3-alpha.2"
++        "@deepseek-ai/dsh-agent": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-api-workspace-files": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-client-connection": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-client-resources": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-client-ui-chat": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-client-ui-deliverables": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-client-ui-primitives": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-credentials": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-error": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-host-webserver": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-skill": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-tools": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-util-workspace-path": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-workspace": "0.2.3-alpha.4"
 +      },
 +      "engines": {
-+        "dsh": "0.2.3-alpha.2",
++        "dsh": "0.2.3-alpha.4",
 +        "node": "^24.22.3 || >=26.13.1"
 +      },
 +      "peerDependencies": {
-+        "@deepseek-ai/cordis": "4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-agent": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-api-workspace-files": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-client-connection": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-client-resources": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-client-ui-chat": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-client-ui-deliverables": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-client-ui-primitives": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-credentials": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-error": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-host-webserver": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-skill": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-tools": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-util-workspace-path": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-workspace": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "4.2.0-alpha.3",
++        "@deepseek-ai/dsh-agent": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-api-workspace-files": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-client-connection": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-client-resources": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-client-ui-chat": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-client-ui-deliverables": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-client-ui-primitives": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-credentials": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-error": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-host-webserver": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-skill": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-tools": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-util-workspace-path": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-workspace": "0.2.3-alpha.4"
        }
      },
      "packages/deepseek-design/node_modules/@hono/node-server": {
-@@ -14511,10 +14545,10 @@
+@@ -14511,10 +14601,10 @@
      },
      "packages/deepseek-video": {
        "name": "deepseek-ivideo",
 -      "version": "1.0.0-beta.26",
-+      "version": "1.0.0",
++      "version": "1.0.1",
        "license": "SEE LICENSE IN LICENSE",
        "dependencies": {
 -        "@deepseek-ai/schemastery": "3.19.0",
-+        "@deepseek-ai/schemastery": "3.20.0-alpha.1",
++        "@deepseek-ai/schemastery": "3.20.0-alpha.3",
          "@hono/node-server": "^2.0.5",
          "@huggingface/transformers": "3.8.1",
          "@puppeteer/browsers": "^3.2.2",
-@@ -14540,32 +14574,32 @@
+@@ -14540,32 +14630,32 @@
          "zod": "^4.0.0"
        },
        "devDependencies": {
@@ -2823,21 +2765,21 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-system-prompt": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-tools": "0.2.2-rc.3",
 -        "@deepseek-ai/dsh-workspace": "0.2.2-rc.3",
-+        "@deepseek-ai/dsh-client-connection": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-client-ui-primitives": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-credentials": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-error": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-host-webserver": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-skill": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-tools": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-workspace": "0.2.3-alpha.2",
++        "@deepseek-ai/dsh-client-connection": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-client-ui-primitives": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-credentials": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-error": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-host-webserver": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-skill": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-tools": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-workspace": "0.2.3-alpha.4",
          "hyperframes": "0.9.84"
        },
        "engines": {
 -        "dsh": ">=0.2.2-rc.3 <0.2.3-0",
 -        "node": ">=24.9.0"
-+        "dsh": "0.2.3-alpha.2",
++        "dsh": "0.2.3-alpha.4",
 +        "node": "^24.22.3 || >=26.13.1"
        },
        "peerDependencies": {
@@ -2851,21 +2793,21 @@ index 7d5be35..5659b64 100644
 -        "@deepseek-ai/dsh-system-prompt": ">=0.2.2-rc.3 <0.2.3-0",
 -        "@deepseek-ai/dsh-tools": ">=0.2.2-rc.3 <0.2.3-0",
 -        "@deepseek-ai/dsh-workspace": ">=0.2.2-rc.3 <0.2.3-0"
-+        "@deepseek-ai/cordis": "4.2.0-alpha.1",
-+        "@deepseek-ai/dsh-client-connection": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-client-ui-primitives": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-credentials": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-error": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-host-webserver": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-skill": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-tools": "0.2.3-alpha.2",
-+        "@deepseek-ai/dsh-workspace": "0.2.3-alpha.2"
++        "@deepseek-ai/cordis": "4.2.0-alpha.3",
++        "@deepseek-ai/dsh-client-connection": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-client-ui-primitives": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-credentials": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-error": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-host-webserver": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-skill": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-tools": "0.2.3-alpha.4",
++        "@deepseek-ai/dsh-workspace": "0.2.3-alpha.4"
        }
      },
      "packages/deepseek-video/node_modules/@hono/node-server": {
 diff --git a/package.json b/package.json
-index 7234fe9..a442b23 100644
+index 7234fe9..6a8b2be 100644
 --- a/package.json
 +++ b/package.json
 @@ -11,7 +11,7 @@
@@ -2903,28 +2845,28 @@ index 7234fe9..a442b23 100644
 -    "@deepseek-ai/dsh-tools": "0.2.2-rc.3",
 -    "@deepseek-ai/dsh-workspace": "0.2.2-rc.3",
 -    "@deepseek-ai/schemastery": "3.19.0",
-+    "@deepseek-ai/cordis": "4.2.0-alpha.1",
-+    "@deepseek-ai/dsh-api-session-controller": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-api-workspace-controller": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-client-locale": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-client-store": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-client-ui-conversation": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-client-ui-layout": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-client-ui-plugin-manager": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-client-ui-renderer": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-client-ui-session": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-client-ui-settings": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-client-ui-sidebar": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-client-ui-sidebar-right": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-client-ui-slots": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-client-ui-workspace": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-credentials": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-error": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-host-webserver": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-sandbox-policy": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-tools": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-workspace": "0.2.3-alpha.2",
-+    "@deepseek-ai/schemastery": "3.20.0-alpha.1",
++    "@deepseek-ai/cordis": "4.2.0-alpha.3",
++    "@deepseek-ai/dsh-api-session-controller": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-api-workspace-controller": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-client-locale": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-client-store": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-client-ui-conversation": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-client-ui-layout": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-client-ui-plugin-manager": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-client-ui-renderer": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-client-ui-session": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-client-ui-settings": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-client-ui-sidebar": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-client-ui-sidebar-right": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-client-ui-slots": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-client-ui-workspace": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-credentials": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-error": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-host-webserver": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-sandbox-policy": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-tools": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-workspace": "0.2.3-alpha.4",
++    "@deepseek-ai/schemastery": "3.20.0-alpha.3",
      "@fontsource-variable/geist": "^5.2.6",
      "@fontsource-variable/ibm-plex-sans": "^5.2.5",
      "@huggingface/transformers": "^3.8.1",
@@ -2933,7 +2875,7 @@ index 7234fe9..a442b23 100644
      "zod": "^4.0.0",
      "zustand": "^5.0.12",
 -    "@deepseek-ai/dsh-agent": "0.2.2-rc.3",
-+    "@deepseek-ai/dsh-agent": "0.2.3-alpha.2",
++    "@deepseek-ai/dsh-agent": "0.2.3-alpha.4",
      "@shikijs/themes": "^4.0.2",
 -    "@deepseek-ai/dsh-llm": "0.2.2-rc.3",
 -    "@deepseek-ai/dsh-system-prompt": "0.2.2-rc.3",
@@ -2944,27 +2886,27 @@ index 7234fe9..a442b23 100644
 -    "@deepseek-ai/dsh-client-ui-deliverables": "0.2.2-rc.3",
 -    "@deepseek-ai/dsh-client-ui-primitives": "0.2.2-rc.3",
 -    "@deepseek-ai/dsh-skill": "0.2.2-rc.3"
-+    "@deepseek-ai/dsh-llm": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-util-workspace-path": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-client-resources": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-api-workspace-files": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-client-ui-chat": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-client-ui-deliverables": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-client-ui-primitives": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-skill": "0.2.3-alpha.2"
++    "@deepseek-ai/dsh-llm": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-util-workspace-path": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-client-resources": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-api-workspace-files": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-client-ui-chat": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-client-ui-deliverables": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-client-ui-primitives": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-skill": "0.2.3-alpha.4"
    },
    "overrides": {
      "image-size": "2.1.0",
 diff --git a/packages/deepseek-design/package.json b/packages/deepseek-design/package.json
-index 791919e..a1ee705 100644
+index 791919e..4757a57 100644
 --- a/packages/deepseek-design/package.json
 +++ b/packages/deepseek-design/package.json
 @@ -1,12 +1,12 @@
  {
    "name": "deepseek-idesign",
 -  "version": "1.0.0-beta.38",
-+  "version": "1.0.0",
++  "version": "1.0.1",
    "description": "Native Design and PPT editor for DeepSeek Harness with independent services and native panel integration.",
    "type": "module",
    "license": "SEE LICENSE IN LICENSE",
@@ -2972,7 +2914,7 @@ index 791919e..a1ee705 100644
 -    "node": ">=24.9.0",
 -    "dsh": ">=0.2.2-rc.3 <0.2.3-0"
 +    "node": "^24.22.3 || >=26.13.1",
-+    "dsh": "0.2.3-alpha.2"
++    "dsh": "0.2.3-alpha.4"
    },
    "exports": {
      ".": "./lib/index.js",
@@ -2996,22 +2938,22 @@ index 791919e..a1ee705 100644
 -    "@deepseek-ai/dsh-client-ui-primitives": ">=0.2.2-rc.3 <0.2.3-0",
 -    "@deepseek-ai/dsh-client-connection": ">=0.2.2-rc.3 <0.2.3-0",
 -    "@deepseek-ai/dsh-skill": ">=0.2.2-rc.3 <0.2.3-0"
-+    "@deepseek-ai/cordis": "4.2.0-alpha.1",
-+    "@deepseek-ai/dsh-agent": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-credentials": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-error": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-host-webserver": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-tools": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-workspace": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-util-workspace-path": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-client-resources": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-api-workspace-files": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-client-ui-chat": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-client-ui-deliverables": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-client-ui-primitives": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-client-connection": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-skill": "0.2.3-alpha.2"
++    "@deepseek-ai/cordis": "4.2.0-alpha.3",
++    "@deepseek-ai/dsh-agent": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-credentials": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-error": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-host-webserver": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-tools": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-workspace": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-util-workspace-path": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-client-resources": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-api-workspace-files": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-client-ui-chat": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-client-ui-deliverables": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-client-ui-primitives": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-client-connection": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-skill": "0.2.3-alpha.4"
    },
    "devDependencies": {
 -    "@deepseek-ai/dsh-agent": "0.2.2-rc.3",
@@ -3029,25 +2971,25 @@ index 791919e..a1ee705 100644
 -    "@deepseek-ai/dsh-client-ui-primitives": "0.2.2-rc.3",
 -    "@deepseek-ai/dsh-client-connection": "0.2.2-rc.3",
 -    "@deepseek-ai/dsh-skill": "0.2.2-rc.3"
-+    "@deepseek-ai/dsh-agent": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-credentials": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-error": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-host-webserver": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-tools": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-workspace": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-util-workspace-path": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-client-resources": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-api-workspace-files": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-client-ui-chat": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-client-ui-deliverables": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-client-ui-primitives": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-client-connection": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-skill": "0.2.3-alpha.2"
++    "@deepseek-ai/dsh-agent": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-credentials": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-error": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-host-webserver": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-tools": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-workspace": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-util-workspace-path": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-client-resources": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-api-workspace-files": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-client-ui-chat": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-client-ui-deliverables": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-client-ui-primitives": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-client-connection": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-skill": "0.2.3-alpha.4"
    },
    "dependencies": {
 -    "@deepseek-ai/schemastery": "3.19.0",
-+    "@deepseek-ai/schemastery": "3.20.0-alpha.1",
++    "@deepseek-ai/schemastery": "3.20.0-alpha.3",
      "zod": "^4.0.0",
      "playwright-core": "1.64.1",
      "oauth4webapi": "3.8.7",
@@ -3177,14 +3119,14 @@ index b70f370..f62737c 100644
 
  Beta.26 waits for the preview document root before observing selection geometry. Template navigation and preview reloads reattach selection overlays to the current document root.
 diff --git a/packages/deepseek-video/package.json b/packages/deepseek-video/package.json
-index be547ce..7661457 100644
+index be547ce..ca74b54 100644
 --- a/packages/deepseek-video/package.json
 +++ b/packages/deepseek-video/package.json
 @@ -1,12 +1,12 @@
  {
    "name": "deepseek-ivideo",
 -  "version": "1.0.0-beta.26",
-+  "version": "1.0.0",
++  "version": "1.0.1",
    "description": "Native Video editor for DeepSeek Harness with independent services and native panel integration.",
    "type": "module",
    "license": "SEE LICENSE IN LICENSE",
@@ -3192,7 +3134,7 @@ index be547ce..7661457 100644
 -    "node": ">=24.9.0",
 -    "dsh": ">=0.2.2-rc.3 <0.2.3-0"
 +    "node": "^24.22.3 || >=26.13.1",
-+    "dsh": "0.2.3-alpha.2"
++    "dsh": "0.2.3-alpha.4"
    },
    "exports": {
      ".": "./lib/index.js",
@@ -3210,16 +3152,16 @@ index be547ce..7661457 100644
 -    "@deepseek-ai/dsh-system-prompt": ">=0.2.2-rc.3 <0.2.3-0",
 -    "@deepseek-ai/dsh-client-connection": ">=0.2.2-rc.3 <0.2.3-0",
 -    "@deepseek-ai/dsh-skill": ">=0.2.2-rc.3 <0.2.3-0"
-+    "@deepseek-ai/cordis": "4.2.0-alpha.1",
-+    "@deepseek-ai/dsh-credentials": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-error": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-host-webserver": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-tools": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-workspace": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-client-ui-primitives": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-client-connection": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-skill": "0.2.3-alpha.2"
++    "@deepseek-ai/cordis": "4.2.0-alpha.3",
++    "@deepseek-ai/dsh-credentials": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-error": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-host-webserver": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-tools": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-workspace": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-client-ui-primitives": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-client-connection": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-skill": "0.2.3-alpha.4"
    },
    "devDependencies": {
 -    "@deepseek-ai/dsh-credentials": "0.2.2-rc.3",
@@ -3231,20 +3173,20 @@ index be547ce..7661457 100644
 -    "@deepseek-ai/dsh-system-prompt": "0.2.2-rc.3",
 -    "@deepseek-ai/dsh-client-connection": "0.2.2-rc.3",
 -    "@deepseek-ai/dsh-skill": "0.2.2-rc.3",
-+    "@deepseek-ai/dsh-credentials": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-error": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-host-webserver": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-tools": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-workspace": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-client-ui-primitives": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-client-connection": "0.2.3-alpha.2",
-+    "@deepseek-ai/dsh-skill": "0.2.3-alpha.2",
++    "@deepseek-ai/dsh-credentials": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-error": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-host-webserver": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-tools": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-workspace": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-client-ui-primitives": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-system-prompt": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-client-connection": "0.2.3-alpha.4",
++    "@deepseek-ai/dsh-skill": "0.2.3-alpha.4",
      "hyperframes": "0.9.84"
    },
    "dependencies": {
 -    "@deepseek-ai/schemastery": "3.19.0",
-+    "@deepseek-ai/schemastery": "3.20.0-alpha.1",
++    "@deepseek-ai/schemastery": "3.20.0-alpha.3",
      "puppeteer-core": "^25.10.0",
      "zod": "^4.0.0",
      "@hono/node-server": "^2.0.5",

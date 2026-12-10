@@ -2,7 +2,7 @@
 
 [English](compatibility.md) | 中文
 
-DSH 基准由[运行时固定记录](upstream.json)指定：`dsh-v0.2.3-alpha.2`，源码 `4b399c39a6d1`。下文同时保留 `dsh-v0.2.2-rc.3` 的历史验证，不能将旧结果视为新版运行时的验收。以 `4c696c2b33` 拆分 DSH 源码的提交为历史分界。较早的迁移见[已有升级指南](../../docs/upgrade-guide)。
+DSH 基准由[运行时固定记录](upstream.json)指定：`dsh-v0.2.3-alpha.4`，源码 `da0d98425370`。下文同时保留 `dsh-v0.2.3-alpha.2` 和 `dsh-v0.2.2-rc.3` 的历史验证，不能将旧结果视为新版运行时的验收。以 `4c696c2b33` 拆分 DSH 源码的提交为历史分界。较早的迁移见[已有升级指南](../../docs/upgrade-guide)。
 
 ## 升级前复核的功能
 
@@ -16,11 +16,11 @@ Windows 原生安装器从 `integrations/desktop/installer/assets` 加载明暗�
 
 套件通过不同的账号接口处理「移出组织空间」和「永久删除云端项目」。经本机所有者授权的套件桥接把清理状态提供给「数据 → 清理记录」。复核重新打开页面后仍能查询清理进度，确认存储清理后才显示完成，并验证永久删除后仍可访问共享资源和原生工作区。
 
-Video `1.0.0-beta.27-ipollo.3` 将 FFmpeg 和 FFprobe 的设置传给实际处理导出的 HyperFrames 预览进程。[Studio 兼容补丁](studio-alpha2.patch)优先使用系统已有工具，缺失时在 DSH 下载缓存中核验固定版本的可执行文件。下次更换 pin 时，分别在 Windows 和 macOS 的新配置中验证桌面 `PATH` 不含两个工具时可导出带音频的 MP4，再离线验证缓存复用，并确认显式配置的路径仍可用。
+Video `1.0.0-beta.27-ipollo.3` 将 FFmpeg 和 FFprobe 的设置传给实际处理导出的 HyperFrames 预览进程。[Studio 兼容补丁](studio-alpha4.patch)优先使用系统已有工具，缺失时在 DSH 下载缓存中核验固定版本的可执行文件。下次更换 pin 时，分别在 Windows 和 macOS 的新配置中验证桌面 `PATH` 不含两个工具时可导出带音频的 MP4，再离线验证缓存复用，并确认显式配置的路径仍可用。
 
-Design 1.0.0-beta.39-ipollo.4 使用文档激活返回的编辑入口，兼容 DSH 交付卡片或侧栏资源给出的 Windows 绝对路径。[Studio 兼容补丁](studio-alpha2.patch)让编辑器在 CSS 或脚本资源缺失时仍能打开 HTML，并在保存时保留原引用。下次升级运行时，在 Windows 工作区的新对话中生成 PPT，分别点击交付卡片的文件名和「编辑」，确认缺少主题样式表时仍可预览幻灯片、查看版本历史并保存。再用预选幻灯片模板及其现有素材复测。
+Design 1.0.0-beta.39-ipollo.4 使用文档激活返回的编辑入口，兼容 DSH 交付卡片或侧栏资源给出的 Windows 绝对路径。[Studio 兼容补丁](studio-alpha4.patch)让编辑器在 CSS 或脚本资源缺失时仍能打开 HTML，并在保存时保留原引用。下次升级运行时，在 Windows 工作区的新对话中生成 PPT，分别点击交付卡片的文件名和「编辑」，确认缺少主题样式表时仍可预览幻灯片、查看版本历史并保存。再用预选幻灯片模板及其现有素材复测。
 
-Design 和 Video 各自携带相同的参考资料 Skill。[Studio 兼容补丁](studio-alpha2.patch)通过 `ctx.skills.registerProvider` 为两个插件分别注册提供方，并沿用 `ipollowork-reference-analyzer` 名称。升级时分别验证单装、同时启用和停用任意一个 Studio 后都能读取完整 Skill。iPolloWork 默认市场移除了独立的参考资料、DeepSeek Harness 和插件工坊条目，同时过滤服务端旧目录中的同名条目。安装包保留这三个已核验的归档，用于迁移已有安装。
+Design 和 Video 各自携带相同的参考资料 Skill。[Studio 兼容补丁](studio-alpha4.patch)通过 `ctx.skills.registerProvider` 为两个插件分别注册提供方，并沿用 `ipollowork-reference-analyzer` 名称。升级时分别验证单装、同时启用和停用任意一个 Studio 后都能读取完整 Skill。iPolloWork 默认市场移除了独立的参考资料、DeepSeek Harness 和插件工坊条目，同时过滤服务端旧目录中的同名条目。安装包保留这三个已核验的归档，用于迁移已有安装。
 
 桌面更新源附带打包时的目标 DSH 和已验收归档身份。桌面外壳在确认安装前通过 DSH 原生清单检查预检，并在锁定 Host 新请求后复查。仍启用且不兼容的第三方插件或本地链接阻止安装，已停用的不兼容项在确认时列出。从没有预检交接的旧客户端覆盖升级时，新版以实际随包清单重建交接，只替换已启用且确实不兼容的市场受管归档，并保留本地链接和较新版本。新版 Host 校验归档，在加载原有 profile 前运行带锁的原生包管理命令并保持启停状态。单个归档校验或安装失败时保留交接供重试，其余迁移和原生工作区启动继续执行。下次更换 pin 时复验从无交接旧版迁移、缓存来源、版本与哈希一致性、损坏归档后的启动和重试，以及用户配置和数据文件哈希。
 
@@ -35,6 +35,8 @@ Mac 打包先核对官方已发布 `dsh-cua-macos` 归档的锁定 SHA-512、准
 桌面产品设置保留在可编辑的 profile 根配置树，同时插入一个启用的原生 Include 作为私有应用的管理边界。其 profile 相对路径 `./ipollowork-desktop-management.yml` 使用公开的 `initial: []` 选项，由原生加载器创建空配置，不把产品偏好移入其他配置树。因此原生管理器以 `management-required` 拒绝停用 Bundle，以 `not-removable` 拒绝卸载。真实安装运行时冒烟同时验证这两项拒绝和产品设置可编辑。以后每次更换 pin 均复核这些公开保护规则，不修改 SDK 的受保护插件集合或放宽冒烟断言。
 
 alpha.2 迁移对齐 Node.js（`^24.22.3 || >=26.13.1`）、Cordis（`4.2.0-alpha.1`）、Schemastery（`3.20.0-alpha.1`）、自有 SDK peer 依赖和私有桌面 Host 版本。DeepSeek 账号工程引用由 `credentials` 移至 `account`。模型配置改用 `maxImageBytes` 并提供 `requestImageBudgetCount`；MCP 探测改用公开的 `McpClientHost.probe`。隔离候选版已通过产品源码检查、桌面类型检查、原生源码暂存构建、模型/看板/MCP 契约测试和官方便携运行时检查。最终归档安装、外部账号验证及发布部署仍是独立验收项。
+
+alpha.4 迁移（含 alpha.3）将产品代码改用官方替代接口。工具可用性通过[共享工具读取器](../../plugins/_shared/tool-availability.ts)使用 `tools.get`/`getAll`，步骤内使用 `exec.toolStep.declarations`；不再使用已移除的 `executable`、`schemas`、`definitions` 和 `register(tool, { when })`。模型目录改由 `models` Remote 的 `modelController.catalog()` 提供，错误码为 `models/provider-models-unavailable`（[默认模型](../../plugins/ipollowork-suite/src/host/default-model.ts)、[Agent 桥接](../../plugins/ipollowork-suite/src/host/agents.ts)）。复制的会话日志改用 `@deepseek-ai/dsh-session-store` 的 `validateSessionLog` 校验（[会话副本](../../plugins/ipollowork-suite/src/host/session-copies.ts)）。客户端使用 React 19 以及 `ui-primitives`、`ui-slots`、`ui-dockkit` 的 `/client` 类型入口；Suite 使用 pi-ai `1.8.0`，桌面运行时补丁策略同步更新。`INVALID_TOOL_ARGUMENTS` 在聊天和 IM 渠道中按模型返回格式错误展示，医生工作台病例重试也接受该错误码。桌面更新通道状态改用 `unlocked`；Nightly 仍可选择，新增的 `develop` 通道因未发布 Development 更新源而被拒绝（[桌面主进程](../desktop/src/main.ts)）。不组合上游 `remote-config` 桌面 Host 插件。所有内置目录归档和 Studio（`studio-alpha4.patch`，Design 与 Video `1.0.1`）均已针对该 pin 重新构建。小红书归档保持 Windows x64 目标：云端构建重新编译当前源码，并复用 1.0.6 中锁定的 `sharp` 0.34.5 Windows 文件。决策情报 `1.0.1` 因源码检出位于外部，以 alpha.4 元数据重新打包已复核的 1.0.0 内容；其 Host 只使用 `tools.register`、`skills.register`、`webServer.register`、`workspaceRegistry`、`sandboxPolicy.resolve` 和 `connection.admit`。下次更换 pin 时复核上述替代接口，并在 Windows 上从源码重建小红书归档。
 
 Windows 安装核验准确的 Git commit 和 tree，无需文件符号链接权限；配置副本由哈希管理。显式 `--upgrade-upstream` 会保留旧的已核验缓存，拒绝修改过的官方源码和静默替换 pin。临时短路径目录联接让完整的官方 Python wheel/Office 检查避开 MAX_PATH。`npm test` 覆盖 Node 拒绝、不变源码检出和目录联接清理；`check:upstream` 在打包前拒绝混用 SDK 版本。
 
@@ -343,6 +345,8 @@ Suite `src/host/service-models.ts` 保持原生模型的 `retryPolicy.maxRetries
 两种对话视图均通过 `conversation.input.dock` 放置医疗工具栏和成果提示。样式使用宿主输入区的 `--dsh-composer-card-max-width`、`--dsh-composer-side-clearance`、`--dsh-composer-dock-inset` 和 `--dsh-composer-stack-gap`。升级 DSH 时，从工作台和宿主侧栏打开同一医生会话，调整窗口与会话宽度并打开成果侧栏，复验工具栏和输入框始终对齐。见[工具栏注册](../../plugins/doctor-workbench/src/native-ui.tsx)和[工具栏布局](../../plugins/doctor-workbench/src/workbench.module.css)。
 
 已绑定的病例教学轮次通过 `agent/request-error` 对 `medical_case_publish` 的无效 JSON 参数自动重试一次。宿主丢弃失败请求且未执行其中的工具，在同一步重试前刷新 `systemPrompt.context` 并读取固定修正提示。DSH 升级时复验坏参数后返回合法参数只保存一个版本，以及第二次无效时结束本轮。见[病例会话接入](../../plugins/doctor-workbench/src/native-workspace.ts)。
+
+旧版 `medical_workbench_publish`、`medical_research_report` 和 HFpEF `medical_research_write` 工具在 `agent/pre-step` 之后按轮次决定是否提供。alpha.4 移除了条件注册，插件改为[纳入一个按作用域应答的注册表](../../plugins/doctor-workbench/src/conversation-tools.ts)，由[轮次决策](../../plugins/doctor-workbench/src/native-workspace.ts)回答 `get`/`getAll`，并在执行时拒绝过期声明。升级 DSH 时，验证自动调研轮次不提供这些旧工具，同一会话的后续轮次重新提供。
 
 工作区文件夹移走后，`workspaceRegistry` 中仍可能有该工作区的注册。升级时复验打开此工作区的科研项目页会显示恢复指引，原目录恢复后能重新读取课题。见[工作区存储](../../plugins/doctor-workbench/src/store.ts)和[科研项目页](../../plugins/doctor-workbench/src/research-project-ui.tsx)。
 

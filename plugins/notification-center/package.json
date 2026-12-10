@@ -6,7 +6,7 @@
   "license": "SEE LICENSE IN LICENSE",
   "engines": {
     "node": "^24.22.3 || >=26.13.1",
-    "dsh": "0.2.3-alpha.2"
+    "dsh": "0.2.3-alpha.4"
   },
   "exports": {
     ".": "./lib/host.js",
@@ -47,7 +47,7 @@
     "pack:check": "npm pack --dry-run"
   },
   "peerDependencies": {
-    "@deepseek-ai/schemastery": "3.20.0-alpha.1"
+    "@deepseek-ai/schemastery": "3.20.0-alpha.3"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/schemastery": {

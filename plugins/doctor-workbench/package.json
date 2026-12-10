@@ -1,13 +1,13 @@
 {
   "name": "@local/doctor-workbench",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "iPolloWork 医生工作台与原生病例教学流程",
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",
   "icon": "./icon.svg",
   "engines": {
     "node": "^24.22.3 || >=26.13.1",
-    "dsh": "0.2.3-alpha.2"
+    "dsh": "0.2.3-alpha.4"
   },
   "exports": {
     ".": "./dist/host.js",

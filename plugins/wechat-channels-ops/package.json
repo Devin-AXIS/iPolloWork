@@ -1,12 +1,12 @@
 {
   "name": "@ipollo/dsh-wechat-channels-ops",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "管理视频号本地草稿、视频封面素材与运营任务，在原生会话中继续工作。",
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",
   "engines": {
     "node": "^24.22.3 || >=26.13.1",
-    "dsh": "0.2.3-alpha.2"
+    "dsh": "0.2.3-alpha.4"
   },
   "exports": {
     ".": "./lib/host.js",
@@ -49,9 +49,9 @@
   },
   "icon": "./icon.svg",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "4.2.0-alpha.1",
-    "@deepseek-ai/dsh-tools": "0.2.3-alpha.2",
-    "@deepseek-ai/dsh-credentials": "0.2.3-alpha.2",
-    "@deepseek-ai/dsh-llm": "0.2.3-alpha.2"
+    "@deepseek-ai/cordis": "4.2.0-alpha.3",
+    "@deepseek-ai/dsh-tools": "0.2.3-alpha.4",
+    "@deepseek-ai/dsh-credentials": "0.2.3-alpha.4",
+    "@deepseek-ai/dsh-llm": "0.2.3-alpha.4"
   }
 }

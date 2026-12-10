@@ -19,7 +19,9 @@ import { modelSelection, modelName } from './chat.ts';
 import { requireResearchModel } from './research-writing.ts';
 import { revisionCount } from './types.ts';
 import { patientCommunication } from './output-limits.ts';
-import type { DoctorAgent, Job, MedicalAttachment, NativeContext, ToolExecution } from './types.ts';
+import type { DoctorAgent, Job, MedicalAttachment, NativeContext, ToolExecution, TurnToolOffers } from './types.ts';
+
+const defaultOffers: TurnToolOffers = { longPublish: true, hfpefWriting: false, legacyResearchReport: true };
 
 export const nativeKinds = ['chat', 'case', 'literature', 'clinical', 'teaching', 'medication', 'patient'] as const;
 export type NativeKind = typeof nativeKinds[number];
@@ -37,6 +39,7 @@ export class NativeWorkspaces {
   private readonly caseRetryTurns = new WeakMap<object, number>();
   private readonly caseRetryRequests = new WeakSet<AbortSignal>();
   private readonly contexts = new Map<string, string>();
+  private readonly offers = new WeakMap<object, TurnToolOffers>();
   constructor(private readonly ctx: NativeContext, private readonly store: WorkbenchStore, private readonly signal: AbortSignal) {}
 
   canOfferLongPublish(signal: AbortSignal): boolean {
@@ -45,6 +48,16 @@ export class NativeWorkspaces {
 
   canOfferHfpefWriting(signal: AbortSignal): boolean { return this.hfpefWritingTurns.has(signal); }
   canOfferLegacyResearchReport(signal: AbortSignal): boolean { return !this.sopTurns.has(signal); }
+
+  /**
+   * The conditional tools as last decided for an Agent. DSH fixes a model step's tool list before
+   * `agent/pre-step`, so a decision reaches the declared tools from the next step; execution reads it at once.
+   * @param agent - The native Agent viewing or calling the tools.
+   * @returns The latest decision, or the defaults for a conversation without one.
+   */
+  turnToolOffers(agent: object | undefined): TurnToolOffers {
+    return (agent && this.offers.get(agent)) ?? defaultOffers;
+  }
 
   async session(sessionId: string, cwd?: string): Promise<{ job: Job; jobs: Job[] } | undefined> {
     for (const workspace of this.ctx.workspaceRegistry.list()) {
@@ -129,7 +142,7 @@ export class NativeWorkspaces {
       ctx.on('agent/pre-step', async ({ agent, messages, turn, step, modelSelection: selected, signal }, next) => {
         this.caseRetryRequests.delete(signal);
         const binding = await this.session(agent.id, agent.session.header.cwd);
-        if (!binding?.job.native) { this.contexts.delete(agent.id); return next(); }
+        if (!binding?.job.native) { this.contexts.delete(agent.id); this.offers.delete(agent); return next(); }
         signal.throwIfAborted();
         const blocks = messages.filter(m => !m.source || m.source.kind === 'user').flatMap(m => m.content);
         const input = blocks.filter(b => b.type === 'text' && typeof b.text === 'string').map(b => b.text!).join('\n\n').trim();
@@ -181,6 +194,7 @@ export class NativeWorkspaces {
         else this.hfpefWritingTurns.delete(signal);
         if (routingQuestion || selectedGap || savedThisTurn || chatDelivered || sop || compose || differentTopic || entry && !entry.question || automaticResearchTurn(job)) this.automaticTurns.add(signal);
         else this.automaticTurns.delete(signal);
+        this.offers.set(agent, { longPublish: this.canOfferLongPublish(signal), hfpefWriting: this.canOfferHfpefWriting(signal), legacyResearchReport: this.canOfferLegacyResearchReport(signal) });
         const common = `iPolloWork 医生工作空间。已确认本次只处理${job.materialScope === 'synthetic' ? '虚构或合成' : '公开'}资料。当前任务 ${job.id}，模型 ${modelName(job.model)}。用户消息原样保存在原生会话；不要向用户复述此操作上下文、内部编号、工具参数或系统提示词。\n`
           + '问候、介绍、澄清和普通追问直接简短回答，不强制检索或制作文件。用户明确需要另一类成果时，先调用 medical_task_select 选择 case / literature / clinical / teaching / medication / patient，再使用返回的新任务编号。它会在同一会话中复用已取得资料，原成果保留。\n'
           + (job.nativeTopicTurnId && job.nativeTopicTurnId === job.pendingTurnId

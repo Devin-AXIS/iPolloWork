@@ -22,6 +22,8 @@ function createProductApi(): DshDesktopProductApi {
     : {
         get: () => ipcRenderer.invoke(DESKTOP_IPC.updatesChannelGet) as Promise<DesktopChannelState>,
         set: channel => ipcRenderer.invoke(DESKTOP_IPC.updatesChannelSet, channel) as Promise<DesktopChannelChangeResult>,
+        // Nightly is never locked in iPolloWork, so the native unlock only selects it.
+        unlockNightly: () => ipcRenderer.invoke(DESKTOP_IPC.updatesChannelSet, 'nightly') as Promise<DesktopChannelChangeResult>,
         subscribe(listener) {
           const handle = (_event: Electron.IpcRendererEvent, state: DesktopChannelState): void => { listener(state) }
           ipcRenderer.on(DESKTOP_IPC.updatesChannelChanged, handle)

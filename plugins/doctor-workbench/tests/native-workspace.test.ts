@@ -41,7 +41,7 @@ test('case publish JSON recovery is scoped to one attempt per bound case turn', 
   await store.update(workspace.id, job.id, value => { value.sessionId = 'bound-case'; });
   const agent = { id: 'bound-case', session: { header: { cwd: path } } };
   const controller = new AbortController();
-  const failed = { agent, turn: 1, failure: { code: 'MALFORMED_RESPONSE', message: 'Tool call "medical_case_publish": bad JSON\nReceived arguments:\nprivate-marker' }, signal: controller.signal };
+  const failed = { agent, turn: 1, failure: { code: 'INVALID_TOOL_ARGUMENTS', message: 'Tool call "medical_case_publish": bad JSON\nReceived arguments:\nprivate-marker' }, signal: controller.signal };
   let delegated = 0;
   const next = async () => { delegated++; return undefined; };
   await recover({ ...failed, agent: { ...agent, id: 'ordinary' } }, next);
@@ -302,38 +302,44 @@ test('native case attachments become deduplicated evidence, then a review and ve
   assert.match((await store.artifact(workspace.id, job.id, 1, 'html')).toString(), /data-ipw-slide="3"/);
 });
 
-test('the legacy long-publish schema is excluded after the first research step and restored on a follow-up', async t => {
+test('the legacy long-publish and report tools are withdrawn for a research turn and restored on a follow-up', async t => {
   const path = await mkdtemp(join(tmpdir(), 'medical-native-report-'));
   t.after(() => rm(path, { force: true, recursive: true }));
   const workspace = { id: 'w', title: 'Fixture', path };
   let preStep: NativePreStepListener | undefined;
-  let legacyAdmission: NonNullable<Parameters<NativeContext['tools']['register']>[1]>['when'] | undefined;
-  let legacyReportAdmission: typeof legacyAdmission;
+  let turnTools: Parameters<NativeContext['tools']['include']>[0] | undefined;
+  const direct: string[] = [];
   const ctx = {
+    get: () => undefined,
     effect() {}, on(event, listener) { if (event === 'agent/pre-step') preStep = listener as NativePreStepListener; }, systemPrompt: { context() {} },
     workspaceRegistry: { list: () => [workspace], get: () => workspace },
     sessionController: { async create() { return { sessionId: 's' }; } },
-    tools: { register(tool, options) {
-      if ((tool as { name: string }).name === 'medical_workbench_publish') legacyAdmission = options?.when;
-      if ((tool as { name: string }).name === 'medical_research_report') legacyReportAdmission = options?.when;
-    } },
-  } as Pick<NativeContext, 'effect' | 'on' | 'systemPrompt' | 'workspaceRegistry' | 'tools'> & { sessionController: Pick<NativeContext['sessionController'], 'create'> };
+    tools: { register(tool) { direct.push((tool as { name: string }).name); }, include(registry) { turnTools = registry; } },
+  } as Pick<NativeContext, 'get' | 'effect' | 'on' | 'systemPrompt' | 'workspaceRegistry' | 'tools'> & { sessionController: Pick<NativeContext['sessionController'], 'create'> };
   const store = new WorkbenchStore(() => workspace);
   const native = new NativeWorkspaces(ctx as NativeContext, store, new AbortController().signal);
   native.register();
   registerConversationTools(ctx as NativeContext, store, new AbortController().signal, (id, cwd) => native.session(id, cwd),
-    signal => native.canOfferLongPublish(signal), undefined, signal => native.canOfferLegacyResearchReport(signal));
+    agent => native.turnToolOffers(agent));
   await native.prepare('w', 'literature', { id: 'doctor', name: 'Doctor', preset: 'doctor' }, 'public');
   const signal = new AbortController().signal;
   const agent = { id: 's', session: { header: { cwd: path } } };
   const messages = (text: string) => [{ content: [{ type: 'text', text }] }];
-  assert.ok(preStep && legacyAdmission && legacyReportAdmission);
+  assert.ok(preStep && turnTools);
+  const names = (scope?: object) => turnTools!.getAll(scope).map(tool => (tool as { name: string }).name).sort();
+  const conditional = ['medical_research_report', 'medical_research_write', 'medical_workbench_publish'];
+  assert.ok(conditional.every(name => !direct.includes(name)));
+  assert.deepEqual(names(), conditional);
+  // A conversation without a turn decision keeps the unconditional defaults.
+  assert.deepEqual(names(agent), ['medical_research_report', 'medical_workbench_publish']);
   await preStep({ agent, signal, messages: messages('请系统调研 GLP-1 与 HFpEF。'), turn: 1, step: 1 }, async () => undefined);
-  assert.equal(legacyAdmission({ signal }), false);
-  assert.equal(legacyReportAdmission({ signal }), false);
+  assert.equal(turnTools.get('medical_workbench_publish', agent), undefined);
+  assert.equal(turnTools.get('medical_research_report', agent), undefined);
+  // The step that made the decision may still declare the tools, so execution refuses them.
+  const publish = turnTools.get('medical_workbench_publish') as { execute(args: unknown, exec: unknown): Promise<unknown> };
+  await assert.rejects(() => publish.execute({ baseVersion: 0, draft: {} }, { agent, signal }), /无需调用 medical_workbench_publish/);
+  assert.deepEqual(names({ id: 'other' }), ['medical_research_report', 'medical_workbench_publish']);
   const followUpSignal = new AbortController().signal;
-  assert.equal(legacyAdmission({ signal: followUpSignal }), true);
-  assert.equal(legacyReportAdmission({ signal: followUpSignal }), true);
   await preStep({ agent, signal: followUpSignal, messages: messages('请按原证据手动修订第二节。'), turn: 2, step: 1 }, async () => undefined);
-  assert.equal(legacyAdmission({ signal: followUpSignal }), true);
+  assert.ok(turnTools.get('medical_workbench_publish', agent));
 });

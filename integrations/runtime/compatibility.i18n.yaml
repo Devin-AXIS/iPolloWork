@@ -3,14 +3,17 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write integrations/runtime/compatibility.md
 /dsh-compatibility-record:
-  en: 3a7bd0919a1afa5e
-  zh: 3764a283d9eadb23
+  en: fce7fe9e5640fbc2
+  zh: 26fbb4d3b1316b84
 /dsh-compatibility-record/features-to-verify-when-upgrading:
-  en: 654fb9541efb65f3
-  zh: 3fd394a439ebc136
+  en: a7215b260a925c0c
+  zh: f3ff49335ce75563
+/dsh-compatibility-record/workspace-tools-and-word-editor:
+  en: 616651f8ac6b716a
+  zh: 4d4ddc61a3f4fe76
 /dsh-compatibility-record/updating-and-verifying:
-  en: 5001e9912e0088d4
-  zh: 935524fd740de6f4
+  en: 2cd4af8e30a71bb6
+  zh: df059ea8785b8ee1
 /dsh-compatibility-record/latest-verification:
   en: 28fd30b6a3db96a6
   zh: c71006a16fcb92bd
@@ -18,5 +21,20 @@
   en: a79f1242161cccba
   zh: 1d1960c4980e9111
 /dsh-compatibility-record/2026-11-20-distribution-account-configuration/organization-space-workflows:
-  en: e2c305ff47bd0ec9
-  zh: 4299b2e701e05bf1
+  en: 5e132b46c4ba37f2
+  zh: 2c9fafe1b546e327
+/dsh-compatibility-record/organization-websites-and-plugin-organization-context:
+  en: 1ecf4321227e5d29
+  zh: 15c70a88bf64ab4b
+/dsh-compatibility-record/organization-websites-and-plugin-organization-context/ported-workbench-routes-and-model-tasks:
+  en: d7cc578e399737d9
+  zh: 8e753caf5591debd
+/dsh-compatibility-record/doctor-workbench:
+  en: 21de9c1900053140
+  zh: eb3b15db19232346
+/dsh-compatibility-record/native-discover-distribution-and-local-workbench-data:
+  en: e88c71560a6c61da
+  zh: c573be976141a28b
+/dsh-compatibility-record/native-discover-distribution-and-local-workbench-data/wechat-channels-account-browser:
+  en: c1f39491ca6e2469
+  zh: 2ea0271a7ab8ca1a

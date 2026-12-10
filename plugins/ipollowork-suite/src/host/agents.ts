@@ -16,7 +16,7 @@ import { isAbsolute, join } from 'node:path'
 import * as NativeConnection from '@deepseek-ai/dsh-client-connection'
 
 export const name = 'ipollowork-agents'
-export const inject = ['webServer', 'connection', ...('ConnectionAuthentication' in NativeConnection ? ['connection.authentication'] : []), 'credentials', 'storageDomain', 'workspaceRegistry', 'agentPresets', 'sessionController', 'skills', 'tools', 'systemPrompt', 'subagents', 'mcpManager']
+export const inject = ['webServer', 'connection', ...('ConnectionAuthentication' in NativeConnection ? ['connection.authentication'] : []), 'credentials', 'storageDomain', 'workspaceRegistry', 'agentPresets', 'sessionController', 'modelController', 'skills', 'tools', 'systemPrompt', 'subagents', 'mcpManager']
 const API = '/ipollowork-suite/agents'
 const runtime = new URL('./agent-runtime.js', import.meta.url).href
 
@@ -208,7 +208,7 @@ export async function apply(ctx: AgentContext, config: Partial<{ maxAgents: numb
     } finally { await scope[Symbol.asyncDispose]() }
   }
   async function modelCatalog(): Promise<AgentModelCatalog> {
-    const catalog = await ctx.sessionController.modelCatalog()
+    const catalog = await ctx.modelController.catalog()
     return {
       default: catalog.default, unavailable: catalog.failures.length > 0,
       models: catalog.groups.flatMap(group => group.models.map(model => ({ provider: group.id, providerName: group.name, model: model.id, name: model.name }))),

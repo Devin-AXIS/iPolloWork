@@ -10,7 +10,7 @@ import { existingResearchSource } from './research-status.ts';
 import { WorkbenchStore } from './store.ts';
 import { searchPublicSources, importPublicSource, publicArticleDoi } from './public-sources.ts';
 import { outcomeNames } from './types.ts';
-import type { Job, NativeContext, ToolExecution } from './types.ts';
+import type { Job, NativeContext, ToolExecution, TurnToolOffers } from './types.ts';
 import { hfpefDepthQueries, hfpefFollowUpQueries, hfpefQueries, hfpefTopic } from './hfpef-synthesis.ts';
 import { automaticResearchTurn, researchWritingMissing, researchWritingReady, saveResearchReport, saveWrittenResearch } from './research-report.ts';
 import { ResearchModelUnavailable, type WritingRuntime } from './research-writing.ts';
@@ -68,7 +68,18 @@ function reportOutput(saved: Job): { saved: true; version: number; status: strin
 }
 
 export function registerConversationTools(ctx: NativeContext, store: WorkbenchStore, lifetime: AbortSignal, current?: (sessionId: string, cwd: string) => Promise<{ job: Job } | undefined>,
-  canOfferLongPublish?: (signal: AbortSignal) => boolean, canOfferHfpefWriting?: (signal: AbortSignal) => boolean, canOfferLegacyResearchReport?: (signal: AbortSignal) => boolean): void {
+  turnToolOffers?: (agent: object | undefined) => TurnToolOffers): void {
+  // Without a turn decision source every tool is registered directly.
+  const conditional = new Map<string, { tool: unknown; offer: keyof TurnToolOffers }>();
+  const registerTurnTool = <Args>(offer: keyof TurnToolOffers, unavailable: string, tool: Record<string, unknown> & { name: string; execute(args: Args, exec: ToolExecution): Promise<unknown> }): void => {
+    if (!turnToolOffers) { ctx.tools.register(tool); return; }
+    const { execute } = tool;
+    conditional.set(tool.name, { offer, tool: { ...tool, async execute(args: Args, exec: ToolExecution) {
+      // The declared tools of a step predate its turn decision, so a stale declaration is refused here.
+      if (!turnToolOffers(exec.agent)[offer]) throw Error(unavailable);
+      return execute(args, exec);
+    } } });
+  };
   const cache = new PublicReadCache<PublicDocument>();
   const acquireFullText = literatureAcquisition(store, () => ncbiSettings(ctx), undefined,
     async (doi, signal) => findOpenVersions(doi, signal, fetch, await unpaywallEmail(ctx)));
@@ -265,7 +276,7 @@ export function registerConversationTools(ctx: NativeContext, store: WorkbenchSt
       return { ...result, ...saved, message, ...(writingRequired ? { writingRequired: true } : {}), ...(partialWritingAllowed ? { partialWritingAllowed: true } : {}) };
     },
   });
-  ctx.tools.register({
+  registerTurnTool('legacyResearchReport', '本轮按分步调研流程保存报告，无需调用 medical_research_report', {
     name: 'medical_research_report',
     description: '直接从当前专题文献任务已入库的资料保存或读取报告版本及四种文件，无需提交正文。检索已返回report时无需重复调用。',
     parameters: { type: 'object', properties: { jobId: { type: 'string' } }, additionalProperties: false },
@@ -275,8 +286,8 @@ export function registerConversationTools(ctx: NativeContext, store: WorkbenchSt
       requireFileDelivery(job);
       return reportOutput(await saveResearchReport(store, job, exec.agent!.id, AbortSignal.any([exec.signal, lifetime])));
     },
-  }, canOfferLegacyResearchReport ? { when: ({ signal }) => canOfferLegacyResearchReport(signal) } : undefined);
-  ctx.tools.register({
+  });
+  registerTurnTool('hfpefWriting', '本轮不提供 medical_research_write；请按当前任务说明继续', {
     name: 'medical_research_write',
     timeoutMs: 360_000,
     description: '仅供已经进入定向检索的肥胖合并 HFpEF 与 GLP-1 专题。完成同题专题定向检索后，使用 GPT-6.1 Sol 按已保存证据撰写正文，并逐句校验数值、引文和医学表述。无需提交正文；失败保留旧版本。',
@@ -290,7 +301,7 @@ export function registerConversationTools(ctx: NativeContext, store: WorkbenchSt
       if (!hfpefTopic(job)) throw Error('该入口只写肥胖合并 HFpEF 与 GLP-1 定向专题；普通文献或读书会请调用 medical_literature_compose');
       return reportOutput(await saveWrittenResearch(store, runtime, job, exec.agent!.id, AbortSignal.any([exec.signal, lifetime]), args.allowPartial === true));
     },
-  }, canOfferHfpefWriting ? { when: ({ signal }: { signal: AbortSignal }) => canOfferHfpefWriting(signal) } : undefined);
+  });
   ctx.tools.register({
     name: 'medical_literature_compose',
     timeoutMs: 300_000,
@@ -413,7 +424,7 @@ export function registerConversationTools(ctx: NativeContext, store: WorkbenchSt
       return present(await store.addSources(job.workspaceId, job.id, [row], exec.agent!.id));
     },
   });
-  ctx.tools.register({
+  registerTurnTool('longPublish', '本轮成果由当前任务流程保存，无需调用 medical_workbench_publish', {
     name: 'medical_workbench_publish',
     description: '保存医疗成果或有证据缺口的部分报告，原生医生会话省略jobId。patient只填sections/faqs/missing/reviewNotes，papers=[]且checks=[]；文章、说明和沟通话术可faqs=[]；患者提问清单放sections。literature填写papers并用claimEvidence逐句绑定来源；明确比较体重、症状、运动能力、心血管结局时填outcomes，资料不足的行留空引用。clinical/medication用checks；无关数组必须为空。quote逐字引用；按错误字段修正最多两次。实际生成Word/文稿/适用CSV和依据档案。教学用medical_case_publish。',
     parameters: {
@@ -444,5 +455,12 @@ export function registerConversationTools(ctx: NativeContext, store: WorkbenchSt
       const saved = await store.publishBrief(job.workspaceId, job.id, args.draft, args.baseVersion, 'assistant', exec.agent!.id);
       return reportOutput(saved);
     },
-  }, { when: ({ signal }) => canOfferLongPublish?.(signal) ?? true });
+  });
+  if (turnToolOffers) ctx.tools.include({
+    get: (name, scope) => {
+      const entry = conditional.get(name);
+      return entry && (scope === undefined || turnToolOffers(scope)[entry.offer]) ? entry.tool : undefined;
+    },
+    getAll: scope => [...conditional.values()].filter(entry => scope === undefined || turnToolOffers(scope)[entry.offer]).map(entry => entry.tool),
+  });
 }

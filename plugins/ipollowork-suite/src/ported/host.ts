@@ -27,6 +27,7 @@ import { hasSocialVideoDesktopBrowser, hasXiaohongshuDesktopBrowser } from '../h
 import { xiaohongshuBrowserTool } from './xiaohongshu-browser.ts'
 import { douyinAccountId, socialVideoBrowserTool, socialVideoToolName } from './social-video-browser.ts'
 import type { ToolExecution } from '@deepseek-ai/dsh-tools'
+import { toolOffered } from '../../../_shared/tool-availability.ts'
 
 function frameSetup(nonce = '', prefix = '', social = false): string {
   const safeNonce = /^[A-Za-z0-9+/=_-]*$/.test(nonce) ? nonce : ''
@@ -256,8 +257,8 @@ export async function applyBundle(ctx: Context, raw: unknown, root: string): Pro
       const session = exec.agent?.session
       const current = ctx.workspaceRegistry.list().find(item => item.path === session?.header.cwd)
       if (!current || !session) throw new Error('Start in a registered workspace')
-      const profileBrowserAvailable = isSocial ? profileBrowserTools.every(name => ctx.tools.executable(name, exec.agent, exec.toolSet)) : undefined
-      const desktopBrowserAvailable = hasDesktopBrowser && Boolean(ctx.tools.executable(desktopBrowserTool, exec.agent, exec.toolSet))
+      const profileBrowserAvailable = isSocial ? profileBrowserTools.every(name => toolOffered(ctx.tools, name, exec.agent, exec.toolStep)) : undefined
+      const desktopBrowserAvailable = hasDesktopBrowser && toolOffered(ctx.tools, desktopBrowserTool, exec.agent, exec.toolStep)
       if (args.action === 'describe') return z.json().parse(JSON.parse(JSON.stringify({
         actions: toolActions.filter(item => item.resource === args.resource).map(({ id, title, description, effect, inputSchema }) => ({ id, title, description, effect, inputSchema })),
         ...(isSocial && { profileBrowser: { available: profileBrowserAvailable || desktopBrowserAvailable,
@@ -317,7 +318,7 @@ export async function applyBundle(ctx: Context, raw: unknown, root: string): Pro
         const current = workspace(workspaceId)
         const sessionId = current.sessionIds.find(id => id === requestedSession)
         const agent = sessionId ? ctx.agents.get(sessionId) : undefined
-        if (!agent || !ctx.tools.executable(desktopBrowserTool, agent) || ctx.sandboxPolicy.resolve({ session: agent.session }).mode === 'read-only') {
+        if (!agent || !toolOffered(ctx.tools, desktopBrowserTool, agent) || ctx.sandboxPolicy.resolve({ session: agent.session }).mode === 'read-only') {
           json(res, 200, { status: 'blocked', message: '当前工作区没有可用的账号浏览器工具' }); return
         }
         const approval = write && callId ? workbenchPublishApproval() : undefined
@@ -430,8 +431,8 @@ export async function applyBundle(ctx: Context, raw: unknown, root: string): Pro
         try {
           result = await invoke(current.id, input.resource, input.action, input.input, {
             directory: current.path, workspaceId: current.id, ...(input.sessionId ? { sessionId: input.sessionId } : {}),
-            ...(isSocial && { profileBrowserAvailable: Boolean(agent && profileBrowserTools.every(name => ctx.tools.executable(name, agent))) }),
-            ...(hasDesktopBrowser && { desktopBrowserAvailable: Boolean(agent && ctx.tools.executable(desktopBrowserTool, agent)) }),
+            ...(isSocial && { profileBrowserAvailable: Boolean(agent && profileBrowserTools.every(name => toolOffered(ctx.tools, name, agent))) }),
+            ...(hasDesktopBrowser && { desktopBrowserAvailable: Boolean(agent && toolOffered(ctx.tools, desktopBrowserTool, agent)) }),
             signal: AbortSignal.any([lifetime.signal, requestLifetime.signal]),
           })
         } finally { res.off('close', onClose) }
