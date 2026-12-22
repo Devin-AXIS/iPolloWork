@@ -24,8 +24,9 @@ try {
     const password = process.env.ADMIN_PASSWORD;
     if (!existing && !password)
       throw new Error('Set ADMIN_PASSWORD in the operator environment; do not pass it as an argument.');
-    const userId = existing ? String(existing.id) : (await auth.api.signUpEmail({
-      body: { email, name, password: z.string().min(10).parse(password) },
+    // createUser works when SIGN_UP_ENABLED=false, unlike signUpEmail, so a closed deployment can get its first administrator.
+    const userId = existing ? String(existing.id) : (await auth.api.createUser({
+      body: { email, name, password: z.string().min(10).parse(password), role: 'admin' },
     })).user.id;
     await store.transaction(async () => {
       await store.run(existing ? 'UPDATE "user" SET role=? WHERE id=?' : 'UPDATE "user" SET role=?,"emailVerified"=true WHERE id=?', 'admin', userId);

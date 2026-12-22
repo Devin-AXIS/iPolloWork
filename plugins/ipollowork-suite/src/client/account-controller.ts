@@ -47,6 +47,10 @@ export class AccountController {
   signIn = (email: string, password: string): Promise<void> => this.run('/account/sign-in', { email, password })
   signUp = (name: string, email: string, password: string): Promise<void> => this.run('/account/sign-up', { name, email, password })
   signOut = (): Promise<void> => this.run('/account/sign-out', {})
+  /** Whether the account service accepts self sign-up; any failure keeps registration visible. */
+  registration = (): Promise<boolean> =>
+    request<{ signUp?: unknown }>('/account/registration', { signal: this.lifetime.signal })
+      .then(value => value.signUp !== false, () => true)
   private settingsOpener: ((section?: string) => void) | null = null
   /** Keep the native Settings navigation callback received by the mounted launcher. */
   bindSettings = (open: (section?: string) => void): (() => void) => { this.settingsOpener = open; return () => { if (this.settingsOpener === open) this.settingsOpener = null } }

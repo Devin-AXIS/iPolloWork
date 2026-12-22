@@ -23,10 +23,11 @@ export function Table({ rows, columns }: { rows: Row[]; columns: { label: string
   return <div className="table-scroll"><table><thead><tr>{columns.map(c => <th key={c.label}>{c.label}</th>)}</tr></thead>
     <tbody>{rows.map((row, index) => <tr key={String(row.id ?? index)}>{columns.map(c => <td key={c.label}>{c.cell(row)}</td>)}</tr>)}</tbody></table></div>;
 }
-export function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
+/** dismissOnBackdrop=false keeps a half-filled form open when the backdrop is clicked by mistake. */
+export function Modal({ title, close, children, dismissOnBackdrop = true }: { title: string; close: () => void; children: ReactNode; dismissOnBackdrop?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { dialog.current?.showModal(); }, []);
-  return <dialog ref={dialog} onCancel={close} onClick={e => { if (e.target === dialog.current) close(); }}>
+  return <dialog ref={dialog} onCancel={close} onClick={e => { if (dismissOnBackdrop && e.target === dialog.current) close(); }}>
     <div className="modal-head"><h2>{title}</h2><button type="button" className="icon" aria-label="关闭" onClick={close}><X size={18}/></button></div>{children}
   </dialog>;
 }
@@ -38,3 +39,8 @@ export function ActionForm({ submit, children, label = "保存" }: { submit: (da
   }}>{children}<Status error={error}/><div className="form-actions"><button className="primary" disabled={busy}>{busy ? "处理中…" : label}</button></div></form>;
 }
 export const value = (data: FormData, key: string) => String(data.get(key) ?? "");
+/** Entry points the deployment has closed (see SIGN_UP_ENABLED and ORGANIZATION_CREATION); the server enforces both. */
+export interface Registration { signUp: boolean; organizationCreation: "everyone" | "admin" }
+export function useRegistration(): Registration | undefined {
+  return useData<{ registration?: Registration }>("/.well-known/ipollowork").data?.registration;
+}

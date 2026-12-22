@@ -12,6 +12,7 @@ import {
   Status,
   Table,
   useData,
+  useRegistration,
   value,
 } from "./components.js";
 
@@ -89,7 +90,9 @@ export function Enterprises({ user }: { user: User }) {
   const list = useData<{ items: Row[] }>("/api/v1/enterprises"),
     [create, setCreate] = useState(false),
     [join, setJoin] = useState(false),
-    [selected, select] = useState("");
+    [selected, select] = useState(""),
+    registration = useRegistration(),
+    canCreate = registration !== undefined && (registration.organizationCreation === "everyone" || user.role === "admin");
   if (selected)
     return (
       <Enterprise
@@ -108,7 +111,7 @@ export function Enterprises({ user }: { user: User }) {
         <div className="actions">
           <MembershipNotices/>
           <button onClick={() => setJoin(true)}>加入组织</button>
-          <Add onClick={() => setCreate(true)}>创建组织</Add>
+          {canCreate && <Add onClick={() => setCreate(true)}>创建组织</Add>}
         </div>
       </div>
       <section className="panel">
@@ -913,6 +916,7 @@ export function UsersPage() {
       "/api/v1/admin/users?q=" + encodeURIComponent(q),
     ),
     [user, select] = useState<Row>(),
+    [creating, setCreating] = useState(false),
     [message, setMessage] = useState("");
   return (
     <>
@@ -924,6 +928,9 @@ export function UsersPage() {
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
+        <div className="actions">
+          <button onClick={() => setCreating(true)}>新建用户</button>
+        </div>
       </div>
       <Message content={message} />
       <section className="panel">
@@ -955,8 +962,36 @@ export function UsersPage() {
           />
         )}
       </section>
+      {creating && (
+        <Modal title="新建用户" close={() => setCreating(false)} dismissOnBackdrop={false}>
+          <ActionForm
+            label="创建"
+            submit={async (f) => {
+              const email = value(f, "email");
+              await api("/api/v1/admin/users", {
+                email,
+                name: value(f, "name"),
+                password: value(f, "password"),
+              });
+              setCreating(false);
+              setMessage(`已创建 ${email}。请通过安全渠道把邮箱和初始密码告诉对方，并提醒对方登录网页后在「修改密码」中更换`);
+              list.reload();
+            }}
+          >
+            <Field label="邮箱">
+              <input autoFocus name="email" type="email" required maxLength={254} autoComplete="off" />
+            </Field>
+            <Field label="姓名">
+              <input name="name" required maxLength={80} autoComplete="off" />
+            </Field>
+            <Field label="初始密码（至少 10 位）">
+              <input name="password" type="text" required minLength={10} maxLength={128} autoComplete="new-password" />
+            </Field>
+          </ActionForm>
+        </Modal>
+      )}
       {user && (
-        <Modal title={text(user.name)} close={() => select(undefined)}>
+        <Modal title={text(user.name)} close={() => select(undefined)} dismissOnBackdrop={false}>
           <ActionForm
             label="调整积分"
             submit={async (f) => {
@@ -1006,6 +1041,19 @@ export function UsersPage() {
               停用此账号
             </label>
           </ActionForm>
+          {user.role !== "admin" && <><hr />
+          <ActionForm
+            label="重置密码"
+            submit={async (f) => {
+              await api("/api/v1/admin/users/" + user.id + "/password", { password: value(f, "password") });
+              setMessage(`已重置 ${text(user.email)} 的密码，对方在网页和桌面端的登录已退出。请通过安全渠道告知新密码；如怀疑账号被盗，请同时停用该账号以使其访问 Key 失效`);
+              select(undefined);
+            }}
+          >
+            <Field label="新的临时密码（至少 10 位）">
+              <input name="password" type="text" required minLength={10} maxLength={128} autoComplete="new-password" />
+            </Field>
+          </ActionForm></>}
           <StorageQuota scope="personal" ownerId={text(user.id)} editable />
         </Modal>
       )}
