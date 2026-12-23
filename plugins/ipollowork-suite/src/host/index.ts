@@ -605,6 +605,14 @@ export function apply(ctx: HostContext, input: ConfigInput): void {
             }
             if (
               request.method === "GET" &&
+              path === "/account/registration" &&
+              config.account
+            ) {
+              json(response, 200, await account.registration());
+              return;
+            }
+            if (
+              request.method === "GET" &&
               path === "/account" &&
               config.account
             ) {

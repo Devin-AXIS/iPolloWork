@@ -89,6 +89,8 @@ Design 发布按用户、工作区和文件复用公开地址，完整的新版�
 
 当前默认关闭每日／每周积分上限（`USAGE_LIMITS_ENABLED=false`），保留余额扣费、用量计量和历史记录；设为 `true` 可重新执行已有会员额度。
 
+默认开放自助注册（`SIGN_UP_ENABLED=true`）。私有部署可设为 `SIGN_UP_ENABLED=false`：服务拒绝 `/api/auth/sign-up/email`，网页登录页和桌面账户设置隐藏注册入口，桌面欢迎页提示注册已关闭，由平台管理员在网页后台「用户 › 新建用户」开通账号（`POST /api/v1/admin/users`）。`npm run admin` 仍可创建第一个管理员。用户在网页首页「账号安全」里自行修改密码（Better Auth `/api/auth/change-password`）；忘记密码时，管理员可在用户管理中设置临时密码（`POST /api/v1/admin/users/:id/password`，同时结束该用户在网页和桌面端的登录；不能用于自己和其他管理员）。访问 Key 和云端授权是独立凭证，如需一并失效请停用该账号。两个管理接口都写审计记录；Better Auth 自带的 `/admin/create-user` 和 `/admin/set-user-password` 已关闭，只能通过这两个接口操作。`ORGANIZATION_CREATION=admin` 只允许平台管理员创建组织；默认值 `everyone` 保持现有行为。`/.well-known/ipollowork` 在 `registration` 中返回这两项设置，客户端据此隐藏已关闭的入口。
+
 邀请目前使用可复制链接，不发送邮件。对方打开链接，使用受邀邮箱注册或登录后接受邀请，无需邮箱验证。链接属于私密凭据：持有链接并使用匹配的账号邮箱即可加入，但这不证明邮箱实际归属。链接会过期、可撤销，已接受的旧链接不能恢复被移除的成员。空间邀请只增加指定的查看／参与／维护权限，已有的组织全员访问规则仍然适用。
 
 组织服务支持 `credentialMode: "shared" | "member"`（默认共用）。获授权成员向 `/api/v1/enterprises/:id/services/:serviceId/credential` PUT `{ "key": "..." }`，空 Key 仅删除本人的凭证。成员模式调用必须提供有权限的 `X-iPollo-Project`，云端授权项目优先。凭证复用加密设置，无需数据库迁移。路由可指定 `base: "origin"` 接入明确允许的主机根路径接口，默认仍使用服务基础路径。仅转发白名单内的 MCP 传输请求头，不向客户端暴露厂商凭证。

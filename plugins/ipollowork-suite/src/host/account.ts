@@ -218,6 +218,8 @@ export class AccountService {
         const failure = await readJson(response, maximum).catch(() => undefined);
         if (object(failure) && failure.code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL")
           throw new SuiteError("IPW_EMAIL_IN_USE", 409);
+        if (object(failure) && failure.code === "EMAIL_PASSWORD_SIGN_UP_DISABLED")
+          throw new SuiteError("IPW_SIGN_UP_DISABLED", 403);
         throw new SuiteError("IPW_REGISTRATION_REJECTED", 400);
       }
       if (path === signInPath && [400, 401].includes(response.status)) {
@@ -522,6 +524,27 @@ export class AccountService {
     return user;
   }
 
+  private registrationCache: { origin: string; expires: number; value: Promise<{ signUp: boolean }> } | undefined;
+  /**
+   * Whether the configured service accepts self sign-up, read only when the sign-in form is shown.
+   * An older or unreachable service keeps registration visible; the service still enforces its setting.
+   */
+  registration(now = Date.now()): Promise<{ signUp: boolean }> {
+    const origin = this.config.accountOrigin;
+    const cached = this.registrationCache;
+    if (cached && cached.origin === origin && cached.expires > now) return cached.value;
+    const value = this.send("/.well-known/ipollowork", undefined, undefined, undefined, undefined, 3000).then(
+      (discovery) => ({ signUp: !(object(discovery) && object(discovery.registration) && discovery.registration.signUp === false) }),
+      (error: unknown) => {
+        if (!(error instanceof SuiteError)) throw error;
+        // Retry an unreachable service sooner than a successful answer.
+        if (this.registrationCache?.value === value) this.registrationCache.expires = now + 60_000;
+        return { signUp: true };
+      },
+    );
+    this.registrationCache = { origin, expires: now + 10 * 60_000, value };
+    return value;
+  }
   /** Return only account identity and points; never the token or upstream session. */
   async state(): Promise<HostAccountState> {
     const grant = await this.grant();

@@ -64,6 +64,8 @@ const environment = z.object({
   STORAGE_CLEANUP_INTERVAL_MS: z.coerce.number().int().min(1000).default(60000),
   PAYMENT_FEE_BPS: z.coerce.number().int().min(0).max(5000).default(500),
   USAGE_LIMITS_ENABLED: z.enum(["true", "false"]).default("false"),
+  SIGN_UP_ENABLED: z.enum(["true", "false"]).default("true"),
+  ORGANIZATION_CREATION: z.enum(["everyone", "admin"]).default("everyone"),
   USAGE_UTC_OFFSET_MINUTES: z.coerce.number().int().min(-720).max(840).default(480),
   MINIMUM_MARGIN_BPS: z.coerce.number().int().min(0).max(9000).default(3000),
   WECHAT_CHANNELS_COMPONENT_APP_ID: z.string().regex(/^wx[a-f\d]{16}$/i).optional(),
@@ -152,6 +154,10 @@ export interface Config {
   paymentFeeBps: number;
   usageUtcOffsetMinutes: number;
   usageLimitsEnabled: boolean;
+  /** Whether visitors may create their own email and password accounts; administrators can always create users. */
+  signUpEnabled: boolean;
+  /** Who may create organizations: every signed-in account, or platform administrators only. */
+  organizationCreation: "everyone" | "admin";
   minimumMarginBps: number;
   wechatChannels?: WechatChannelsConfig;
   membershipOperatingReserveFen: number;
@@ -277,6 +283,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     paymentFeeBps: value.PAYMENT_FEE_BPS,
     usageUtcOffsetMinutes: value.USAGE_UTC_OFFSET_MINUTES,
     usageLimitsEnabled: value.USAGE_LIMITS_ENABLED === "true",
+    signUpEnabled: value.SIGN_UP_ENABLED === "true",
+    organizationCreation: value.ORGANIZATION_CREATION,
     minimumMarginBps: value.MINIMUM_MARGIN_BPS,
     wechatChannels: value.WECHAT_CHANNELS_COMPONENT_APP_ID ? {
       appId: value.WECHAT_CHANNELS_COMPONENT_APP_ID, appSecret: value.WECHAT_CHANNELS_COMPONENT_APP_SECRET!,

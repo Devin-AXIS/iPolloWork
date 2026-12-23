@@ -129,7 +129,7 @@ export async function apply(ctx: ClientContext): Promise<void> {
       ctx.provide('ipolloData', createBrowserAppData())
     }
     ctx.effect(() => () => account.dispose(), 'ipollowork-suite: account state')
-    const props = () => ({ refresh: account.refresh, signIn: account.signIn, signUp: account.signUp, signOut: account.signOut, bindSettings: account.bindSettings, hooks: { labels, account } })
+    const props = () => ({ refresh: account.refresh, signIn: account.signIn, signUp: account.signUp, signOut: account.signOut, registration: account.registration, bindSettings: account.bindSettings, hooks: { labels, account } })
     if (info.dedicatedDesktop) {
       const { mountDesktopOnboarding } = await import('./desktop-onboarding.ts')
       if (!document.documentElement.hasAttribute(brandAttribute)) document.title = 'iPolloWork'

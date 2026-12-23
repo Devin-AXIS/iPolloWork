@@ -102,6 +102,7 @@ const en = {
   emailInUse: "This email is already registered. Sign in to continue.",
   registrationError:
     "Could not create the account. Check your details or sign in to an existing account.",
+  signUpClosed: "Registration is closed. Ask your administrator to create an account for you.",
   points: "Available points",
   unavailable: "Unavailable",
   guest: "Not signed in",
@@ -246,6 +247,7 @@ const zh: typeof en = {
   passwordHint: "密码，至少 10 位",
   emailInUse: "该邮箱已注册，请直接登录",
   registrationError: "注册失败，请检查填写信息，或尝试登录已有账号",
+  signUpClosed: "注册已关闭，请联系管理员开通账号",
   points: "可用积分",
   unavailable: "暂时无法读取",
   guest: "未登录",

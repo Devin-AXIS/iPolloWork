@@ -81,6 +81,22 @@ test('operator admin is repeatable and explicit promotion preserves an existing 
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
 
+test('operator admin creates the first administrator when self sign-up is closed', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ipw-admin-closed-'));
+  const config = await testConfig({ DATA_DIR: dir, SIGN_UP_ENABLED: 'false' });
+  const env = { ...process.env, DATA_DIR: dir, DATABASE_URL: config.databaseUrl, DATABASE_SCHEMA: config.databaseSchema,
+    SERVICE_ORIGIN: config.origin, AUTH_SECRET: config.secret, APP_DATA_DATABASE_URL: '', SIGN_UP_ENABLED: 'false',
+    ADMIN_PASSWORD: 'Testing-operator-password-2026' };
+  try {
+    await exec(process.execPath, ['node_modules/tsx/dist/cli.mjs', 'scripts/admin.ts', 'first-admin@example.test'], { env });
+    const service = await createService(config);
+    try {
+      const session = await service.auth.api.signInEmail({ body: { email: 'first-admin@example.test', password: 'Testing-operator-password-2026' } });
+      assert.equal(session.user.role, 'admin');
+    } finally { await service.close(); }
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
 test('readiness includes the configured app-data database and request IDs contain no client input', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'ipw-ready-'));
   const config = await testConfig({ DATA_DIR: dir });

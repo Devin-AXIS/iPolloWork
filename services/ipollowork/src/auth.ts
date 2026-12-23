@@ -35,9 +35,12 @@ export async function createAuth(config: Config, store: Store) {
     database: store.db,
     trustedOrigins: [config.origin],
     // The service-facing endpoint performs database and identity cleanup in one transaction.
-    disabledPaths: ["/admin/remove-user"],
+    // Accounts are opened and passwords reset through the audited /api/v1/admin/users routes.
+    disabledPaths: ["/admin/remove-user", "/admin/create-user", "/admin/set-user-password"],
     emailAndPassword: {
       enabled: true,
+      // Administrators still create accounts through the admin plugin when self sign-up is closed.
+      disableSignUp: !config.signUpEnabled,
       minPasswordLength: 10,
       sendResetPassword: async ({ user, url }) => {
         try {

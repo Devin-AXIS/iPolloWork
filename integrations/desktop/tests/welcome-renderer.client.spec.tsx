@@ -387,6 +387,20 @@ it('shows an occupied email and clears the registration password before retry', 
   expect(document.getElementById('login-name')).toBeNull()
 })
 
+it('explains that registration is closed by the account service', async () => {
+  const original = mount('zh-CN')
+  original.unmount()
+  const signUpAccount = vi.fn(async (): Promise<WelcomeAccountResult> => ({ ok: false, reason: 'sign-up-closed' }))
+  render(<Welcome api={{ ...original.api, signInAccount: async () => ({ ok: false }), signUpAccount }} />)
+  fireEvent.click(document.getElementById('sign-in')!)
+  fireEvent.click(document.getElementById('switch-account-mode')!)
+  fireEvent.change(document.getElementById('login-name')!, { target: { value: 'Member' } })
+  fireEvent.change(document.getElementById('login-email')!, { target: { value: 'member@example.test' } })
+  fireEvent.change(document.getElementById('login-password')!, { target: { value: 'example-secret' } })
+  fireEvent.submit(document.getElementById('login-form')!)
+  await vi.waitFor(() => { expect(document.querySelector('#login-form [role="alert"]')?.textContent).toContain('注册已关闭') })
+})
+
 it('keeps password recovery out of the login form', () => {
   const original = mount('zh-CN')
   original.unmount()

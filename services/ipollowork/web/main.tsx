@@ -1,6 +1,7 @@
 import { PluginMarket } from "./plugin-market.js";
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
+import { createPortal } from "react-dom";
 import {
   LayoutDashboard,
   Puzzle,
@@ -37,9 +38,11 @@ import {
 import {
   ActionForm,
   Field,
+  Modal,
   Status,
   Table,
   useData,
+  useRegistration,
   value,
 } from "./components.js";
 import {
@@ -56,10 +59,62 @@ import { Services } from "./services.js";
 import { StorageQuota } from "./storage.js";
 import { Connect, DataApps } from "./data-apps.js";
 
+/** Signed-in users replace an administrator-issued or old password; other sessions sign out. */
+function ChangePassword() {
+  const [open, setOpen] = useState(false), [done, setDone] = useState(false);
+  return (
+    <>
+      <button onClick={() => { setDone(false); setOpen(true); }}>
+        <span>
+          修改密码
+          <small>{done ? "已修改，其他设备上的登录已退出" : "管理员开通的账号请先更换初始密码"}</small>
+        </span>
+        <ArrowUpRight size={16} />
+      </button>
+      {/* Rendered at the document root so the shortcut list's button styles do not reach the dialog. */}
+      {open && createPortal(
+        <Modal title="修改密码" close={() => setOpen(false)} dismissOnBackdrop={false}>
+          <ActionForm
+            label="修改"
+            submit={async (f) => {
+              const next = value(f, "next");
+              if (next !== value(f, "confirm")) throw new Error("两次输入的新密码不一致");
+              try {
+                await api("/api/auth/change-password", { currentPassword: value(f, "current"), newPassword: next, revokeOtherSessions: true });
+              } catch (error) {
+                const code = error instanceof Error ? Reflect.get(error, "code") : undefined;
+                if (code === "INVALID_PASSWORD") throw new Error("当前密码不正确");
+                if (code === "PASSWORD_TOO_SHORT") throw new Error("新密码至少 10 位");
+                throw error;
+              }
+              setOpen(false);
+              setDone(true);
+            }}
+          >
+            <Field label="当前密码">
+              <input name="current" type="password" required autoComplete="current-password" />
+            </Field>
+            <Field label="新密码（至少 10 位）">
+              <input name="next" type="password" required minLength={10} maxLength={128} autoComplete="new-password" />
+            </Field>
+            <Field label="再次输入新密码">
+              <input name="confirm" type="password" required minLength={10} maxLength={128} autoComplete="new-password" />
+            </Field>
+          </ActionForm>
+        </Modal>,
+        document.body,
+      )}
+    </>
+  );
+}
+
 function Auth({ done }: { done: () => void }) {
   const inviteToken = location.pathname.startsWith("/invite/") ? location.pathname.split("/")[2] : null;
   const invitation = useData<{ organization: string; space: string | null }>(inviteToken ? "/api/invitations/" + encodeURIComponent(inviteToken) : "/api/health");
-  const [register, setRegister] = useState(false);
+  const [registerChosen, setRegister] = useState(false);
+  const signUpClosed = useRegistration()?.signUp === false;
+  // A register choice made before the setting loaded must not outlive a closed sign-up.
+  const register = registerChosen && !signUpClosed;
   const [reveal, setReveal] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -79,7 +134,9 @@ function Auth({ done }: { done: () => void }) {
       });
       done();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "操作失败");
+      setError(e instanceof Error && Reflect.get(e, "code") === "EMAIL_PASSWORD_SIGN_UP_DISABLED"
+        ? "注册已关闭，请联系管理员开通账号。"
+        : e instanceof Error ? e.message : "操作失败");
     } finally {
       setBusy(false);
     }
@@ -94,7 +151,7 @@ function Auth({ done }: { done: () => void }) {
         <h1>{register ? "创建你的账号" : "欢迎回来"}</h1>
         <p>{inviteToken ? invitation.data?.organization ? `加入「${invitation.data.organization}」${invitation.data.space ? "的「" + invitation.data.space + "」空间" : ""}。请使用受邀的 iPolloWork 账号接受邀请。` : invitation.error ? "邀请已失效，请联系管理员获取新链接。" : "正在检查组织邀请…" : "一个账号，连接官方模型、组织空间和积分"}</p>
         <Status error={invitation.error} />
-        <div className="segmented" role="group" aria-label="账号">
+        {signUpClosed ? <p>注册已关闭，请联系管理员开通账号。</p> : <div className="segmented" role="group" aria-label="账号">
           <button
             type="button"
             aria-pressed={!register}
@@ -115,7 +172,7 @@ function Auth({ done }: { done: () => void }) {
           >
             注册
           </button>
-        </div>
+        </div>}
         <form className="auth-form" onSubmit={(e) => void submit(e)}>
           <label className="icon-field">
             <Mail size={15} />
@@ -334,6 +391,7 @@ function Overview({ user, go }: { user: User; go: (page: string) => void }) {
                 <ArrowUpRight size={16} />
               </button>
             ))}
+            <ChangePassword />
           </section>
           <section className="panel recent">
             <h2>{user.role === "admin" ? "累计实收" : "有效套餐"}</h2>

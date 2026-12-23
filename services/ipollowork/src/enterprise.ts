@@ -56,9 +56,11 @@ export function mountEnterprise(app: App, store: Store, config: Config, cloud?: 
     return c.json({ items });
   });
   app.post("/api/v1/enterprises", async (c) => {
+    const actor = c.get("actor");
+    if (config.organizationCreation === "admin" && actor.role !== "admin")
+      throw new ServiceError("ORGANIZATION_CREATION_RESTRICTED", 403, "只有平台管理员可以创建组织");
     const input = z.object({ name }).parse(await c.req.json());
-    const actor = c.get("actor"),
-      id = uid();
+    const id = uid();
     await store.transaction(async () => {
       await store.run(
         "INSERT INTO enterprises VALUES(?,?,?,?)",

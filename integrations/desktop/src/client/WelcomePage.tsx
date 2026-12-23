@@ -147,6 +147,7 @@ export function Welcome({ api }: { api: WelcomeApi }) {
         const messages = {
           'invalid-credentials': m.welcomeInvalidCredentials,
           'email-in-use': m.welcomeEmailInUse,
+          'sign-up-closed': m.welcomeSignUpClosed,
           'session-rejected': m.welcomeAuthSessionRejected,
           'connection-interrupted': m.welcomeAuthConnectionInterrupted,
           'service-unavailable': m.welcomeAuthServiceUnavailable,

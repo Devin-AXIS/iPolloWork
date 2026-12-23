@@ -96,6 +96,7 @@ export function connectDesktopWelcome(
       if (action === '/sign-up' && response.status === 409) {
         if (code === 'IPW_EMAIL_IN_USE') return { ok: false, reason: 'email-in-use' }
       }
+      if (action === '/sign-up' && response.status === 403 && code === 'IPW_SIGN_UP_DISABLED') return { ok: false, reason: 'sign-up-closed' }
       if (response.status === 429) return { ok: false, reason: 'rate-limited' }
       if (response.status === 504 || code === 'IPW_ACCOUNT_TIMEOUT') return { ok: false, reason: 'timeout' }
       if (response.status === 502 && code === 'IPW_ACCOUNT_CONNECTION_FAILED') return { ok: false, reason: 'connection-interrupted' }

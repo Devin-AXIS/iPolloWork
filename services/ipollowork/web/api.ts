@@ -22,7 +22,9 @@ export async function api<T>(path: string, body?: unknown, method = body === und
     const record = result && typeof result === 'object' ? result : {};
     const error = Reflect.get(record, 'error');
     const message = typeof error === 'string' ? error : error && typeof error === 'object' ? Reflect.get(error, 'message') : Reflect.get(record, 'message');
-    throw new Error(typeof message === 'string' ? message : '请求失败，请稍后重试');
+    const code = Reflect.get(record, 'code');
+    // The service code lets a page replace an upstream English message with its own wording.
+    throw Object.assign(new Error(typeof message === 'string' ? message : '请求失败，请稍后重试'), typeof code === 'string' ? { code } : {});
   }
   return result as T;
 }
@@ -51,5 +53,5 @@ export const operation = (v: unknown) => ({
   "package.file.add":"上传文件包文件", "package.file.remove":"移除文件包文件",
   "organization.notification.configure": "更新成员变更通知",
   "market.add": "上架插件", "market.update": "编辑插件",
-  "plan.create": "添加套餐", "plan.update": "更新套餐", "points.adjust": "调整积分", "user.update": "更新账号", "user.bootstrap-admin": "运维设置管理员", "settings.update": "更新配置", "share.create": "分享会话",
+  "plan.create": "添加套餐", "plan.update": "更新套餐", "points.adjust": "调整积分", "user.update": "更新账号", "user.create": "新建账号", "user.password.reset": "重置密码", "user.bootstrap-admin": "运维设置管理员", "settings.update": "更新配置", "share.create": "分享会话",
 } as Record<string, string>)[text(v)] ?? "更新记录";

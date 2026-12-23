@@ -90,3 +90,44 @@ test('account shows a non-interactive service label and starts one recoverable c
     }
   }
 });
+
+test('the sign-in form hides registration only when the service reports it closed', async () => {
+  const dom = new JSDOM('<div id="root"></div>', { url: 'http://localhost' });
+  const globals = { window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true };
+  const saved = Object.fromEntries(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  const bundle = await build({ nodePaths: ['node_modules'], entryPoints: ['src/client/account.tsx'], bundle: true, platform: 'node', format: 'cjs', write: false,
+    loader: { '.css': 'empty', '.module.css': 'text' }, external: ['react', 'react-dom', 'react/jsx-runtime', '@deepseek-ai/dsh-client-ui-primitives'] });
+  const module = { exports: {} };
+  runInNewContext(bundle.outputFiles[0].text, {
+    module, exports: module.exports, window: dom.window, AbortController, Intl, Date, crypto: globalThis.crypto,
+    fetch: async () => { throw new Error('the sign-in form makes no account request of its own'); },
+    require: name => name === '@deepseek-ai/dsh-client-ui-primitives'
+      ? { Button, Input, IconEyeOffOutlineRegular: () => null, Modal: () => null, IconEyeOutlineRegular: () => null } : require(name),
+  });
+  const labels = new Proxy({ locale: 'en-US' }, { get: (target, key) => target[key] ?? key });
+  const snapshot = { account: { status: 'anonymous' }, busy: false, error: null };
+  Object.assign(globalThis, globals);
+  try {
+    for (const [open, expected] of [[false, 'signUpClosed'], [true, 'registerAccount']]) {
+      const container = dom.window.document.createElement('div');
+      dom.window.document.body.append(container);
+      const root = createRoot(container);
+      let asked = 0;
+      await act(async () => {
+        root.render(React.createElement(module.exports.AccountPanel, {
+          useLabels: selector => selector(labels), useAccount: selector => selector(snapshot),
+          refresh: async () => {}, signIn: async () => {}, signUp: async () => {}, signOut: async () => {},
+          registration: async () => { asked++; return open; },
+        }));
+      });
+      assert.equal(asked, 1);
+      assert(container.textContent.includes(expected), `${open}: ${container.textContent}`);
+      assert.equal(container.textContent.includes(open ? 'signUpClosed' : 'registerAccount'), false);
+      await act(async () => root.unmount());
+    }
+  } finally {
+    for (const [key, descriptor] of Object.entries(saved)) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor); else delete globalThis[key];
+    }
+  }
+});

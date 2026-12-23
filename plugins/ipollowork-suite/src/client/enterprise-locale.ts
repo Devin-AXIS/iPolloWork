@@ -424,6 +424,7 @@ const en = {
   parentDepartment: "Parent department",
   includeSubdepartments: "Include subdepartments",
   departmentCycle: "Choose a department outside this department's own branch.",
+  organizationCreationRestricted: "Only platform administrators can create organizations here. Ask a colleague for an invitation instead.",
   organizationDescription: "Organization description",
   organizationNavigation: "Organization tab order",
   organizationProfile: "Organization profile",
@@ -935,6 +936,7 @@ const zh: typeof en = {
   parentDepartment: "上级部门",
   includeSubdepartments: "包含下级部门",
   departmentCycle: "上级部门不能是自身或下属部门。",
+  organizationCreationRestricted: "这里只有平台管理员可以创建组织，请向同事索取邀请加入。",
   organizationDescription: "组织简介",
   organizationNavigation: "组织页签排序",
   organizationProfile: "组织信息",
@@ -1155,5 +1157,6 @@ export function enterpriseError(code: string, t: EnterpriseLabels, fallback = t.
   if (code === "IPW_ENTERPRISE_CAPABILITIES_UNAVAILABLE") return t.organizationCapabilitiesUnavailable;
   if (code === "IPW_INVITATION_SERVICE_MISMATCH") return t.invitationServiceMismatch;
   if (code === "DEPARTMENT_CYCLE") return t.departmentCycle;
+  if (code === "ORGANIZATION_CREATION_RESTRICTED") return t.organizationCreationRestricted;
   return fallback + diagnostic;
 }

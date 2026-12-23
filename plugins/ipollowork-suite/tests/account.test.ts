@@ -195,6 +195,34 @@ test('registration rejects incomplete input and does not store a rejected accoun
   await assert.rejects(account.signUp({ name: user.name, email: user.email, password: 'new-password-123' }), { code: 'IPW_REGISTRATION_REJECTED' })
   assert.equal(fixture.record(), undefined)
 })
+test('a service that closed self sign-up hides registration and reports a distinct rejection', async () => {
+  const fixture = credentials()
+  let discovery: unknown = { registration: { signUp: false, organizationCreation: 'admin' } }
+  const paths: string[] = []
+  const account = new AccountService(fixture.store, config, new AbortController().signal, async (input) => {
+    const path = new URL(String(input)).pathname
+    paths.push(path)
+    if (path === '/.well-known/ipollowork') return discovery === undefined ? new Response('not found', { status: 404 }) : json(discovery)
+    if (path.endsWith('/sign-up/email')) return json({ code: 'EMAIL_PASSWORD_SIGN_UP_DISABLED', message: 'private' }, 400)
+    return json({}, 401)
+  })
+  // Reading the account state never asks for the registration setting.
+  assert.deepEqual(publicAccountState(await account.state()), { status: 'anonymous' })
+  assert.deepEqual(paths, [])
+  let now = 1_000
+  assert.deepEqual(await account.registration(now), { signUp: false })
+  assert.deepEqual(await account.registration(now + 60_000), { signUp: false })
+  assert.equal(paths.filter(path => path === '/.well-known/ipollowork').length, 1)
+  await assert.rejects(account.signUp({ name: user.name, email: user.email, password: 'new-password-123' }), { code: 'IPW_SIGN_UP_DISABLED', status: 403 })
+  assert.equal(fixture.record(), undefined)
+  // Open, older or unreachable services keep registration visible once the cached answer expires.
+  for (const value of [{ registration: { signUp: true, organizationCreation: 'everyone' } }, { service: 'older' }, undefined]) {
+    discovery = value
+    now += 11 * 60_000
+    assert.deepEqual(await account.registration(now), { signUp: true })
+  }
+})
+
 test('sign-in survives a new service, exposes no credentials, and disconnect removes its record', async () => {
   const fixture = credentials()
   const a = new AccountService(fixture.store, config, new AbortController().signal, success)

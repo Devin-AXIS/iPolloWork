@@ -18,6 +18,7 @@ import { bodyLimit } from "hono/body-limit";
 import { secureHeaders } from "hono/secure-headers";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { z } from "zod";
+import { APIError } from "better-auth/api";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Config } from "./config.js";
@@ -222,6 +223,8 @@ export async function createService(config: Config, options?: {
         version: 1,
         api: "/api/v1",
         auth: "/api/auth",
+        // Clients hide entry points the deployment has closed; the server enforces both settings.
+        registration: { signUp: config.signUpEnabled, organizationCreation: config.organizationCreation },
         features: [
           "accounts",
           "points",
@@ -421,6 +424,53 @@ export async function createService(config: Config, options?: {
           await store.run('DELETE FROM session WHERE "userId"=?', id);
         await audit(store, actor, "user.update", id);
       });
+      return c.json({ ok: true });
+    });
+    // Administrators open accounts here, which is the only way in when SIGN_UP_ENABLED=false.
+    app.post("/api/v1/admin/users", async (c) => {
+      const actor = c.get("actor");
+      requireAdmin(actor);
+      const input = z
+        .object({
+          email: z.email().max(254),
+          name: z.string().trim().min(1).max(80),
+          password: z.string().min(10).max(128),
+        })
+        .parse(await c.req.json());
+      let created: { user: { id: string; email: string; name: string } };
+      try {
+        created = await auth.api.createUser({
+          body: { email: input.email, name: input.name, password: input.password, role: "user" },
+        });
+      } catch (cause) {
+        if (cause instanceof APIError && cause.body?.code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL")
+          throw new ServiceError("EMAIL_IN_USE", 409, "该邮箱已有账号", { cause });
+        throw cause;
+      }
+      await audit(store, actor, "user.create", created.user.id);
+      const { id, email, name } = created.user;
+      return c.json({ user: { id, email, name, role: "user" } }, 201);
+    });
+    // Without email delivery an administrator sets a temporary password; the user's sessions end.
+    app.post("/api/v1/admin/users/:id/password", async (c) => {
+      const actor = c.get("actor");
+      requireAdmin(actor);
+      const { password } = z.object({ password: z.string().min(10).max(128) }).parse(await c.req.json());
+      const id = c.req.param("id");
+      const target = await store.one('SELECT id,role FROM "user" WHERE id=?', id);
+      if (!target) throw new ServiceError("USER_NOT_FOUND", 404);
+      // Changing your own password requires the current one; resetting another administrator would let
+      // one admin act as another, so change that account's role first (audited as user.update).
+      if (actor.id === id) throw new ServiceError("SELF_PASSWORD_RESET", 409, "请在「修改密码」中更改自己的密码");
+      if (target.role === "admin") throw new ServiceError("ADMIN_PASSWORD_RESET", 409, "不能重置其他管理员的密码，请先将其改为普通用户");
+      const context = await auth.$context;
+      const hashed = await context.password.hash(password);
+      if (await context.internalAdapter.findCredentialAccount(id)) await context.internalAdapter.updatePassword(id, hashed);
+      else await context.internalAdapter.createAccount({ userId: id, providerId: "credential", accountId: id, password: hashed });
+      // Ends web and desktop sign-ins. Access keys and cloud grants are separate credentials; disable the
+      // account to stop those too.
+      await context.internalAdapter.deleteUserSessions(id);
+      await audit(store, actor, "user.password.reset", id);
       return c.json({ ok: true });
     });
     app.get("/api/v1/admin/settings", async (c) => {

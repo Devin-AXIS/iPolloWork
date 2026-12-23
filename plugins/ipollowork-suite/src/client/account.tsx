@@ -12,13 +12,23 @@ import css from './suite.module.css'
 interface AccountProps {
   useLabels<T>(selector: (value: Labels) => T): T; useAccount<T>(selector: (value: AccountSnapshot) => T): T;
   signIn(email: string, password: string): Promise<void>; signUp(name: string, email: string, password: string): Promise<void>; signOut(): Promise<void>; refresh(): Promise<void>;
+  registration?(): Promise<boolean>;
 }
-export function AccountPanel({ useLabels, useAccount, signIn, signUp, signOut, refresh }: AccountProps) {
+export function AccountPanel({ useLabels, useAccount, signIn, signUp, signOut, refresh, registration }: AccountProps) {
   const t = useLabels(value => value); const { account, busy, error } = useAccount(value => value)
   const [email, setEmail] = useState(''); const [password, setPassword] = useState('')
   const [registering, setRegistering] = useState(false); const [reveal, setReveal] = useState(false)
   useEffect(() => { void refresh() }, [refresh])
-  useEffect(() => { if (account?.status === 'signed-in') setRegistering(false) }, [account?.status])
+  // The service can close self sign-up; it rejects registration either way, so the switch is only hidden.
+  const [signUpOpen, setSignUpOpen] = useState(true)
+  const anonymous = account?.status === 'anonymous'
+  useEffect(() => {
+    if (!anonymous || !registration) return
+    let active = true
+    void registration().then(open => { if (active) setSignUpOpen(open) })
+    return () => { active = false }
+  }, [anonymous, registration])
+  useEffect(() => { if (account?.status === 'signed-in' || !signUpOpen) setRegistering(false) }, [account?.status, signUpOpen])
   const submit = (event: FormEvent) => {
     event.preventDefault(); const secret = password; setPassword('')
     // The account service requires a display name; the email's local part is the editable default.
@@ -27,6 +37,7 @@ export function AccountPanel({ useLabels, useAccount, signIn, signUp, signOut, r
   }
   const message = error && (error === 'IPW_EMAIL_IN_USE' ? t.emailInUse
     : error === 'IPW_REGISTRATION_REJECTED' ? t.registrationError
+    : error === 'IPW_SIGN_UP_DISABLED' ? t.signUpClosed
     : error === 'IPW_SIGN_IN_REQUIRED' || error === 'IPW_INVALID_LOGIN' ? t.loginError
     : error === 'IPW_LOGIN_CANCELLED' ? t.canceled : t.error)
   const service = <p className={css.authService}>
@@ -44,9 +55,10 @@ export function AccountPanel({ useLabels, useAccount, signIn, signUp, signOut, r
         <AccountArt/>
         <h1>{registering ? t.createTitle : t.welcomeTitle}</h1>
         <p className={css.authLead}>{t.accountIntro}</p>
-        <SegmentedControl className={css.authSwitch!} label={t.account} value={registering ? 'register' : 'sign-in'}
+        {signUpOpen ? <SegmentedControl className={css.authSwitch!} label={t.account} value={registering ? 'register' : 'sign-in'}
           options={[{ id: 'sign-in', label: t.signIn }, { id: 'register', label: t.registerAccount }]}
           disabled={busy} change={mode => { setRegistering(mode === 'register'); setPassword('') }}/>
+          : <p className={css.authLead}>{t.signUpClosed}</p>}
         <form className={css.authForm} onSubmit={submit}>
           <TextInput icon={<MailGlyph size={15}/>} aria-label={t.email} type="email" placeholder={t.email}
             value={email} onChange={event => setEmail(event.target.value)} autoComplete="username" required disabled={busy}/>
