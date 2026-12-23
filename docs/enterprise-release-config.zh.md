@@ -190,7 +190,7 @@ node services/ipollowork/deploy/compose-release.mjs -p ipollowork up -d --build
 | 想改什么 | 当前填写位置 |
 | --- | --- |
 | 强制更新策略、签名证书、私有 npm 仓库 | `integrations/desktop/.env.windows`、`.env.macos` 或选中的发行预设。普通自动更新地址可用上文的 `desktop.update.feedUrl` |
-| 认证密钥、邮件、反代信任 IP、服务限流 | 服务进程环境，或服务目录的私密 `.env`。例如 `AUTH_SECRET`、`MAIL_WEBHOOK_URL`、`TRUSTED_PROXY_IPS`。已有部署应沿用原 `AUTH_SECRET` |
+| 认证密钥、邮件、反代信任 IP、服务限流 | 服务进程环境，或服务目录的私密 `.env`。例如 `AUTH_SECRET`、`MAIL_WEBHOOK_URL`、`TRUSTED_PROXY_IPS`、`TRUSTED_PROXY_HEADER`。已有部署应沿用原 `AUTH_SECRET` |
 | 独立应用数据数据库 | 服务端设置 `APP_DATA_DATABASE_URL` 和 `APP_DATA_DATABASE_SCHEMA`。有自己的 CA 时按该库的实际路径填写 TLS URL |
 | OSS 的地域、Bucket 和访问凭证 | 企业服务后台的 OSS 设置。用 ECS 实例角色时通过服务端环境设置 `OSS_RAM_ROLE` |
 | 首位平台管理员 | 在生产容器或运维环境传入 `ADMIN_PASSWORD`，执行 `npm run admin -- <邮箱> <名称>` |

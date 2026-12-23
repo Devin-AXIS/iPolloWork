@@ -1,17 +1,16 @@
 import { serve } from '@hono/node-server';
-import { isIP } from 'node:net';
 import { Server } from 'node:http';
+import { createClientIpResolver } from './client-ip.js';
 import type { Config } from './config.js';
 import type { createService } from './app.js';
 
 /** The production listener is also exercised by HTTP capacity and drain tests. */
 export function startHttpService(config: Config, service: Awaited<ReturnType<typeof createService>>, listening?: () => void) {
+  const clientIp = createClientIpResolver(config.trustedProxyIps, config.trustedProxyHeader);
   const server = serve({
     fetch: (request, env) => {
       const headers = new Headers(request.headers);
-      const peer = (env.incoming.socket.remoteAddress ?? '').replace(/^::ffff:/, '');
-      const forwarded = headers.get('x-real-ip') ?? '';
-      headers.set('x-ipollo-peer-ip', config.trustedProxyIps.includes(peer) && isIP(forwarded) ? forwarded : peer);
+      headers.set('x-ipollo-peer-ip', clientIp(env.incoming.socket.remoteAddress ?? '', headers));
       return service.app.fetch(new Request(request, { headers }), env);
     },
     hostname: config.host, port: config.port,

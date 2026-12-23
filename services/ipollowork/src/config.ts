@@ -2,8 +2,8 @@ import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
-import { isIP } from "node:net";
 import type { AdmissionConfig } from './admission.js';
+import { parseTrustedProxies, trustedProxyHeaders, type TrustedProxyHeader } from './client-ip.js';
 
 const environment = z.object({
   HOST: z.string().default("127.0.0.1"),
@@ -14,6 +14,7 @@ const environment = z.object({
   MAIL_WEBHOOK_URL: z.preprocess(value => value === "" ? undefined : value, z.url().optional()),
   MAIL_WEBHOOK_TOKEN: z.string().min(1).optional().or(z.literal("").transform(() => undefined)),
   TRUSTED_PROXY_IPS: z.string().default(""),
+  TRUSTED_PROXY_HEADER: z.preprocess(value => typeof value === "string" ? value.trim().toLowerCase() : value, z.enum(trustedProxyHeaders).default("x-real-ip")),
   DATABASE_URL: z
     .url()
     .refine(
@@ -124,6 +125,7 @@ export interface Config {
   mailUrl?: string;
   mailToken?: string;
   trustedProxyIps: string[];
+  trustedProxyHeader: TrustedProxyHeader;
   databaseUrl: string;
   databasePoolSize: number;
   databaseConnectionTimeoutMs: number;
@@ -229,11 +231,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error(
       "APP_DATA_DATABASE_URL must name a separate database or schema",
     );
-  const trustedProxyIps = value.TRUSTED_PROXY_IPS.split(",")
-    .map((v) => v.trim())
-    .filter(Boolean);
-  if (trustedProxyIps.some((v) => !isIP(v)))
-    throw new Error("TRUSTED_PROXY_IPS accepts explicit IP addresses only");
+  const trustedProxyIps = parseTrustedProxies(value.TRUSTED_PROXY_IPS);
   return {
     host: value.HOST,
     port: value.PORT,
@@ -243,6 +241,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     mailUrl: value.MAIL_WEBHOOK_URL,
     mailToken: value.MAIL_WEBHOOK_TOKEN,
     trustedProxyIps,
+    trustedProxyHeader: value.TRUSTED_PROXY_HEADER,
     databaseUrl: value.DATABASE_URL,
     databasePoolSize: value.DATABASE_POOL_SIZE,
     databaseConnectionTimeoutMs: value.DATABASE_CONNECTION_TIMEOUT_MS,
