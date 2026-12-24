@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { fileURLToPath } from 'node:url'
 import semver from 'semver'
 
 // DSH writes the owner URL only into this disposable profile's private log.
@@ -24,7 +26,7 @@ for (const path of ['/info', '/catalog?language=zh', '/account', '/assets/client
     const value = await response.json()
     const releases = JSON.parse(await readFile(new URL('../catalog/bundled-releases.json', import.meta.url), 'utf8'))
     const retired = JSON.parse(await readFile(new URL('../catalog/retired-plugins.json', import.meta.url), 'utf8'))
-    assert.deepEqual(value.items.slice(0, 2).map(item => item.title), ['Design', 'Video'])
+    assert.deepEqual(value.items.slice(0, 2).map(item => item.title), ['设计工作台', '视频工作台'])
     assert(!value.items.some(item => retired.includes(item.name)), 'An item retired from the default market is still visible')
     for (const release of releases.plugins) {
       const item = value.items.find(candidate => candidate.name === release.name)
@@ -33,10 +35,15 @@ for (const path of ['/info', '/catalog?language=zh', '/account', '/assets/client
         continue
       }
       assert(item?.compatible && semver.gte(item.version, release.version), release.name)
-      if (item.archiveSha256) {
+      if (item.spec.startsWith('file:')) {
+        const file = new URL('../catalog/packages/' + release.file, import.meta.url)
+        assert.equal(fileURLToPath(item.spec), fileURLToPath(file))
+        assert.equal(createHash('sha256').update(await readFile(file)).digest('hex'), release.sha256)
+        if (item.archiveSha256) assert.equal(item.archiveSha256, release.sha256)
+      } else {
         assert.match(item.spec, /^https:\/\/github\.com\/Devin-AXIS\/iPolloWork\/releases\/download\//)
         assert.match(item.archiveSha256, /^[a-f0-9]{64}$/)
-      } else assert(item.spec.startsWith('file:'), release.name)
+      }
     }
     assert.equal(value.categories[0].title, '效率')
   }
