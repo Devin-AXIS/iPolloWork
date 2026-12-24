@@ -7,18 +7,20 @@ const requireRuntime = createRequire(process.argv[2])
 const use = name => import(pathToFileURL(requireRuntime.resolve(name)).href)
 const [
   { Context }, { default: SessionProjectionRegistry }, { default: SystemPrompt },
-  { default: Tools }, NativeToolExecutor, { McpClientHost }, { ToolExecutionPipeline },
+  { default: Tools }, { default: PersistedSessionDataService }, { McpClientHost }, { ToolExecutionPipeline, NativeToolRegistry },
 ] = await Promise.all([
   '@deepseek-ai/cordis', '@deepseek-ai/dsh-session-projection', '@deepseek-ai/dsh-system-prompt',
-  '@deepseek-ai/dsh-tools', '@deepseek-ai/dsh-tool-executor-native', '@deepseek-ai/dsh-mcp-client',
+  '@deepseek-ai/dsh-tools', '@deepseek-ai/dsh-session-data-persisted', '@deepseek-ai/dsh-mcp-client',
   '@deepseek-ai/dsh-tools/pipeline',
 ].map(use))
 
 const context = new Context()
 try {
-  for (const plugin of [SessionProjectionRegistry, SystemPrompt, Tools, NativeToolExecutor, McpClientHost]) {
+  for (const plugin of [PersistedSessionDataService, SessionProjectionRegistry, SystemPrompt, Tools]) {
     await context.plugin(plugin)
   }
+  context.tools.setRoot(new NativeToolRegistry())
+  await context.plugin(McpClientHost)
   const host = context.get('mcpClientHost')
   const client = host.mount(host.validate({
     transport: 'streamable-http', serverName: 'context7qa', url: 'https://mcp.context7.com/mcp',
@@ -28,8 +30,8 @@ try {
     const status = (await client.ready).current()
     assert.equal(status.state, 'connected')
     const name = 'mcp__context7qa__resolve-library-id'
-    assert.ok(context.tools.schemas().some(tool => tool.name === name))
-    const pipeline = new ToolExecutionPipeline(context)
+    assert.ok(context.tools.get(name))
+    const pipeline = new ToolExecutionPipeline(context, { get: (name, scope) => context.tools.get(name, scope) })
     const prepared = await pipeline.prepare({
       name, arguments: { libraryName: 'React', query: 'useState in functional components' },
       callId: 'context7-release-qa', signal: AbortSignal.timeout(24_000),

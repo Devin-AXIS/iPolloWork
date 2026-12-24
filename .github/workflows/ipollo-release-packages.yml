@@ -133,7 +133,7 @@ jobs:
           mkdir -p integrations/desktop/node_modules
           cp -R "$RUNNER_TEMP/ipollo-acceptance-deps/node_modules/yaml" integrations/desktop/node_modules/yaml
       - name: Prepare a pinned local inference server for the Mac workspace test
-        if: matrix.target != 'win-x64' && (inputs.acceptance_scope == 'all' || startsWith(inputs.acceptance_scope, 'core-') || startsWith(inputs.acceptance_scope, 'mac-'))
+        if: matrix.target != 'win-x64' && (inputs.acceptance_scope == 'all' || inputs.acceptance_scope == 'accounts' || startsWith(inputs.acceptance_scope, 'core-') || startsWith(inputs.acceptance_scope, 'mac-'))
         shell: bash
         env:
           TARGET: ${{ matrix.target }}
@@ -158,7 +158,7 @@ jobs:
           printf '%s  %s\n' 2e8040ceae7815abe0dcb3540b9995eaa1fa0d2ca9e797d0a635ae4433c68c2d "$root/model.gguf" | shasum -a 256 --check
           printf 'IPOLLO_QA_LLAMA_BINARY=%s\nIPOLLO_QA_LLAMA_MODEL=%s\n' "$binary" "$root/model.gguf" >> "$GITHUB_ENV"
       - name: Prepare the pinned Windows local inference server
-        if: matrix.target == 'win-x64' && (inputs.acceptance_scope == 'all' || inputs.acceptance_scope == 'core-win' || inputs.acceptance_scope == 'windows')
+        if: matrix.target == 'win-x64' && (inputs.acceptance_scope == 'all' || inputs.acceptance_scope == 'accounts' || inputs.acceptance_scope == 'core-win' || inputs.acceptance_scope == 'windows')
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -178,7 +178,7 @@ jobs:
       - name: Check the exact installed candidate and a real QA account
         env:
           IPOLLO_TEST_REAL_MODEL: ${{ inputs.acceptance_scope == 'model' && '1' || '0' }}
-          IPOLLO_TEST_DESKTOP_CORE: ${{ (inputs.acceptance_scope == 'all' || inputs.acceptance_scope == 'windows' || startsWith(inputs.acceptance_scope, 'core-') || startsWith(inputs.acceptance_scope, 'mac-')) && '1' || '0' }}
+          IPOLLO_TEST_DESKTOP_CORE: ${{ (inputs.acceptance_scope == 'all' || inputs.acceptance_scope == 'accounts' || inputs.acceptance_scope == 'windows' || startsWith(inputs.acceptance_scope, 'core-') || startsWith(inputs.acceptance_scope, 'mac-')) && '1' || '0' }}
         run: node integrations/desktop/scripts/verify-public-release-upgrade.mjs "${{ matrix.target }}" account "${{ runner.temp }}/ipollo-acceptance" acceptance-evidence
       - uses: actions/upload-artifact@v4
         if: always()

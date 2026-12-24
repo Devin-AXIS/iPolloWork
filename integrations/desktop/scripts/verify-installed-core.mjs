@@ -48,7 +48,7 @@ export async function verifyInstalledCore(invoke, home, output) {
     assert.ok(sessionId)
     assert.equal(await rpc('session/page', { address: { kind: 'session', sessionId } }, 'Array.isArray(value.records)'), true)
     evidence.sessionOpened = true
-    await waitFor(() => rpc('session/modelCatalog', undefined, `value.groups?.some(group => group.id === ${JSON.stringify(testProvider)}
+    await waitFor(() => rpc('models/catalog', undefined, `value.groups?.some(group => group.id === ${JSON.stringify(testProvider)}
       && group.models?.some(model => model.id === ${JSON.stringify(testModel)}))`),
     'The isolated local model did not appear in the installed model catalog', 40_000)
     await rpc('session/selectModel', { sessionId, provider: testProvider, model: testModel }, 'Boolean(value.selected)')
