@@ -1,3 +1,4 @@
+import { workspacePaths } from '../../../_shared/workspace-path.ts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { z as valueSchema } from 'zod'
 import type { AgentDefinition, AgentAccount, AgentInput, AgentSkill } from './agent-store.ts'
@@ -13,10 +14,9 @@ import { COORDINATOR_PRESET } from '../shared/coordinator.ts'
 import { openCoordinator } from './coordinator-entry.ts'
 import { homedir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
-import * as NativeConnection from '@deepseek-ai/dsh-client-connection'
 
 export const name = 'ipollowork-agents'
-export const inject = ['webServer', 'connection', ...('ConnectionAuthentication' in NativeConnection ? ['connection.authentication'] : []), 'credentials', 'storageDomain', 'workspaceRegistry', 'agentPresets', 'sessionController', 'skills', 'tools', 'systemPrompt', 'subagents', 'mcpManager']
+export const inject = ['webServer', 'connection', 'connection:authentication', 'credentials', 'storageDomain', 'workspaceRegistry', 'agentPresets', 'sessionController', 'modelController', 'skills', 'tools', 'systemPrompt', 'subagents', 'mcpManager']
 const API = '/ipollowork-suite/agents'
 const runtime = new URL('./agent-runtime.js', import.meta.url).href
 
@@ -81,8 +81,8 @@ export function composePreset(base: NativeEntry[], definition: AgentDefinition, 
 /** Resolve the original project, independently of a tool changing the current working directory. */
 export function projectForAgent(ctx: AgentContext, agent: AgentRef | undefined): Project {
   const root = agent ? ctx.subagents.rootOf(agent) : undefined
-  const cwd = root?.session.header.cwd
-  const project = ctx.workspaceRegistry.list().find(item => item.path === cwd)
+  const projects = workspacePaths(ctx.workspaceRegistry)
+  const project = projects.find(item => item.sessionIds.some(id => id === root?.session.id))
   if (!project) throw new AgentError('Start this agent in an existing project', 'IPOLLO_PROJECT_REQUIRED')
   return project
 }
@@ -198,17 +198,17 @@ export async function apply(ctx: AgentContext, config: Partial<{ maxAgents: numb
       return { ...definition, skills: definition.skills.map(({ name, description }) => ({ name, description })), broken: resolved.broken }
     }))
     const services = ctx.mcpManager.list().filter(item => item.configured).map(({ name, status }) => ({ name, state: status.state, toolCount: status.toolCount ?? 0 }))
-    return { agents, accounts, services, projects: ctx.workspaceRegistry.list().map(({ id, title, path }) => ({ id, title, path })) }
+    return { agents, accounts, services, projects: workspacePaths(ctx.workspaceRegistry).map(({ id, title, path }) => ({ id, title, path })) }
   }
   async function availableSkills(projectId: string): Promise<AgentSkill[]> {
-    const project = ctx.workspaceRegistry.get(projectId)
+    const project = workspacePaths(ctx.workspaceRegistry).find(p => p.id === projectId)
     const scope = await ctx.agentPresets.acquireScope('standard')
     try {
       return await ctx.skills.list({ ...(project ? { cwd: project.path } : {}), scope: scope.key })
     } finally { await scope[Symbol.asyncDispose]() }
   }
   async function modelCatalog(): Promise<AgentModelCatalog> {
-    const catalog = await ctx.sessionController.modelCatalog()
+    const catalog = await ctx.modelController.catalog()
     return {
       default: catalog.default, unavailable: catalog.failures.length > 0,
       models: catalog.groups.flatMap(group => group.models.map(model => ({ provider: group.id, providerName: group.name, model: model.id, name: model.name }))),
@@ -230,7 +230,7 @@ export async function apply(ctx: AgentContext, config: Partial<{ maxAgents: numb
     const selected = input.skillNames ?? []
     if (!Array.isArray(selected) || selected.some(item => typeof item !== 'string')) throw new AgentError('Invalid skills', 'IPOLLO_INVALID_INPUT')
     const skills: AgentSkill[] = []
-    const project = ctx.workspaceRegistry.get(input.projectId ?? '')
+    const project = workspacePaths(ctx.workspaceRegistry).find(p => p.id === input.projectId)
     const scope = await ctx.agentPresets.acquireScope('standard')
     try {
       for (const name of [...new Set(selected)]) {

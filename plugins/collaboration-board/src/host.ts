@@ -7,9 +7,10 @@ import { BoardFailure, localCards, projectTask, storedTask, writeLocalTask,actLo
 import { currentAgent, statuses, type AgentChoice, type AgentPlan, type BoardNote } from './model.ts';
 import { canStartScheduledTask,ownedSchedule, scheduledStart, scheduleKey, scheduleSignature, syncSchedule, type NativeSchedule, type ScheduleTable } from './schedule.ts';
 import {personalReminder,dueReminderActive,refreshPersonalReminders,type ReminderTable} from './reminders.ts';
+import { toolOffered } from '../../_shared/tool-availability.ts';
 
 export const name = 'ipollo-collaboration-board';
-export const inject = ['webServer', 'connection', 'connection.authentication', 'workspaceRegistry', 'storageDomain'];
+export const inject = ['webServer', 'connection', 'connection:authentication', 'workspaceRegistry', 'storageDomain'];
 const path = '/ipollo-project-board';
 
 interface Table {
@@ -23,7 +24,7 @@ type NativeTools = { tools: { register(tool: ToolDefinition): () => void };
 type NativeAgents = { subagents: {
   rootOf(agent: Agent): Agent;
   getProvider(name: string): { start?: unknown } | undefined;
-}; tools: Pick<ToolsService, 'executable'> };
+}; tools: Pick<ToolsService, 'get'> };
 // Stable UUIDs let existing task records and account services store these native assignments.
 const nativeDelegates = [
   { provider: 'codex', id: 'd4df01af-bf21-56ad-a057-078d060a2bca', name: 'Codex', preset: null, nativeTool: 'subagent_codex' },
@@ -115,7 +116,7 @@ export async function apply(ctx: Host): Promise<void> {
     nativeRoot = agent => scope.subagents.rootOf(agent);
     listNative = agent => nativeDelegates.flatMap(({ provider, ...choice }) =>
       typeof scope.subagents.getProvider(provider)?.start === 'function' &&
-      scope.tools.executable(choice.nativeTool, agent) ? [choice] : []);
+      toolOffered(scope.tools, choice.nativeTool, agent) ? [choice] : []);
     return () => { nativeRoot = undefined; listNative = undefined; };
   }));
   async function agentChoices(agent?: Agent) {
@@ -295,7 +296,7 @@ export async function apply(ctx: Host): Promise<void> {
       const session = caller?.session;
       const root = caller ? (nativeRoot?.(caller) ?? caller).session : undefined;
       const workspace = root && ctx.workspaceRegistry.list().find(item =>
-        item.path === root.header.cwd && item.sessionIds.includes(root.id));
+        item.sessionIds.includes(root.id));
       if (!workspace || !root || !session || ctx.workspaceRegistry.archivedSessionIds.includes(root.id)) throw new Error('BOARD_WORKSPACE_NOT_FOUND');
       const signal = AbortSignal.any([lifetime.signal, exec.signal]);
       if (args.action === 'list') {

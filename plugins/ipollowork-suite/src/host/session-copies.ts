@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { brandNumber, brandString } from "@deepseek-ai/dsh-brand";
-import { Session, SESSION_FORMAT_VERSION, type SessionEvent, type SessionHeader, type SessionId, type SessionSeq } from "@deepseek-ai/dsh-session";
+import { SESSION_FORMAT_VERSION, type SessionEvent, type SessionHeader, type SessionId, type SessionSeq } from "@deepseek-ai/dsh-session";
+import { validateSessionLog } from "@deepseek-ai/dsh-session-store";
 import type { MessageId } from "@deepseek-ai/dsh-llm";
 import type { SharedMessage } from "../shared/enterprise.ts";
 
@@ -63,7 +64,7 @@ export async function importConversationCopy(
     const time = Date.now();
     const header: SessionHeader = { id, version: SESSION_FORMAT_VERSION, cwd: workspace.path, createdAt: time, isSeeded: false };
     const events = conversationSeed(title, transcript, time);
-    Session.create(id, events, header);
+    validateSessionLog(header, events);
     const handle = await persistence.create(header);
     try {
       await handle.append(events);

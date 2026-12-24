@@ -47,6 +47,6 @@ test('official DSH loop records the Alibaba backend result and releases at turn 
   assert(!JSON.stringify(result).includes('fixture-secret'));
   if(result.type==='tool/result')assert.deepEqual(result.data.meta,{stdout:'hello',stderr:'',exitCode:0,truncated:false});
   assert.equal(model.calls,2);assert.equal(creates,1);assert.equal(kills,1);
-  await fiber.dispose();assert.equal(ctx.tools.definitions().some(t=>t.name==='sandbox_exec'),false);
+  await fiber.dispose();assert.equal(ctx.tools.getAll().some(t=>t.name==='sandbox_exec'),false);
  }finally{await ctx.fiber.dispose();if(previous===undefined)delete process.env.ALIYUN_SANDBOX_API_KEY;else process.env.ALIYUN_SANDBOX_API_KEY=previous}
 });

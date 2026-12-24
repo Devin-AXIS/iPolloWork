@@ -1,17 +1,17 @@
 {
   "sourceRepository": "https://github.com/Devin-AXIS/deepseek-design.git",
   "sourceRevision": "85660cb3c5198de86efd5e4fa4ad9bd19cf4ea54",
-  "dshVersion": "0.2.3-alpha.2",
-  "patchFile": "studio-alpha2.patch",
-  "patchSha256": "6b06abf6e45dbce10015581e7a2e6c6748e60dec78ecce2765510db224d19f68",
+  "dshVersion": "0.4.0-alpha.1",
+  "patchFile": "studio-040-alpha1.patch",
+  "patchSha256": "f1998e871b9154394ac0c3a5fdd7e1378f5abc04733bd62cc590561f4c54145b",
   "packages": [
     {
       "name": "deepseek-idesign",
-      "version": "1.0.0"
+      "version": "1.0.2"
     },
     {
       "name": "deepseek-ivideo",
-      "version": "1.0.0"
+      "version": "1.0.2"
     }
   ]
 }

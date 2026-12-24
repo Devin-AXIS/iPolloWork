@@ -172,10 +172,9 @@ test('shipped Studio bundles select their host authentication API for editor ass
     const patch = yaml.load(document) as { insert: { name: string; inject?: string[] }[] }[]
     const row = patch.flatMap(item => item.insert).find(item => item.name === release.name)
     assert(row)
-    assert(!row.inject?.includes('connection.authentication'))
+    assert(!row.inject?.includes('connection:authentication'))
     const host = execFileSync('tar', ['-xOzf', join('catalog/packages', release.file), 'package/lib/index.js'], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 })
-    assert(host.includes('ConnectionAuthentication'))
-    assert(host.includes('connection.authentication'))
+    assert(host.includes('connection:authentication'))
     assert(host.includes('admit(req)'))
     assert(host.includes('registerProvider'))
     assert(host.includes('ipollowork-reference-analyzer'))

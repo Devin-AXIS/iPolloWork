@@ -1,3 +1,4 @@
+import type { WorkspaceRegistryView } from '../../_shared/workspace-path.ts'
 import type { WritingAudit } from './research-writing.ts';
 import type { ResearchAttempt } from './research.ts';
 
@@ -156,7 +157,7 @@ export interface NativeContext {
   web?: { searchReady?(llmProvider?: string): Promise<boolean>; search(request: { query: string; maxResults?: number; llmProvider?: string }, signal?: AbortSignal): Promise<{ sources: readonly { url: string; title?: string; snippet?: string; summary?: string; publishedAt?: string }[]; truncated: boolean }> };
   webServer: { register(route: { kind: 'prefix'; path: string; handler(req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse): Promise<void> }): () => void };
   connection: { admit(req: import('node:http').IncomingMessage): { rejection: number } | { peer: { principal?: { kind: string } } } };
-  workspaceRegistry: { list(): Workspace[]; get(id: string): Workspace | undefined; };
+  workspaceRegistry: WorkspaceRegistryView<Workspace & { sessionIds: readonly string[] }> & { get(id: string): Workspace | undefined; };
   sessionController: {
     create(input: { workspaceId: string; agentPreset: string }): Promise<{ sessionId: string }>;
     prompt(input: { sessionId: string; requestId: string; mode: 'queue'; content: { type: 'text'; text: string }[]; clientTimeZone?: string }, signal: AbortSignal): Promise<unknown>;
@@ -164,7 +165,9 @@ export interface NativeContext {
     events(input: { address: { kind: 'session'; sessionId: string }; maxMessages: number }, signal: AbortSignal): Promise<unknown>;
     cancel(input: { sessionId: string }): Promise<unknown>;
   };
-  tools: { register(tool: unknown, options?: { when(context: { signal: AbortSignal }): boolean }): unknown };
+  tools: { register(tool: unknown): unknown; include(registry: { get(name: string, scope?: object): unknown; getAll(scope?: object): readonly unknown[] }): unknown };
   skills: { register(skill: { name: string; description: string; content: string; source: 'runtime'; resourceBase: { kind: 'directory'; path: string } }): unknown };
 }
+/** Tools whose availability follows the latest decision for an Agent's conversation turn. */
+export interface TurnToolOffers { longPublish: boolean; hfpefWriting: boolean; legacyResearchReport: boolean; }
 export interface ToolExecution { agent?: { id: string; session: { id?: string; header: { cwd?: string } } }; signal: AbortSignal; }

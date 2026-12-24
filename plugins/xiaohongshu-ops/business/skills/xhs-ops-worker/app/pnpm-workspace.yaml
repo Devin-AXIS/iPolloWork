@@ -1,0 +1,5 @@
+# The same native bundle ships to all supported desktop targets.
+supportedArchitectures:
+  os: [darwin, win32, linux]
+  cpu: [arm64, x64]
+  libc: [glibc]

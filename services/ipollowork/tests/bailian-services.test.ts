@@ -36,7 +36,9 @@ test("legacy output defaults are repaired without replacing operator prices or e
   } finally { await app.close(); }
 });
 
-test("Alibaba presets retain operator choices and route third-party models with one workspace key", async () => {
+test("Alibaba presets retain operator choices and route third-party models with one workspace key", async (t) => {
+  // Exercise the dated provider fixture within its published validity window.
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 10, 20) });
   const dir = await mkdtemp(join(tmpdir(), "ipw-bailian-"));
   const app = await createService(await testConfig({ DATA_DIR: dir }));
   try {

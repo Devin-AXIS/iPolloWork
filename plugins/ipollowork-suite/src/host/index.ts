@@ -1,3 +1,4 @@
+import { workspacePaths } from '../../../_shared/workspace-path.ts'
 import { discoverMarket } from './market-discovery.ts';
 import type {} from './cloud/index.ts';
 import { z as cloudSchema } from 'zod';
@@ -67,7 +68,6 @@ import {
   type ToolCall,
   type Decision,
 } from "./management.ts";
-import * as NativeConnection from "@deepseek-ai/dsh-client-connection";
 import { createPluginToggleLimit } from "./plugin-toggle-limit.ts";
 import { readLocalizedPluginDocument } from "./plugin-document.ts";
 import { pathToFileURL } from "node:url";
@@ -76,7 +76,7 @@ export const name = "ipollowork-suite";
 export const inject = [
   "webServer",
   "connection",
-  ...("ConnectionAuthentication" in NativeConnection ? ["connection.authentication"] : []),
+  'connection:authentication',
   "credentials",
   "pluginManager",
   "profileContext",
@@ -328,7 +328,7 @@ export function apply(ctx: HostContext, input: ConfigInput): void {
           scope.tools.register(
             appDataTool(
               appData,
-              (cwd) => ctx.workspaceRegistry.list().find((item) => item.path === cwd)?.title,
+              (cwd) => workspacePaths(ctx.workspaceRegistry).find((item) => item.path === cwd)?.title,
               (session) => scope.sandboxPolicy.resolve({ session }).mode === "read-only",
             ),
           ),
@@ -337,7 +337,7 @@ export function apply(ctx: HostContext, input: ConfigInput): void {
     );
   }
   ctx.inject?.(["agents"], mountOutputContinuation);
-  ctx.inject?.(["llm", "agentDefaultModel", "sessionController", "settings", "credentials"], (scope) => {
+  ctx.inject?.(["llm", "agentDefaultModel", "modelController", "settings", "credentials"], (scope) => {
     if (!ctx.webServer.getOrigin) {
       services.modelStatus = "unsupported";
       return;

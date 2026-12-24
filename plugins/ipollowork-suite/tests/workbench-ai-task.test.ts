@@ -11,7 +11,7 @@ test('workbench tasks keep context separate, start a fresh native turn and repor
   let running = false, needsInput = false, ending = 'completed', sessionIndex = 0
   const ctx = {
     effect() {},
-    workspaceRegistry: { list: () => [workspace] },
+    workspaceRegistry: { environments: { mainDirectory: () => workspace.path }, list: () => [{...workspace, defaultEnvironmentId:'env'}] },
     webServer: { getOrigin: () => 'http://localhost' },
     agents: { get(sessionId: string) { return {
       session: { header: { cwd: workspace.path } },

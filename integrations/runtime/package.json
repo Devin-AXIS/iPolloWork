@@ -13,13 +13,14 @@
     "check:pin": "node check-pin.mjs"
   },
   "dependencies": {
-    "@deepseek-ai/dsh": "0.2.3-alpha.2"
+    "@deepseek-ai/dsh": "0.4.0-alpha.1"
   },
   "license": "SEE LICENSE IN LICENSE",
   "overrides": {
     "undici@^8.0.0": "8.12.4",
     "@modelcontextprotocol/client": "2.4.0",
     "@modelcontextprotocol/server": "2.4.0",
-    "fflate": "0.8.3"
+    "fflate": "0.8.3",
+    "cross-spawn@^7": "7.1.2"
   }
 }

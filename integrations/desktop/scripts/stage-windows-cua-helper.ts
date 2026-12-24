@@ -15,7 +15,7 @@ export async function stageWindowsCuaHelper(archive: string, root: string): Prom
   const source = join(cache, 'source')
   const output = join(cache, 'native/bin/win-x64')
   mkdirSync(source, { recursive: true })
-  cpSync(join(root, '.upstream/dsh/packages/experimental/cua-windows/native'), source, {
+  cpSync(join(root, '.upstream/dsh/packages/computer-use/cua-windows/native'), source, {
     recursive: true, filter: path => !path.split(/[\\/]/).some(part => ['bin', 'obj', '.build'].includes(part)),
   })
   execFileSync('dotnet', ['publish', join(source, 'entry/CuaWindows.csproj'), '--configuration', 'Release',

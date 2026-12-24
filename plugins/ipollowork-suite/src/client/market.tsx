@@ -38,7 +38,7 @@ export function MarketPanel({ useLabels, language, load, installation, openPacka
   const detailTitle = useRef<HTMLHeadingElement>(null)
   const returnFocus = useRef<string | null>(null)
   const cardButtons = useRef(new Map<string, HTMLButtonElement>())
-  const displayedLocale = useRef<'zh' | 'en'>()
+  const displayedLocale = useRef<'zh' | 'en' | undefined>(undefined)
   useEffect(() => {
     window.addEventListener('focus', installation.invalidate)
     return () => window.removeEventListener('focus', installation.invalidate)
@@ -157,7 +157,7 @@ function InstallButton({ action, secondary = false }: { action: InstallAction; s
 
 /** One detail template for every catalog entry; installed bundles open DSH's native page. */
 function PluginDetailPage({ item, t, titleRef, onBack, action, onOpenComponents }: {
-  item: MarketItem; t: Labels; titleRef: RefObject<HTMLHeadingElement>;
+  item: MarketItem; t: Labels; titleRef: RefObject<HTMLHeadingElement | null>;
   onBack(): void; action: InstallAction; onOpenComponents(): void;
 }) {
   const available = (value: MarketItem) => value.installed || value.providedByDsh

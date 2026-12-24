@@ -94,13 +94,13 @@ test('open article and verified supplement remain separately citable while unava
   assert.equal(job.fullTextAttempts?.[0]?.supplements?.[0]?.status, '已取得');
   type ReadTool = { execute(args: { sourceIds: string[]; blockIds: string[] }, exec: ToolExecution): Promise<{ sources: { text: string }[] }> };
   const tools = new Map<string, ReadTool>();
-  const context = { effect() {}, workspaceRegistry: { list: () => [{ id: 'w', title: 'Evidence', path }] },
+  const context = { effect() {}, workspaceRegistry: { environments: { mainDirectory: (id: string) => id }, list: () => [{ id: 'w', title: 'Evidence', sessionIds: ['fixture'], defaultEnvironmentId: path }] },
     tools: { register(tool: ReadTool & { name: string }) { tools.set(tool.name, tool); } },
   } as unknown as NativeContext;
   const signal = AbortSignal.timeout(2000);
   registerConversationTools(context, store, signal, async () => ({ job }));
   const table = await tools.get('medical_sources_read')!.execute({ sourceIds: ['S3'], blockIds: [ref!.location!.blockId] }, {
-    signal, agent: { id: 's', session: { header: { cwd: path } } },
+    signal, agent: { id: 's', session: { id: 'fixture', header: { cwd: path } } },
   });
   assert.match(table.sources[0]!.text, /Table 2 第2行[\s\S]*Weight change \| −5\.2/);
   assert.doesNotMatch(table.sources[0]!.text, /Paired reviewers/);

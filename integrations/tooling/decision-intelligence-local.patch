@@ -2,7 +2,7 @@ diff --git a/src/host.ts b/src/host.ts
 index 90389bf..61a155b 100644
 --- a/src/host.ts
 +++ b/src/host.ts
-@@ -11,6 +11,7 @@ import type {IpolloData} from './services.ts';
+@@ -11,10 +11,11 @@ import type {IpolloData} from './services.ts';
  import type {ServiceCenter} from './services.ts';
  import {publishReport} from './publish.ts';
  import {openStore,readReport,saveSessionReport} from './store.ts';
@@ -10,6 +10,11 @@ index 90389bf..61a155b 100644
  import {renderReport} from './report.ts';
 
  export const name='ipollo-decision-intelligence';
+-export const inject=['webServer','connection','connection.authentication','workspaceRegistry','skills','tools','sandboxPolicy'];
++export const inject=['webServer','connection','connection:authentication','workspaceRegistry','skills','tools','sandboxPolicy'];
+ interface Host extends Context {connection:{admit(req:IncomingMessage):{rejection:number}|{peer:{principal:{kind:string}}}}}
+ const base='/ipollo-decision-intelligence';
+ class HttpError extends Error {constructor(readonly status:number,message:string){super(message)}}
 @@ -34,9 +35,13 @@ export async function apply(ctx:Host) {
    const [template,editor,script,skill]=await Promise.all(['../viewer/report.html','../viewer/editor.html','./editor.js','../skills/decision-intelligence/SKILL.md'].map(path=>readFile(new URL(path,import.meta.url),'utf8')));
    const lifetime=new AbortController();
@@ -28,13 +33,14 @@ index 90389bf..61a155b 100644
    ctx.effect(()=>ctx.skills.register({name:'decision-intelligence',description:'研究决策问题或 PPT，建立可追溯的产业关系、驱动因素和指标图谱。',content:skill,source:'runtime',resourceBase:{kind:'directory',path:fileURLToPath(new URL('../skills/decision-intelligence/',import.meta.url))}}));
    ctx.effect(()=>ctx.tools.register(defineTool({
 @@ -49,7 +54,9 @@ export async function apply(ctx:Host) {
-       const ws=session && ctx.workspaceRegistry.list().find(w=>w.path===session.header.cwd&&w.sessionIds.includes(session.id));
+-      const ws=session && ctx.workspaceRegistry.list().find(w=>w.path===session.header.cwd&&w.sessionIds.includes(session.id));
++      const ws=session && ctx.workspaceRegistry.list().find(w=>w.sessionIds.includes(session.id));
        if(!session||!ws||ctx.workspaceRegistry.archivedSessionIds.includes(session.id)||ctx.sandboxPolicy.resolve({session}).mode==='read-only')throw Error('此会话没有保存权限');
        const app=await store(ws.id);
 -      const id=await saveSessionReport(app,session.id,args.report);
 +      const id=app
 +        ? await saveSessionReport(app,session.id,args.report)
-+        : await saveLocalReport(ws.path,session.id,args.report);
++        : await saveLocalReport(ctx.workspaceRegistry.environments.mainDirectory(ws.defaultEnvironmentId),session.id,args.report);
        return {id,title:'iPollo 决策情报',location:'当前工作区 → 右侧「决策情报」'};
      }
    })));
@@ -45,14 +51,14 @@ index 90389bf..61a155b 100644
 -      const app=await store(ws.id), id=url.searchParams.get('id')||'';
 +      const id=url.searchParams.get('id')||'';
 +      const report=async()=>{
-+        if(isLocalReport(id))return readLocalReport(ws.path,id);
++        if(isLocalReport(id))return readLocalReport(ctx.workspaceRegistry.environments.mainDirectory(ws.defaultEnvironmentId),id);
 +        const app=await store(ws.id);
 +        if(!app)throw new HttpError(503,'云端报告需要启用 iPolloWork 应用数据并登录。');
 +        return readReport(app,id);
 +      };
        if(action==='GET /reports'){
 -        const rows=await app.collection('reports').all({where:{state:'ready'},sort:'-createdAt',fields:['title']});
-+        const [local,app]=await Promise.all([listLocalReports(ws.path),store(ws.id)]);
++        const [local,app]=await Promise.all([listLocalReports(ctx.workspaceRegistry.environments.mainDirectory(ws.defaultEnvironmentId)),store(ws.id)]);
 +        const cloud=await app?.collection('reports').all({where:{state:'ready'},sort:'-createdAt',fields:['title']})??[];
 +        const rows=[...local,...cloud].sort((a,b)=>String(b.createdAt??'').localeCompare(String(a.createdAt??'')));
          return reply(res,JSON.stringify(rows.map(row=>({id:row.id,title:row.title}))));

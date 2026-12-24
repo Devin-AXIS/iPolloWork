@@ -5,7 +5,7 @@ import { choices, defaultPalette, endpoint, logoPath, maxEncodedLogo, maxLogoByt
   maxName, pluginId, validColor, type Appearance } from './model.ts';
 
 export const name = pluginId;
-export const inject = ['connection', 'connection.authentication', 'storageDomain', 'webServer'];
+export const inject = ['connection', 'connection:authentication', 'storageDomain', 'webServer'];
 
 const hex = z.string().refine(validColor).transform(color => color.toLowerCase());
 const colors = z.strictObject({ primary: hex, secondary: hex, text: hex, background: hex });

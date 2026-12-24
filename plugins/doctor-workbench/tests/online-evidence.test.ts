@@ -201,11 +201,11 @@ test('registered official search enforces native session ownership before any ou
   const j = await store.create({ workspaceId: 'w', flow: 'conversation', kind: 'patient', title: '公开说明', notes: '写公众号文章', audience: '成年人', duration: 5, sources: [] });
   await store.update('w', j.id, x => { x.sessionId = 'allowed'; x.phase = 'running'; });
   const tools = new Map<string, any>(); let calls = 0;
-  const ctx = { effect() {}, get() {}, workspaceRegistry: { list: () => [workspace] }, tools: { register(tool: any) { tools.set(tool.name, tool); } }, web: { async search() { calls++; return { sources: [{ title: '官方夹具', url: 'https://www.nhc.gov.cn/fixture' }], truncated: false }; } } } as unknown as NativeContext;
+  const ctx = { effect() {}, get() {}, workspaceRegistry: { environments: { mainDirectory: (id: string) => id }, list: () => [{ ...workspace, sessionIds: ['fixture'], defaultEnvironmentId: workspace.path }] }, tools: { register(tool: any) { tools.set(tool.name, tool); } }, web: { async search() { calls++; return { sources: [{ title: '官方夹具', url: 'https://www.nhc.gov.cn/fixture' }], truncated: false }; } } } as unknown as NativeContext;
   registerConversationTools(ctx, store, signal());
   const search = tools.get('medical_official_search');
   const args = { jobId: j.id, query: '糖尿病饮食', region: 'china', limit: 2 };
-  const execution = (id: string) => ({ agent: { id, session: { header: { cwd: path } } }, signal: signal() });
+  const execution = (id: string) => ({ agent: { id, session: { id: 'fixture', header: { cwd: path } } }, signal: signal() });
   await assert.rejects(() => search.execute(args, execution('other')), /本次任务/); assert.equal(calls, 0);
   const value = await search.execute(args, execution('allowed')); assert.equal(calls, 1); assert.equal(value.candidates.length, 1);
   assert.equal((await store.get('w', j.id)).sources.length, 0);
@@ -219,12 +219,12 @@ test('acquisition and reread return lossless JSON accepted by the native output 
   const store = new WorkbenchStore(id => id === 'w' ? workspace : undefined);
   const j = await store.create({ workspaceId: 'w', flow: 'conversation', kind: 'patient', title: '公开说明', notes: '写文章', audience: '成年人', duration: 5, sources: [] });
   await store.update('w', j.id, x => { x.sessionId = 's'; x.phase = 'running'; });
-  const ctx = { effect() {}, workspaceRegistry: { list: () => [workspace] }, tools: { register(x: any) { tools.set(x.name, x); } } } as unknown as NativeContext;
+  const ctx = { effect() {}, workspaceRegistry: { environments: { mainDirectory: (id: string) => id }, list: () => [{ ...workspace, sessionIds: ['fixture'], defaultEnvironmentId: workspace.path }] }, tools: { register(x: any) { tools.set(x.name, x); } } } as unknown as NativeContext;
   const original = globalThis.fetch;
   globalThis.fetch = (async () => new Response('<title>公开测试夹具2023年版</title><p>' + '仅验证工具返回格式。'.repeat(25) + '</p>', { headers: { 'content-type': 'text/html' } })) as typeof fetch;
   t.after(() => { globalThis.fetch = original; });
   registerConversationTools(ctx, store, signal());
-  const exec = { agent: { id: 's', session: { header: { cwd: path } } }, signal: signal() };
+  const exec = { agent: { id: 's', session: { id: 'fixture', header: { cwd: path } } }, signal: signal() };
   const acquired = await tools.get('medical_source_import').execute({ jobId: j.id, url: 'https://www.nhc.gov.cn/fixture', focus: '工具格式' }, exec);
   assert.deepEqual(JSON.parse(JSON.stringify(acquired)), acquired);
   assert.equal(acquired.sources[0].evidence.publisher, '国家卫生健康委');

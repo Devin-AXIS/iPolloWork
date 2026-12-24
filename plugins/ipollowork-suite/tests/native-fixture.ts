@@ -189,7 +189,7 @@ export const name = "ipollo-native-fixture";
 export const inject = [
   "webServer",
   "connection",
-  "connection.authentication",
+  "connection:authentication",
   "llm",
   "agents",
   "sessionController",

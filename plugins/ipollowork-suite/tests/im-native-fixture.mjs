@@ -18,7 +18,7 @@ import { WecomAppStateStore } from '../vendor/dsh-im/src/channels/wecom-app/stat
 import { BotWorkspaceStore, createBotWorkspaceScope } from '../vendor/dsh-im/src/channels/shared/bot-workspace-store.mjs';
 
 export const name = 'ipollo-im-replay';
-export const inject = ['webServer', 'connection', 'connection.authentication', 'llm', 'agents', 'sessionController', 'workspaceRegistry', 'fileUploads', 'typertGateway'];
+export const inject = ['webServer', 'connection', 'connection:authentication', 'llm', 'agents', 'sessionController', 'workspaceRegistry', 'fileUploads', 'typertGateway'];
 const requests = [];
 const delegationRequests = [];
 class MediaAdapter extends LlmAdapter {

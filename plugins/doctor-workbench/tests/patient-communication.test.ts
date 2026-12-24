@@ -70,7 +70,7 @@ test('new patient topic keeps the native conversation and old artifact but start
   const workspace = { id: 'w', title: '独立流程夹具', path };
   const tools = new Map<string, any>(); let preStep: any; let context: any;
   const ctx = {
-    workspaceRegistry: { list: () => [workspace], get: () => workspace },
+    workspaceRegistry: { environments: { mainDirectory: (id: string) => id }, list: () => [{ ...workspace, sessionIds: ['fixture'], defaultEnvironmentId: workspace.path }], get: () => workspace },
     sessionController: { create: async () => ({ sessionId: 'native-sdm' }), state: async () => ({ running: false }) },
     systemPrompt: { context(value: any) { context = value; } },
     on(_name: string, value: any) { preStep = value; }, effect() {},
@@ -79,14 +79,14 @@ test('new patient topic keeps the native conversation and old artifact but start
   const store = new WorkbenchStore(() => workspace);
   const native = new NativeWorkspaces(ctx, store, new AbortController().signal); native.register();
   const old = await native.prepare('w', 'patient', { id: 'doctor', name: '医生', preset: 'doctor' }, 'synthetic');
-  const event = (text: string, turn: number) => ({ agent: { id: 'native-sdm', session: { header: { cwd: path } } }, messages: [{ content: [{ type: 'text', text }] }], turn, step: 1, signal: new AbortController().signal });
+  const event = (text: string, turn: number) => ({ agent: { id: 'native-sdm', session: { id: 'fixture', header: { cwd: path } } }, messages: [{ content: [{ type: 'text', text }] }], turn, step: 1, signal: new AbortController().signal });
   await preStep(event('写一篇饮食公众号文章', 1), async () => {});
   await store.addSources('w', old.id, [source], 'native-sdm');
   await store.publishBrief('w', old.id, { ...draft(), title: '饮食资料流程测试' }, 0, 'assistant', 'native-sdm');
   const before = await store.artifact('w', old.id, 1, 'docx');
   await preStep(event(request, 2), async () => {});
   assert.ok(context.text({ agent: { id: 'native-sdm' } }).includes('references/shared-decision-making.md'));
-  const exec = { agent: { id: 'native-sdm', session: { header: { cwd: path } } }, signal: new AbortController().signal };
+  const exec = { agent: { id: 'native-sdm', session: { id: 'fixture', header: { cwd: path } } }, signal: new AbortController().signal };
   const current = await tools.get('medical_task_select').execute({ kind: 'patient', newTopic: true }, exec);
   const next = await store.get('w', current.jobId);
   assert.notEqual(next.id, old.id);
@@ -100,6 +100,6 @@ test('new patient topic keeps the native conversation and old artifact but start
   const unchanged = await tools.get('medical_task_select').execute({ kind: 'patient' }, exec);
   assert.equal(unchanged.jobId, next.id, 'a revision does not create another empty task');
   await assert.rejects(() => tools.get('medical_task_select').execute({ kind: 'patient', newTopic: 'yes' }, exec), /布尔/);
-  await assert.rejects(() => tools.get('medical_task_select').execute({ kind: 'patient', newTopic: true }, { ...exec, agent: { id: 'other', session: { header: { cwd: path } } } }), /医生工作台/);
+  await assert.rejects(() => tools.get('medical_task_select').execute({ kind: 'patient', newTopic: true }, { ...exec, agent: { id: 'other', session: { id: 'fixture', header: { cwd: path } } } }), /医生工作台/);
   assert.ok(conversationPrompt(next).includes('当前子场景：共同决策与患者沟通'));
 });

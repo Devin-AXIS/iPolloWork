@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { brandString } from '@deepseek-ai/dsh-brand';
 import type { ModelSelection } from '@deepseek-ai/dsh-agent';
 import type { SettingsNamespace } from '@deepseek-ai/dsh-settings';
-import type { ModelCatalog } from '@deepseek-ai/dsh-api-session-controller/types';
+import type { ModelCatalog } from '@deepseek-ai/dsh-api-settings-controller/types';
 import { initializeAccountModel, type DefaultModelServices } from '../src/host/default-model.ts';
 
 function fixture() {
@@ -18,7 +18,7 @@ function fixture() {
     settings: {describe:()=>[{ns:brandString<SettingsNamespace>('personal'),autoGenerate:false,schema:{},value:{connection:{apiKeyEnv:'PERSONAL_API_KEY'}},revision:0,applies:'live'}]},
     credentials: {describe:async ref=>{refs.push(ref);return {configured,writable:true,...(configured?{source:'env'}:{})}}},
     agentDefaultModel: { currentSelection:()=>selection, saveSelection:async next=>{selection=next;saves.push(next)} },
-    sessionController: {modelCatalog:async()=>{reads++;return {default:selection,routableProviders:groups.map(g=>g.id),groups,failures:[]}}},
+    modelController: {catalog:async()=>{reads++;return {default:selection,routableProviders:groups.map(g=>g.id),groups,failures:[]}}},
   };
   return {services,saves,refs,get reads(){return reads},setConfigured:(value:boolean)=>{configured=value},setSelection:(value:ModelSelection)=>{selection=value},clearModels:()=>{groups=[]}};
 }
@@ -34,7 +34,7 @@ test('configured personal keys and an existing account choice are never overwrit
 });
 test('no account route retains the default and unavailable routes fail without saving',async()=>{
  const f=fixture();await initializeAccountModel(f.services,[]);assert.equal(f.reads,0);
- f.clearModels();await assert.rejects(initializeAccountModel(f.services,['ipollo-channel']),{code:'session/provider-models-unavailable',message:'provider "ipollo-channel" has no available models'});assert.equal(f.saves.length,0);
+ f.clearModels();await assert.rejects(initializeAccountModel(f.services,['ipollo-channel']),{code:'models/provider-models-unavailable',message:'provider "ipollo-channel" has no available models'});assert.equal(f.saves.length,0);
 });
 
 test('cloud defaults ignore personal key configuration and select an account model',async()=>{

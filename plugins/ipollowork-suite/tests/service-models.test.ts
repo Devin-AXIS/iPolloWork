@@ -306,7 +306,7 @@ for (const [provider, id] of [['deepseek', 'deepseek-v4-pro'], ['aliyun-bailian'
   try {
     await refresh();
     const model = await ctx.llm.resolveModelInfo('ipollo-chat', id!);
-    assert.deepEqual(model.reasoning?.efforts.map(entry => entry.id), id === 'qwen3.7-plus' ? ['off', 'high'] : provider === 'deepseek' ? ['off', 'high', 'max'] : ['high', 'max']);
+    assert.deepEqual(model.reasoning?.efforts.map(entry => entry.id), id === 'qwen3.7-plus' ? ['off', 'high'] : ['off', 'high', 'max']);
     assert.equal(model.context?.contextWindow, 32768);
     const effort = id === 'qwen3.7-plus' ? 'high' : 'max';
     for await (const _chunk of ctx.llm.stream({ provider: 'ipollo-chat', model: id!, messages: [], reasoningEffort: ReasoningEffortId(effort) })) { /* Drain the gateway response to capture its request. */ }
@@ -319,6 +319,11 @@ for (const [provider, id] of [['deepseek', 'deepseek-v4-pro'], ['aliyun-bailian'
     assert.equal(failure?.reason.kind, 'error');
     if (failure?.reason.kind === 'error') assert.equal(failure.reason.failure.code, 'UNSUPPORTED_REASONING_EFFORT');
     assert.equal(request?.reasoning_effort, id === 'qwen3.7-plus' ? undefined : 'max');
+    if (provider === 'aliyun-bailian' && id === 'deepseek-v4-pro') {
+      for await (const _chunk of ctx.llm.stream({ provider: 'ipollo-chat', model: id, messages: [], reasoningEffort: ReasoningEffortId('off') })) { /* Capture the disabled mode. */ }
+      assert.equal(request?.enable_thinking, false);
+      assert.equal(request?.reasoning_effort, undefined);
+    }
   } finally { await ctx.fiber.dispose(); }
 });
 

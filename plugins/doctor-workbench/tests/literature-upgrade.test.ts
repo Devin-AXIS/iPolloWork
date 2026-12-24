@@ -206,11 +206,11 @@ test('native search saves empty, successful and failed traces only to the bound 
   const job = await store.create({ workspaceId: 'w', flow: 'conversation', kind: 'literature', title: '文献测试', notes: '仅使用公开主题', audience: '医务人员', duration: 5, sources: [] });
   await store.update('w', job.id, j => { j.sessionId = 'allowed'; j.phase = 'running'; });
   const tools = new Map<string, any>();
-  const ctx = { get: () => undefined, effect() {}, workspaceRegistry: { list: () => [workspace] }, tools: { register(tool: any) { tools.set(tool.name, tool); } } } as unknown as NativeContext;
+  const ctx = { get: () => undefined, effect() {}, workspaceRegistry: { environments: { mainDirectory: (id: string) => id }, list: () => [{ ...workspace, sessionIds: ['fixture'], defaultEnvironmentId: workspace.path }] }, tools: { register(tool: any) { tools.set(tool.name, tool); } } } as unknown as NativeContext;
   registerConversationTools(ctx, store, sig());
   const search = tools.get('medical_workbench_search');
   const args = { jobId: job.id, source: 'literature', query: 'lung cancer', limit: 1 };
-  const exec = (id: string) => ({ agent: { id, session: { header: { cwd: path } } }, signal: sig() });
+  const exec = (id: string) => ({ agent: { id, session: { id: 'fixture', header: { cwd: path } } }, signal: sig() });
   await withFetch(url => json(url.hostname === 'www.ebi.ac.uk' ? emptyEpmc : emptyPubmed), async () => {
     await assert.rejects(() => search.execute(args, exec('other')), /本次任务/);
     const value = await search.execute(args, exec('allowed')); assert.equal(value.sources.length, 0); assert.equal(value.searchTrace.query, 'lung cancer');

@@ -22,7 +22,7 @@ test('linked workspaces expose current local counts only after cloud authorizati
   })
   let localReads = 0
   const bridge = new EnterpriseService(account, {
-    workspaceRegistry:{list:()=>{localReads++; return [workspace]}},sessionQuery:{readSurface:async()=>({events:[]})},
+    workspaceRegistry:{environments:{mainDirectory:()=>path},list:()=>{localReads++; return [{...workspace, defaultEnvironmentId:'env'}]}},sessionQuery:{readSurface:async()=>({events:[]})},
   },origin)
   try {
     await linkProject(path,'https://work.ipollo.net','project')

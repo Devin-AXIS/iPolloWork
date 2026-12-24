@@ -4,11 +4,16 @@
   "private": true,
   "type": "module",
   "overrides": {
-    "glob": "14.0.2",
-    "minimatch": "11.0.1",
+    "glob": "14.0.9",
+    "minimatch": "11.0.22",
     "undici@^8.0.0": "8.12.4",
     "@modelcontextprotocol/client": "2.4.0",
     "@modelcontextprotocol/server": "2.4.0",
-    "fflate": "0.8.3"
+    "fflate": "0.8.3",
+    "html-to-text": {
+      "htmlparser2": "11.0.0"
+    },
+    "tar@^7": "8.2.0",
+    "cross-spawn@^7": "7.1.2"
   }
 }

@@ -28,6 +28,10 @@ for (const path of ['/info', '/catalog?language=zh', '/account', '/assets/client
     assert(!value.items.some(item => retired.includes(item.name)), 'An item retired from the default market is still visible')
     for (const release of releases.plugins) {
       const item = value.items.find(candidate => candidate.name === release.name)
+      if (release.upgradeOnly) {
+        assert(retired.includes(release.name) && !item, release.name)
+        continue
+      }
       assert(item?.compatible && semver.gte(item.version, release.version), release.name)
       if (item.archiveSha256) {
         assert.match(item.spec, /^https:\/\/github\.com\/Devin-AXIS\/iPolloWork\/releases\/download\//)

@@ -31,7 +31,7 @@ for (const mode of ['workspace-write', 'read-only'] as const) test(`native capab
     const agent = await harness.create(SessionId(`capability-${mode}`))
     const owner = ctx.plugin({ inject: ['tools', 'sandboxPolicy'], apply(scope: Context) { mountCapabilityTools(scope, account, 300000) } })
     await owner
-    const schemas = ctx.tools.schemas().filter(tool => tool.name.startsWith('ipollo_capab'))
+    const schemas = ctx.tools.getAll().filter(tool => tool.name.startsWith('ipollo_capab')).map(({ name, description, parameters }) => ({ name, description, parameters }))
     assert.equal(schemas.length, 4)
     assert(!JSON.stringify(schemas).includes('private-account-token'))
     const snapshot = new URL('./expected/capability-tools.schemas.json', import.meta.url)
@@ -59,6 +59,6 @@ for (const mode of ['workspace-write', 'read-only'] as const) test(`native capab
     const invalid = await invoke('ipollo_capability_describe', { capability: '' })
     assert.equal(invalid.error?.info?.code, 'INVALID_ARGS')
     await owner.dispose()
-    assert(!ctx.tools.schemas().some(tool => tool.name.startsWith('ipollo_capab')))
+    assert(!ctx.tools.getAll().some(tool => tool.name.startsWith('ipollo_capab')))
   } finally { await ctx.fiber.dispose() }
 })

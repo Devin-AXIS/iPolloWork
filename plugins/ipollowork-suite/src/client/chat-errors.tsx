@@ -64,7 +64,7 @@ const category = new Map<string, keyof typeof copy>([
   ['IPW_MODEL_REQUEST_TOO_LARGE', 'input'], ['HTTP_413', 'input'],
   ['TIMEOUT', 'timeout'], ['HTTP_408', 'timeout'], ['HTTP_504', 'timeout'],
   ['TRANSPORT', 'network'], ['STREAM_CLOSED', 'network'],
-  ['SERVER', 'service'], ['EMPTY_RESPONSE', 'service'], ['MALFORMED_RESPONSE', 'malformed'],
+  ['SERVER', 'service'], ['EMPTY_RESPONSE', 'service'], ['MALFORMED_RESPONSE', 'malformed'], ['INVALID_TOOL_ARGUMENTS', 'malformed'],
   ['IPW_SERVICE_UNAVAILABLE', 'service'], ['IPW_MODEL_REGISTRATION_FAILED', 'service'],
   ['SERVICE_DRAINING', 'draining'], ['SERVICE_BUSY', 'gatewayBusy'], ['SERVICE_QUEUE_TIMEOUT', 'queueTimeout'],
   ['IPW_INVALID_RESPONSE', 'gatewayResponse'],
