@@ -46,7 +46,7 @@ export async function verifyInstalledCore(invoke, home, output) {
     evidence.projectOpened = true
     const sessionId = await rpc('session/create', { workspaceId }, 'value.sessionId')
     assert.ok(sessionId)
-    assert.equal(await rpc('session/page', { address: { kind: 'session', sessionId } }, 'Array.isArray(value.records)'), true)
+    assert.equal(await rpc('session/events', { address: { kind: 'session', sessionId } }, 'Array.isArray(value.records)'), true)
     evidence.sessionOpened = true
     await waitFor(() => rpc('models/catalog', undefined, `value.groups?.some(group => group.id === ${JSON.stringify(testProvider)}
       && group.models?.some(model => model.id === ${JSON.stringify(testModel)}))`),
@@ -56,7 +56,7 @@ export async function verifyInstalledCore(invoke, home, output) {
       content: [{ type: 'text', text: 'In one short English sentence, say hello to the iPolloWork test team.' }],
     }, 'value.accepted')
     assert.equal(accepted, true)
-    await waitFor(() => rpc('session/page', { address: { kind: 'session', sessionId } }, `(() => {
+    await waitFor(() => rpc('session/events', { address: { kind: 'session', sessionId } }, `(() => {
       function assistantText(node) {
         if (!node || typeof node !== 'object') return false
         if (node.role === 'assistant' && (typeof node.content === 'string' && node.content.trim() ||

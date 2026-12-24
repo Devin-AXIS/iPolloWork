@@ -68,7 +68,7 @@ jobs:
       matrix:
         target: ${{ fromJSON(inputs.acceptance_scope == 'windows' && '["win-x64"]' || (inputs.acceptance_scope == 'legacy-arm64' || inputs.acceptance_scope == 'upgrade-arm64') && '["mac-arm64"]' || startsWith(inputs.acceptance_scope, 'mac-') && format('["{0}"]', inputs.acceptance_scope) || inputs.acceptance_scope == 'macos' && '["mac-arm64","mac-x64"]' || '["win-x64","mac-arm64","mac-x64"]') }}
         baseline: ${{ fromJSON(inputs.acceptance_scope == 'legacy-arm64' && '["1.0.10"]' || '["1.0.23","1.0.10"]') }}
-    runs-on: ${{ matrix.target == 'win-x64' && 'windows-2025' || matrix.target == 'mac-arm64' && 'macos-26' || 'macos-15-intel' }}
+    runs-on: ${{ matrix.target == 'win-x64' && 'windows-2025' || matrix.target == 'mac-arm64' && inputs.macos_arm_runner || 'macos-15-intel' }}
     timeout-minutes: 35
     permissions:
       contents: write
@@ -90,7 +90,7 @@ jobs:
 
   readonly-mac-update:
     if: inputs.exact_release_acceptance && inputs.release_tag == 'v1.0.25' && startsWith(inputs.acceptance_scope, 'mac-')
-    runs-on: ${{ inputs.acceptance_scope == 'mac-arm64' && 'macos-26' || 'macos-15-intel' }}
+    runs-on: ${{ inputs.acceptance_scope == 'mac-arm64' && inputs.macos_arm_runner || 'macos-15-intel' }}
     timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
@@ -114,7 +114,7 @@ jobs:
       fail-fast: false
       matrix:
         target: ${{ fromJSON((inputs.acceptance_scope == 'windows' || inputs.acceptance_scope == 'model' || inputs.acceptance_scope == 'core-win') && '["win-x64"]' || inputs.acceptance_scope == 'core-arm64' && '["mac-arm64"]' || inputs.acceptance_scope == 'core-x64' && '["mac-x64"]' || startsWith(inputs.acceptance_scope, 'mac-') && format('["{0}"]', inputs.acceptance_scope) || '["win-x64","mac-arm64","mac-x64"]') }}
-    runs-on: ${{ matrix.target == 'win-x64' && 'windows-2025' || matrix.target == 'mac-arm64' && 'macos-26' || 'macos-15-intel' }}
+    runs-on: ${{ matrix.target == 'win-x64' && 'windows-2025' || matrix.target == 'mac-arm64' && inputs.macos_arm_runner || 'macos-15-intel' }}
     timeout-minutes: 30
     permissions:
       contents: write
@@ -192,7 +192,7 @@ jobs:
       fail-fast: false
       matrix:
         target: ${{ fromJSON((inputs.acceptance_scope == 'windows' || inputs.acceptance_scope == 'mcp-win') && '["win-x64"]' || startsWith(inputs.acceptance_scope, 'mac-') && format('["{0}"]', inputs.acceptance_scope) || '["win-x64","mac-arm64","mac-x64"]') }}
-    runs-on: ${{ matrix.target == 'win-x64' && 'windows-2025' || matrix.target == 'mac-arm64' && 'macos-26' || 'macos-15-intel' }}
+    runs-on: ${{ matrix.target == 'win-x64' && 'windows-2025' || matrix.target == 'mac-arm64' && inputs.macos_arm_runner || 'macos-15-intel' }}
     timeout-minutes: 25
     permissions:
       contents: write
@@ -218,7 +218,7 @@ jobs:
       fail-fast: false
       matrix:
         target: ${{ fromJSON((inputs.acceptance_scope == 'windows' || inputs.acceptance_scope == 'recovery-win') && '["win-x64"]' || inputs.acceptance_scope == 'recovery-arm64' && '["mac-arm64"]' || inputs.acceptance_scope == 'recovery-x64' && '["mac-x64"]' || startsWith(inputs.acceptance_scope, 'mac-') && format('["{0}"]', inputs.acceptance_scope) || format('[{0}{1}]', inputs.windows && '"win-x64",' || '', inputs.macos_target == 'both' && '"mac-arm64","mac-x64"' || format('"{0}"', inputs.macos_target))) }}
-    runs-on: ${{ matrix.target == 'win-x64' && 'windows-2025' || matrix.target == 'mac-arm64' && 'macos-26' || 'macos-15-intel' }}
+    runs-on: ${{ matrix.target == 'win-x64' && 'windows-2025' || matrix.target == 'mac-arm64' && inputs.macos_arm_runner || 'macos-15-intel' }}
     timeout-minutes: 30
     permissions:
       contents: write

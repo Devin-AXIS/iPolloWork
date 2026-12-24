@@ -358,7 +358,7 @@ try {
   const { sessionId } = await workspaceRpc(first.page, 'session/create', { workspaceId: workspace.workspaceId })
   assert.ok(sessionId)
   const sessionAddress = { address: { kind: 'session', sessionId } }
-  assert.ok(Array.isArray((await workspaceRpc(first.page, 'session/page', sessionAddress)).records))
+  assert.ok(Array.isArray((await workspaceRpc(first.page, recovery ? 'session/events' : 'session/page', sessionAddress)).records))
   record('existing-project-and-session-created', { workspaceId: workspace.workspaceId, sessionId })
   await first.shell(`setTimeout(() => process.getBuiltinModule('module').createRequire(process.execPath)('electron').app.exit(0), 150); undefined`)
   await waitFor(() => old.exitCode !== null || old.signalCode !== null, 'Could not close the initial application')
@@ -692,7 +692,7 @@ export function apply() { writeFileSync(${JSON.stringify(disabledMarker)}, 'true
     await waitFor(() => installedPids().length === 0, 'The updated application did not stop before data verification')
     const reopened = await launch('candidate-previous-session')
     await waitFor(() => journalIncludes(old.pid, 'workspace-ready'), 'The updated Host did not finish starting before opening the saved session', 120_000)
-    assert.ok(Array.isArray((await workspaceRpc(reopened.page, 'session/page', sessionAddress)).records))
+    assert.ok(Array.isArray((await workspaceRpc(reopened.page, 'session/events', sessionAddress)).records))
     assert.equal(await readFile(projectFile, 'utf8'), 'Saved before the 1.0.25 upgrade\n')
     record('previous-project-and-session-reopened', { sessionId })
     if (!windows) run('/usr/bin/codesign', ['--verify', '--deep', '--strict', bundle])
