@@ -88,7 +88,7 @@ const WITHHELD_RESPONSE_HEADERS = [
 const PLUGIN_BUNDLE_PATH = /^\/plugins\//u
 const SHARE_AUTHORIZATION_PATHS = new Set([
   '/api/liveshare.ownerLoginStart',
-  '/api/liveshare.ownerLoginRedeem',
+  '/api/liveshare.ownerLoginStatus',
 ])
 
 /**
