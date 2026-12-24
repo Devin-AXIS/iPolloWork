@@ -42,14 +42,204 @@ on:
         type: choice
         options: [iPollo-windows-x64, website-linux-x64, iPollo-mac-arm64, iPollo-mac-x64]
         default: iPollo-windows-x64
+      exact_release_acceptance:
+        description: Exercise existing release assets on disposable machines
+        type: boolean
+        default: false
+      acceptance_scope:
+        description: Select the operating systems or checks to rerun
+        type: choice
+        options: [all, upgrade, upgrade-arm64, windows, macos, mac-arm64, mac-x64, accounts, mcp, mcp-win, model, recovery, recovery-win, recovery-arm64, recovery-x64, core-win, core-arm64, core-x64, legacy-arm64]
+        default: all
+env:
+  IPOLLO_QA_CANDIDATE_TAG: ${{ inputs.release_tag }}
+  IPOLLO_QA_CANDIDATE_COMMIT: ${{ inputs.source_ref }}
 permissions:
   actions: read
   contents: write
 concurrency:
-  group: ipollo-release-packages-${{ inputs.release_tag }}
+  group: ipollo-release-packages-${{ inputs.release_tag }}${{ inputs.exact_release_acceptance && format('-qa-{0}', inputs.acceptance_scope) || '' }}
   cancel-in-progress: false
 jobs:
+  installed-upgrade:
+    if: inputs.exact_release_acceptance && !startsWith(inputs.acceptance_scope, 'core-') && inputs.release_tag == 'v1.0.25' && inputs.acceptance_scope != 'accounts' && !startsWith(inputs.acceptance_scope, 'mcp') && inputs.acceptance_scope != 'model' && !startsWith(inputs.acceptance_scope, 'recovery')
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(inputs.acceptance_scope == 'windows' && '["win-x64"]' || (inputs.acceptance_scope == 'legacy-arm64' || inputs.acceptance_scope == 'upgrade-arm64') && '["mac-arm64"]' || startsWith(inputs.acceptance_scope, 'mac-') && format('["{0}"]', inputs.acceptance_scope) || inputs.acceptance_scope == 'macos' && '["mac-arm64","mac-x64"]' || '["win-x64","mac-arm64","mac-x64"]') }}
+        baseline: ${{ fromJSON(inputs.acceptance_scope == 'legacy-arm64' && '["1.0.10"]' || '["1.0.23","1.0.10"]') }}
+    runs-on: ${{ matrix.target == 'win-x64' && 'windows-2025' || matrix.target == 'mac-arm64' && 'macos-26' || 'macos-15-intel' }}
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DSH_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Upgrade the installed desktop application from official release bytes
+        run: node integrations/desktop/scripts/verify-public-release-upgrade.mjs "${{ matrix.target }}" "${{ matrix.baseline }}" "${{ runner.temp }}/ipollo-acceptance" acceptance-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: upgrade-${{ matrix.target }}-from-${{ matrix.baseline }}
+          path: acceptance-evidence/
+
+  readonly-mac-update:
+    if: inputs.exact_release_acceptance && inputs.release_tag == 'v1.0.25' && startsWith(inputs.acceptance_scope, 'mac-')
+    runs-on: ${{ inputs.acceptance_scope == 'mac-arm64' && 'macos-26' || 'macos-15-intel' }}
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DSH_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Move and reopen the signed candidate from a read-only DMG
+        run: node integrations/desktop/scripts/verify-public-release-upgrade.mjs "${{ inputs.acceptance_scope }}" read-only "${{ runner.temp }}/ipollo-read-only" acceptance-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: read-only-${{ inputs.acceptance_scope }}
+          path: acceptance-evidence/
+
+  release-account:
+    if: inputs.exact_release_acceptance && inputs.release_tag == 'v1.0.25' && !startsWith(inputs.acceptance_scope, 'upgrade') && inputs.acceptance_scope != 'macos' && !startsWith(inputs.acceptance_scope, 'mcp') && !startsWith(inputs.acceptance_scope, 'recovery') && inputs.acceptance_scope != 'legacy-arm64'
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON((inputs.acceptance_scope == 'windows' || inputs.acceptance_scope == 'model' || inputs.acceptance_scope == 'core-win') && '["win-x64"]' || inputs.acceptance_scope == 'core-arm64' && '["mac-arm64"]' || inputs.acceptance_scope == 'core-x64' && '["mac-x64"]' || startsWith(inputs.acceptance_scope, 'mac-') && format('["{0}"]', inputs.acceptance_scope) || '["win-x64","mac-arm64","mac-x64"]') }}
+    runs-on: ${{ matrix.target == 'win-x64' && 'windows-2025' || matrix.target == 'mac-arm64' && 'macos-26' || 'macos-15-intel' }}
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DSH_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Prepare the pinned YAML parser for the account smoke test
+        shell: bash
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ipollo-acceptance-deps" --no-audit --no-fund --ignore-scripts yaml@2.9.0
+          mkdir -p integrations/desktop/node_modules
+          cp -R "$RUNNER_TEMP/ipollo-acceptance-deps/node_modules/yaml" integrations/desktop/node_modules/yaml
+      - name: Prepare a pinned local inference server for the Mac workspace test
+        if: matrix.target != 'win-x64' && (inputs.acceptance_scope == 'all' || startsWith(inputs.acceptance_scope, 'core-') || startsWith(inputs.acceptance_scope, 'mac-'))
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/ipollo-qa-inference"
+          mkdir -p "$root"
+          arch="${TARGET#mac-}"
+          case "$arch" in
+            arm64) sha=7f643b4d35803ccc69270302f3368d9e8a40f56f74ef5a266e6f686d9dc7d3c6 ;;
+            x64) sha=08824b35d82994979835fc40bf07ebd03a903866cba76440848e8f52f6bd03e6 ;;
+            *) exit 1 ;;
+          esac
+          curl --fail --location --silent --show-error --retry 4 --max-time 120 \
+            "https://github.com/ggml-org/llama.cpp/releases/download/b12248/llama-b12248-bin-macos-$arch.tar.gz" -o "$root/server.tgz"
+          printf '%s  %s\n' "$sha" "$root/server.tgz" | shasum -a 256 --check
+          tar -xzf "$root/server.tgz" -C "$root"
+          binary=$(find "$root" -type f -name llama-server -print -quit)
+          test -n "$binary" && test -x "$binary"
+          curl --fail --location --silent --show-error --retry 4 --max-time 120 \
+            'https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/09816acd5d99df7be770d85ea30822623dab342c/SmolLM2-135M-Instruct-Q4_K_M.gguf' -o "$root/model.gguf"
+          printf '%s  %s\n' 2e8040ceae7815abe0dcb3540b9995eaa1fa0d2ca9e797d0a635ae4433c68c2d "$root/model.gguf" | shasum -a 256 --check
+          printf 'IPOLLO_QA_LLAMA_BINARY=%s\nIPOLLO_QA_LLAMA_MODEL=%s\n' "$binary" "$root/model.gguf" >> "$GITHUB_ENV"
+      - name: Prepare the pinned Windows local inference server
+        if: matrix.target == 'win-x64' && (inputs.acceptance_scope == 'all' || inputs.acceptance_scope == 'core-win' || inputs.acceptance_scope == 'windows')
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'ipollo-qa-inference'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+          $archive = Join-Path $root 'server.zip'
+          $model = Join-Path $root 'model.gguf'
+          curl.exe --fail --location --silent --show-error --retry 4 --max-time 120 'https://github.com/ggml-org/llama.cpp/releases/download/b12248/llama-b12248-bin-win-cpu-x64.zip' -o $archive
+          if ($LASTEXITCODE -ne 0 -or (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne 'bb306bfd390f8782c0acaba490505d12f07392791b48f1dd039387a5bacf1181') { throw 'Windows local inference package checksum mismatch' }
+          Expand-Archive -LiteralPath $archive -DestinationPath $root
+          $binary = Get-ChildItem -LiteralPath $root -Filter llama-server.exe -File -Recurse | Select-Object -First 1 -ExpandProperty FullName
+          if (!$binary) { throw 'Windows local inference executable not found' }
+          curl.exe --fail --location --silent --show-error --retry 4 --max-time 120 'https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/09816acd5d99df7be770d85ea30822623dab342c/SmolLM2-135M-Instruct-Q4_K_M.gguf' -o $model
+          if ($LASTEXITCODE -ne 0 -or (Get-FileHash -LiteralPath $model -Algorithm SHA256).Hash -ne '2e8040ceae7815abe0dcb3540b9995eaa1fa0d2ca9e797d0a635ae4433c68c2d') { throw 'Local QA model checksum mismatch' }
+          "IPOLLO_QA_LLAMA_BINARY=$binary" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "IPOLLO_QA_LLAMA_MODEL=$model" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Check the exact installed candidate and a real QA account
+        env:
+          IPOLLO_TEST_REAL_MODEL: ${{ inputs.acceptance_scope == 'model' && '1' || '0' }}
+          IPOLLO_TEST_DESKTOP_CORE: ${{ (inputs.acceptance_scope == 'all' || inputs.acceptance_scope == 'windows' || startsWith(inputs.acceptance_scope, 'core-') || startsWith(inputs.acceptance_scope, 'mac-')) && '1' || '0' }}
+        run: node integrations/desktop/scripts/verify-public-release-upgrade.mjs "${{ matrix.target }}" account "${{ runner.temp }}/ipollo-acceptance" acceptance-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: account-${{ matrix.target }}
+          path: acceptance-evidence/
+
+  packaged-mcp:
+    if: inputs.exact_release_acceptance && inputs.release_tag == 'v1.0.25' && (inputs.acceptance_scope == 'all' || inputs.acceptance_scope == 'windows' || startsWith(inputs.acceptance_scope, 'mcp') || startsWith(inputs.acceptance_scope, 'mac-'))
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON((inputs.acceptance_scope == 'windows' || inputs.acceptance_scope == 'mcp-win') && '["win-x64"]' || startsWith(inputs.acceptance_scope, 'mac-') && format('["{0}"]', inputs.acceptance_scope) || '["win-x64","mac-arm64","mac-x64"]') }}
+    runs-on: ${{ matrix.target == 'win-x64' && 'windows-2025' || matrix.target == 'mac-arm64' && 'macos-26' || 'macos-15-intel' }}
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DSH_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Call the external MCP tool through the exact packaged DSH
+        run: node integrations/desktop/scripts/verify-public-release-upgrade.mjs "${{ matrix.target }}" mcp "${{ runner.temp }}/ipollo-acceptance" acceptance-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mcp-${{ matrix.target }}
+          path: acceptance-evidence/
+
+  installed-recovery:
+    if: inputs.exact_release_acceptance && inputs.release_tag == 'v1.0.25' && (inputs.acceptance_scope == 'all' || inputs.acceptance_scope == 'windows' || startsWith(inputs.acceptance_scope, 'recovery') || startsWith(inputs.acceptance_scope, 'mac-'))
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON((inputs.acceptance_scope == 'windows' || inputs.acceptance_scope == 'recovery-win') && '["win-x64"]' || inputs.acceptance_scope == 'recovery-arm64' && '["mac-arm64"]' || inputs.acceptance_scope == 'recovery-x64' && '["mac-x64"]' || startsWith(inputs.acceptance_scope, 'mac-') && format('["{0}"]', inputs.acceptance_scope) || format('[{0}{1}]', inputs.windows && '"win-x64",' || '', inputs.macos_target == 'both' && '"mac-arm64","mac-x64"' || format('"{0}"', inputs.macos_target))) }}
+    runs-on: ${{ matrix.target == 'win-x64' && 'windows-2025' || matrix.target == 'mac-arm64' && 'macos-26' || 'macos-15-intel' }}
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DSH_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Recover an interrupted download with the installed candidate
+        run: node integrations/desktop/scripts/verify-public-release-upgrade.mjs "${{ matrix.target }}" recovery "${{ runner.temp }}/ipollo-recovery" acceptance-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recovery-${{ matrix.target }}
+          path: acceptance-evidence/
+
   release:
+    if: ${{ !inputs.exact_release_acceptance }}
     runs-on: ubuntu-latest
     outputs:
       source: ${{ steps.release.outputs.source }}

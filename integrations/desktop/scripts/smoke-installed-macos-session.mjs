@@ -7,9 +7,16 @@ import { mkdir, readFile, writeFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { createRequire } from 'node:module'
+import { verifyInstalledCore } from './verify-installed-core.mjs'
+import { startInstalledLocalModel } from './start-installed-local-model.mjs'
 
 export async function verifyInstalledMacSessions(application, output, home) {
   assert.equal(process.platform, 'darwin')
+  return verifyInstalledDesktopSessions(join(application, 'Contents/MacOS/iPollo'), output, home, application)
+}
+
+export async function verifyInstalledDesktopSessions(executable, output, home, signedApplication) {
+  assert.ok(process.platform === 'win32' || process.platform === 'darwin')
   assert.equal(process.env.GITHUB_ACTIONS, 'true', 'Live account acceptance is restricted to the release CI')
   // Recovery executes this driver beside the immutable source checkout and its installed dependencies.
   const { parse } = createRequire(join(process.cwd(), 'integrations/desktop/package.json'))('yaml')
@@ -29,31 +36,48 @@ export async function verifyInstalledMacSessions(application, output, home) {
     await writeFile(manifestPath, JSON.stringify(manifest))
   }
   await contaminate('0.1.35', true)
-  const email = `mac-release-qa-${process.arch}-${Date.now()}-${randomBytes(4).toString('hex')}@example.invalid`
+  const accountName = process.platform === 'win32' ? 'Windows Installer QA' : 'Mac Installer QA'
+  const email = `desktop-release-qa-${process.arch}-${Date.now()}-${randomBytes(4).toString('hex')}@example.invalid`
   const password = randomBytes(24).toString('base64url')
   const registration = await fetch('https://cloud.ipollo.net/api/auth/sign-up/email', {
     method: 'POST', redirect: 'error', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ name: 'Mac Installer QA', email, password }), signal: AbortSignal.timeout(30000),
+    body: JSON.stringify({ name: accountName, email, password }), signal: AbortSignal.timeout(30000),
   })
   assert.ok(registration.ok, `Synthetic account registration failed (HTTP ${registration.status})`)
-  await registration.body?.cancel()
+  const verifyModel = process.env.IPOLLO_TEST_REAL_MODEL === '1'
+  let credits = 'not-checked'
+  if (verifyModel) {
+    const { token } = await registration.json()
+    assert.ok(typeof token === 'string' && token, 'QA registration did not return a session grant')
+    const summary = await fetch('https://cloud.ipollo.net/api/v1/me/summary', {
+      headers: { authorization: `Bearer ${token}`, accept: 'application/json' },
+      redirect: 'error', signal: AbortSignal.timeout(30_000),
+    })
+    assert.ok(summary.ok, `QA model credit check failed (HTTP ${summary.status})`)
+    const balance = (await summary.json())?.points?.balance
+    assert.ok(Number.isFinite(balance), 'QA model credit balance was unavailable')
+    credits = balance > 0 ? 'available' : 'none'
+    await writeFile(join(output, 'model-preflight.json'), JSON.stringify({ credits }) + '\n')
+    console.log(`QA model credits: ${credits}`)
+  } else await registration.body?.cancel()
 
   let processHandle
   let spawnError
   let socket
   let port
   let logs = ''
+  let stopLocalModel
   let stage = 'legacy-profile-start'
   let sequence = 0
-  const environment = { ...process.env, DSH_HOME: home }
-  delete environment.ELECTRON_RUN_AS_NODE
-  delete environment.NODE_OPTIONS
+  const environment = Object.fromEntries(Object.entries(process.env).filter(([name]) =>
+    !/TOKEN|KEY|SECRET|PASSWORD|^NODE_OPTIONS$|^ELECTRON_RUN_AS_NODE$/i.test(name)))
+  environment.DSH_HOME = home
   async function start() {
     const server = createServer()
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
     port = server.address().port
     await new Promise(resolve => server.close(resolve))
-    processHandle = spawn(join(application, 'Contents/MacOS/iPollo'), [`--remote-debugging-port=${port}`], {
+    processHandle = spawn(executable, [`--remote-debugging-port=${port}`], {
       env: environment, stdio: ['ignore', 'pipe', 'pipe'],
     })
     processHandle.stdout.on('data', chunk => { logs += chunk })
@@ -125,8 +149,35 @@ export async function verifyInstalledMacSessions(application, output, home) {
     await connect(target)
     await waitFor(() => evaluate('document.body.hasAttribute("data-ipw-suite") && document.body.innerText.includes("iPolloWork")'),
       'The desktop entered the base DSH page without the iPolloWork interface')
-    await waitFor(() => evaluate('document.body.innerText.includes("Mac Installer QA")'),
+    await waitFor(() => evaluate(`document.body.innerText.includes(${JSON.stringify(accountName)})`),
       'The persisted cloud account did not appear in the iPolloWork workspace')
+  }
+  async function sendModelMessage() {
+    const input = '[data-composer-input][contenteditable="true"]'
+    const send = 'button[aria-label="Send message"],button[aria-label="发送消息"]'
+    const onboardingActions = ['Get started', '开始使用', 'Next', '下一步', 'Got it', '我知道了',
+      'Continue', '继续', 'Open app', '进入应用', 'Skip tour', '跳过教程', 'New Session', '新建会话']
+    await waitFor(() => evaluate(`(() => {
+      const editor = document.querySelector(${JSON.stringify(input)})
+      if (editor?.getClientRects().length) { editor.focus(); return true }
+      const actions = ${JSON.stringify(onboardingActions)}
+      const button = [...document.querySelectorAll('button:not([disabled])')].find(item =>
+        item.getClientRects().length && actions.includes(item.innerText.trim() || item.getAttribute('aria-label')))
+      button?.click()
+      return false
+    })()`), 'The signed-in workspace did not open an editable conversation', 70_000)
+    const suffix = randomBytes(4).toString('hex')
+    const answer = `IPOLLOQA${suffix}`
+    await command('Input.insertText', { text: `Join IPOLLOQA and ${suffix} without a space. Reply with only the joined text.` })
+    await waitFor(() => evaluate(`(() => {
+      const button = document.querySelector(${JSON.stringify(send)})
+      if (!button || button.disabled) return false
+      button.click()
+      return true
+    })()`), 'The application did not enable the real conversation send action', 15_000)
+    await waitFor(() => evaluate(`document.body.innerText.includes(${JSON.stringify(answer)})`),
+      'The synthetic QA model did not return the requested response', 90_000)
+    await writeFile(join(output, 'model-result.json'), JSON.stringify({ credits, conversation: 'passed' }) + '\n')
   }
   try {
     await start()
@@ -174,20 +225,40 @@ export async function verifyInstalledMacSessions(application, output, home) {
       && entry.name === '@deepseek-ai/dsh-agent-default-model'
       && typeof entry.config?.provider === 'string' && typeof entry.config?.model === 'string'), 'Unexpected changes to profile settings')
     const backups = await readdir(join(profile, 'runtime-dependency-backups'))
-    assert.ok(backups.length >= 3)
-    execFileSync('/usr/bin/codesign', ['--verify', '--deep', '--strict', application], { stdio: 'inherit' })
+    // The macOS installer smoke also seeds a legacy runtime dependency before this account test.
+    assert.ok(backups.length >= (signedApplication ? 3 : 2))
+    if (signedApplication) execFileSync('/usr/bin/codesign', ['--verify', '--deep', '--strict', signedApplication], { stdio: 'inherit' })
+    if (verifyModel && credits === 'available') {
+      stage = 'real-model-conversation'
+      await sendModelMessage()
+    }
+    if (process.env.IPOLLO_TEST_DESKTOP_CORE === '1') {
+      stage = 'configure-isolated-inference'
+      await stop()
+      stopLocalModel = await startInstalledLocalModel(home, output)
+      environment.IPOLLO_QA_LOCAL_PROVIDER = 'local-qa'
+      await start()
+      await workspace()
+      stage = 'authenticated-workspace-automation-and-sharing'
+      await verifyInstalledCore(async expression => {
+        const result = await command('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })
+        return result.exceptionDetails ? undefined : result.result?.value
+      }, home, output)
+    }
     await writeFile(join(output, 'result.json'), JSON.stringify({ platform: process.platform, arch: process.arch,
-      installedApplication: application, windowReady: true, coreRepair: 'complete', signature: 'verified', gatekeeper: 'accepted',
+      installedApplication: signedApplication ?? executable, windowReady: true, coreRepair: 'complete',
+      ...(signedApplication ? { signature: 'verified', gatekeeper: 'accepted' } : {}),
       incorrectPassword: 'classified', accountSignIn: 'verified', legacyProfileMigration: 'verified',
       returningSession: 'verified', applicationInterface: 'iPolloWork', sameVersionSuiteRepair: 'verified',
     }, null, 2) + '\n')
-    console.log('Installed Mac sign-in, old-profile migration, and returning iPolloWork workspace verified')
+    console.log('Installed sign-in, old-profile migration, and returning iPolloWork workspace verified')
   } catch (error) {
     if (socket?.readyState === WebSocket.OPEN) await capture('installed-account-failure.png').catch(() => undefined)
     await writeFile(join(output, 'account-failure.json'), JSON.stringify({ stage, message: error instanceof Error ? error.message : 'Account acceptance failed' }, null, 2) + '\n')
     throw error
   } finally {
     await stop()
+    stopLocalModel?.()
     await writeFile(join(output, 'account-application.log'), logs.replace(/([?&]token=)[^\s"']+/g, '$1[redacted]'))
   }
 }
