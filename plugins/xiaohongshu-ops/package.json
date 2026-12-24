@@ -1,12 +1,12 @@
 {
   "name": "@ipollo/dsh-xiaohongshu-ops",
-  "version": "1.0.6",
+  "version": "1.0.8",
   "description": "管理小红书本地账号记录、草稿、素材与运营任务。",
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",
   "engines": {
     "node": "^24.22.3 || >=26.13.1",
-    "dsh": "0.2.3-alpha.2"
+    "dsh": "0.4.0-alpha.1"
   },
   "exports": {
     ".": "./lib/host.js",
@@ -49,15 +49,15 @@
   },
   "icon": "./icon.svg",
   "peerDependencies": {
-    "@deepseek-ai/cordis": "4.2.0-alpha.1",
-    "@deepseek-ai/dsh-tools": "0.2.3-alpha.2",
-    "@deepseek-ai/dsh-credentials": "0.2.3-alpha.2",
-    "@deepseek-ai/dsh-llm": "0.2.3-alpha.2"
+    "@deepseek-ai/cordis": "4.2.2-alpha.3",
+    "@deepseek-ai/dsh-tools": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-credentials": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-llm": "0.4.0-alpha.1"
   },
   "os": [
-    "win32"
+    "darwin"
   ],
   "cpu": [
-    "x64"
+    "arm64"
   ]
 }

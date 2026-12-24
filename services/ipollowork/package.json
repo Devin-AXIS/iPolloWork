@@ -1,6 +1,6 @@
 {
   "name": "@ipollo/work-services",
-  "version": "0.1.19",
+  "version": "0.1.20",
   "private": true,
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",
@@ -31,7 +31,7 @@
     "ali-oss": "6.23.0",
     "alipay-sdk": "4.14.0",
     "better-auth": "1.7.23",
-    "hono": "4.13.18",
+    "hono": "4.13.28",
     "pg": "^8.23.1",
     "semver": "^7.8.6",
     "stripe": "23.1.0",
@@ -39,7 +39,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-experimental-liveshare-protocol": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-experimental-liveshare-protocol": "0.4.0-alpha.1",
     "@types/ali-oss": "6.23.3",
     "@types/node": "24.10.1",
     "@types/pg": "^8.23.1",
@@ -54,7 +54,7 @@
     "tsx": "4.20.6",
     "typescript": "5.9.3",
     "vite": "8.3.8",
-    "@deepseek-ai/cordis": "4.2.0-alpha.1"
+    "@deepseek-ai/cordis": "4.2.2-alpha.3"
   },
   "overrides": {
     "alipay-sdk": {

@@ -859,7 +859,8 @@ async function main(): Promise<void> {
     : { kind: 'ready', channel: fixedChannel }
   const initialChannel = await loadChannel()
   channelState = { channel: initialChannel.kind === 'ready' ? initialChannel.channel : null,
-    packagedChannel, changing: false,
+    // iPolloWork has always offered its Nightly feed without the native five-click unlock.
+    unlocked: true, changing: false,
     ...(initialChannel.kind === 'error' ? { error: configurationFailure(initialChannel.error) } : {}) }
   const updateChannel = initialChannel.kind === 'ready' ? initialChannel.channel : packagedChannel
   const inspectPlugins = () => inspectPluginUpdate(paths.profile, resources.dsh, updates.targetPluginCompatibility)
@@ -1173,8 +1174,10 @@ async function main(): Promise<void> {
   let channelRequests = 0
   ipcMain.handle(DESKTOP_IPC.updatesChannelSet, async (event, channel: unknown): Promise<DesktopChannelChangeResult> => {
     assertProductSender(event)
-    if (!isDesktopUpdateChannel(channel)) throw new Error('desktop update: unsupported channel')
     if (channelState === undefined) throw new Error('desktop update: settings are not initialized')
+    // DSH 0.2.3-alpha.3 always lists Development; iPolloWork publishes no Development feed.
+    if (channel === 'develop') return { kind: 'failed', state: channelState, reason: 'apply' }
+    if (!isDesktopUpdateChannel(channel)) throw new Error('desktop update: unsupported channel')
     if (fixedChannel !== undefined) {
       return channel === fixedChannel
         ? { kind: 'unchanged', state: channelState }
@@ -1187,13 +1190,13 @@ async function main(): Promise<void> {
         try { await channelSettings.save(channel) } catch (error) {
           if (channelSaveFailure(error) === 'uncertain') {
             updates.suspendConfiguration('desktop update: settings save outcome is unknown')
-            publishChannel({ channel: updates.selectedChannel, packagedChannel, changing: true, error: 'read' })
+            publishChannel({ channel: updates.selectedChannel, unlocked: true, changing: true, error: 'read' })
           }
           throw error
         }
       })
       if (kind === 'applied') void mandatoryPolicy?.check('channel-change', true).catch((error: unknown) => { console.error(error) })
-      return { kind, state: publishChannel({ channel: updates.selectedChannel, packagedChannel, changing: --channelRequests > 0 }) }
+      return { kind, state: publishChannel({ channel: updates.selectedChannel, unlocked: true, changing: --channelRequests > 0 }) }
     } catch (error) {
       console.error('desktop update: channel change failed', error)
       const state = publishChannel({ ...channelState, changing: --channelRequests > 0,
@@ -1254,7 +1257,7 @@ async function main(): Promise<void> {
                   return false
                 }
                 await updates.switchChannel(loaded.channel, async () => {})
-                publishChannel({ channel: updates.selectedChannel, packagedChannel, changing: true })
+                publishChannel({ channel: updates.selectedChannel, unlocked: true, changing: true })
                 return true
               } catch (error) {
                 console.error('desktop update: settings reload failed', error)

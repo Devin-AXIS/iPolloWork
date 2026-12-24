@@ -6,7 +6,7 @@
   "license": "SEE LICENSE IN LICENSE",
   "engines": {
     "node": ">=22",
-    "dsh": "0.2.3-alpha.2"
+    "dsh": "0.4.0-alpha.1"
   },
   "exports": {
     ".": "./lib/host.js",

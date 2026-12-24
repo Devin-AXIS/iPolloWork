@@ -12,7 +12,9 @@ import { reserveUsage, usageCost } from "../src/pricing.js";
 import { parseArkModels } from "../src/ark-models.js";
 import { testConfig } from "./database.js";
 
-test("one IAM key serves native speech, audio and embedding without moving provider hosts", async () => {
+test("one IAM key serves native speech, audio and embedding without moving provider hosts", async (t) => {
+  // Exercise the dated provider fixture within its published validity window.
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 10, 20) });
   const dir = await mkdtemp(join(tmpdir(), "ipw-volc-services-"));
   const app = await createService(await testConfig({ DATA_DIR: dir }));
   try {

@@ -90,7 +90,7 @@ for (const dedicatedDesktop of [false, true]) test(`native authorization and del
     },
     pluginManager: { listBundles: async () => { inventoryReads++; return []; } },
     profileContext: { installAnchor: anchor, home: dir },
-    workspaceRegistry: { list: () => [] },
+    workspaceRegistry: { environments: { mainDirectory: () => { throw Error("No workspace") } }, list: () => [] },
     sessionQuery: { readSurface: async () => ({ events: [] }) },
   };
   apply(ctx, { catalogPath: resolve("catalog/index.json"), dedicatedDesktop });

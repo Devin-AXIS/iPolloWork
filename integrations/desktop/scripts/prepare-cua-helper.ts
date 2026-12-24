@@ -20,17 +20,20 @@ if (!locked || locked.version !== sdkVersion) throw new Error('Published CUA hel
 await withPublishedCuaHelper(output, { ...locked, sourceDigest: cuaHelperSourceDigest(join(root, '.upstream/dsh')) }, async provider => {
   const source = join(provider, '..', 'signing-source')
   mkdirSync(source, { recursive: true })
-  cpSync(join(root, '.upstream/dsh/packages/experimental/cua-macos/native'), source, { recursive: true,
+  cpSync(join(root, '.upstream/dsh/packages/computer-use/cua-macos/native'), source, { recursive: true,
     filter: path => !path.split('/').some(part => part === '.build' || part === 'bin') })
   for (const arch of ['arm64', 'x64'] as const) {
     const directory = join(output, 'native/bin', `darwin-${arch}`)
     const staged = join(provider, '..', `signed-${arch}`)
     const official = readCuaApplication(join(provider, 'native/bin', `darwin-${arch}`)).application
     execFileSync('/usr/bin/codesign', ['--verify', '--deep', '--strict', official], { stdio: 'pipe' })
-    const publish = 'import runpy,sys;from pathlib import Path;runpy.run_path(sys.argv[1])["publish"](Path(sys.argv[2]),Path(sys.argv[3]),sys.argv[4],Path(sys.argv[5]))'
+    const companion = join(source, 'dsh-app-cast-helper')
+    cpSync(join(official, 'Contents/Helpers/dsh-app-cast-helper'), companion)
+    cpSync(join(official, 'Contents/Resources/LICENSE.frame-forwarding'), companion + '.LICENSE')
+    const publish = 'import runpy,sys;from pathlib import Path;runpy.run_path(sys.argv[1])["publish"](Path(sys.argv[2]),Path(sys.argv[3]),sys.argv[4],Path(sys.argv[5]),Path(sys.argv[6]))'
     execFileSync('/usr/bin/xcrun', ['python3', '-c', publish, join(source, 'build_app.py'),
       join(official, 'Contents/MacOS/dsh-cua-native'), staged, `Developer ID Application: ${signing.signingIdentity}`,
-      join(source, 'Info.plist')], { stdio: 'inherit' })
+      join(source, 'Info.plist'), companion], { stdio: 'inherit' })
     let application = readCuaApplication(staged).application
     await notarizeMacOS({ appPath: application, ...resolveMacOSNotarizationEnvironment(environment) })
     sealCuaApplication(staged, application)

@@ -1,3 +1,4 @@
+import { workspacePaths } from '../../../_shared/workspace-path.ts'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-workspace'
 import type {} from '@deepseek-ai/dsh-host-webserver'
@@ -27,6 +28,7 @@ import { hasSocialVideoDesktopBrowser, hasXiaohongshuDesktopBrowser } from '../h
 import { xiaohongshuBrowserTool } from './xiaohongshu-browser.ts'
 import { douyinAccountId, socialVideoBrowserTool, socialVideoToolName } from './social-video-browser.ts'
 import type { ToolExecution } from '@deepseek-ai/dsh-tools'
+import { toolOffered } from '../../../_shared/tool-availability.ts'
 
 function frameSetup(nonce = '', prefix = '', social = false): string {
   const safeNonce = /^[A-Za-z0-9+/=_-]*$/.test(nonce) ? nonce : ''
@@ -128,7 +130,7 @@ export async function applyBundle(ctx: Context, raw: unknown, root: string): Pro
     && action.id !== 'save-inbox-comments'
     && !requestsSecret(action.inputSchema) && !(secretFields.size && /credential|authorization|(?:add|save|update)[-_]account|account[-_](?:add|save|update)/i.test(action.id)))
   const workspace = (id: string) => {
-    const value = ctx.workspaceRegistry.list().find(item => item.id === id)
+    const value = workspacePaths(ctx.workspaceRegistry).find(item => item.id === id)
     if (!value || lifetime.signal.aborted) throw new Error('Choose an existing workspace')
     return value
   }
@@ -182,8 +184,7 @@ export async function applyBundle(ctx: Context, raw: unknown, root: string): Pro
   }
   const desktopSession = (exec: ToolExecution) => {
     const session = exec.agent?.session
-    const current = session && ctx.workspaceRegistry.list().find(item => item.path === session.header.cwd
-      && item.sessionIds.some(id => id === session.id))
+    const current = session && workspacePaths(ctx.workspaceRegistry).find(item => item.path === session.header.cwd && item.sessionIds.some(id => id === session.id))
     if (!current || !session || ctx.sandboxPolicy.resolve({ session }).mode === 'read-only')
       throw new Error('请在可写工作区的当前会话运行账号网页任务')
     const call = (action: string, input: Record<string, unknown> = {}, options?: { channelsSidebar?: true; approvedVideoReuse?: string }) => {
@@ -254,10 +255,10 @@ export async function applyBundle(ctx: Context, raw: unknown, root: string): Pro
     timeoutMs: 180_000,
     async execute(args, exec) {
       const session = exec.agent?.session
-      const current = ctx.workspaceRegistry.list().find(item => item.path === session?.header.cwd)
+      const current = workspacePaths(ctx.workspaceRegistry).find(item => item.path === session?.header.cwd && item.sessionIds.some(id => id === session?.id))
       if (!current || !session) throw new Error('Start in a registered workspace')
-      const profileBrowserAvailable = isSocial ? profileBrowserTools.every(name => ctx.tools.executable(name, exec.agent, exec.toolSet)) : undefined
-      const desktopBrowserAvailable = hasDesktopBrowser && Boolean(ctx.tools.executable(desktopBrowserTool, exec.agent, exec.toolSet))
+      const profileBrowserAvailable = isSocial ? profileBrowserTools.every(name => toolOffered(ctx.tools, name, exec.agent, exec.toolStep)) : undefined
+      const desktopBrowserAvailable = hasDesktopBrowser && toolOffered(ctx.tools, desktopBrowserTool, exec.agent, exec.toolStep)
       if (args.action === 'describe') return z.json().parse(JSON.parse(JSON.stringify({
         actions: toolActions.filter(item => item.resource === args.resource).map(({ id, title, description, effect, inputSchema }) => ({ id, title, description, effect, inputSchema })),
         ...(isSocial && { profileBrowser: { available: profileBrowserAvailable || desktopBrowserAvailable,
@@ -317,7 +318,7 @@ export async function applyBundle(ctx: Context, raw: unknown, root: string): Pro
         const current = workspace(workspaceId)
         const sessionId = current.sessionIds.find(id => id === requestedSession)
         const agent = sessionId ? ctx.agents.get(sessionId) : undefined
-        if (!agent || !ctx.tools.executable(desktopBrowserTool, agent) || ctx.sandboxPolicy.resolve({ session: agent.session }).mode === 'read-only') {
+        if (!agent || !toolOffered(ctx.tools, desktopBrowserTool, agent) || ctx.sandboxPolicy.resolve({ session: agent.session }).mode === 'read-only') {
           json(res, 200, { status: 'blocked', message: '当前工作区没有可用的账号浏览器工具' }); return
         }
         const approval = write && callId ? workbenchPublishApproval() : undefined
@@ -405,7 +406,7 @@ export async function applyBundle(ctx: Context, raw: unknown, root: string): Pro
           ...(videoPlatform === 'wechat-channels-ops' && { channelsBrowserAutomation: hasDesktopBrowser, channelsDirectSync: hasDesktopBrowser, channelsNativeReconcile }),
           ...(videoPlatform === 'douyin-ops' && { douyinDirectJobs: hasDesktopBrowser }),
           ...(manifest.id === 'xiaohongshu-ops' && { xiaohongshuBrowserAutomation: hasDesktopBrowser, xiaohongshuDirectSync: hasDesktopBrowser, xiaohongshuInboxComments }),
-          workspaces: ctx.workspaceRegistry.list().map(({ id, title }) => ({ id, title })),
+          workspaces: workspacePaths(ctx.workspaceRegistry).map(({ id, title }) => ({ id, title })),
           actions: actions.map(({ id, resource, title, effect, inputSchema }) => ({ id, resource, title: title ?? id, effect, inputSchema })),
           views: manifest.resources.filter(item => item.type === 'ui').map(item => ({ id: item.id, title: item.label ?? item.id })),
           methods: (manifest.authorization?.methods ?? []).filter(method => method.fields.length > 0).map(method => ({ id: method.id, label: method.label ?? method.id, fields: method.fields.map(field => ({ id: field.id, label: field.label ?? field.id, secret: field.secret ?? false, required: field.required ?? false })) })),
@@ -430,8 +431,8 @@ export async function applyBundle(ctx: Context, raw: unknown, root: string): Pro
         try {
           result = await invoke(current.id, input.resource, input.action, input.input, {
             directory: current.path, workspaceId: current.id, ...(input.sessionId ? { sessionId: input.sessionId } : {}),
-            ...(isSocial && { profileBrowserAvailable: Boolean(agent && profileBrowserTools.every(name => ctx.tools.executable(name, agent))) }),
-            ...(hasDesktopBrowser && { desktopBrowserAvailable: Boolean(agent && ctx.tools.executable(desktopBrowserTool, agent)) }),
+            ...(isSocial && { profileBrowserAvailable: Boolean(agent && profileBrowserTools.every(name => toolOffered(ctx.tools, name, agent))) }),
+            ...(hasDesktopBrowser && { desktopBrowserAvailable: Boolean(agent && toolOffered(ctx.tools, desktopBrowserTool, agent)) }),
             signal: AbortSignal.any([lifetime.signal, requestLifetime.signal]),
           })
         } finally { res.off('close', onClose) }

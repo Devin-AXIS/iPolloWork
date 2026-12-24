@@ -30,7 +30,7 @@ test('case publish JSON recovery is scoped to one attempt per bound case turn', 
     systemPrompt: { context(value: NonNullable<typeof capture.context>) {
       if (value.name === 'ipollo:medical-case-publish-retry') capture.context = value;
     } },
-    workspaceRegistry: { list: () => [workspace] },
+    workspaceRegistry: { environments: { mainDirectory: (id: string) => id }, list: () => [{ ...workspace, sessionIds: ['fixture'], defaultEnvironmentId: workspace.path }] },
   } as unknown as NativeContext;
   const store = new WorkbenchStore(() => workspace);
   const lifetime = new AbortController();
@@ -39,9 +39,9 @@ test('case publish JSON recovery is scoped to one attempt per bound case turn', 
   assert.ok(recover && context);
   const job = await store.create({ workspaceId: workspace.id, kind: 'case', flow: 'case', title: '虚构病例', notes: '', audience: '住院医师', duration: 5, sources: [] });
   await store.update(workspace.id, job.id, value => { value.sessionId = 'bound-case'; });
-  const agent = { id: 'bound-case', session: { header: { cwd: path } } };
+  const agent = { id: 'bound-case', session: { id: 'fixture', header: { cwd: path } } };
   const controller = new AbortController();
-  const failed = { agent, turn: 1, failure: { code: 'MALFORMED_RESPONSE', message: 'Tool call "medical_case_publish": bad JSON\nReceived arguments:\nprivate-marker' }, signal: controller.signal };
+  const failed = { agent, turn: 1, failure: { code: 'INVALID_TOOL_ARGUMENTS', message: 'Tool call "medical_case_publish": bad JSON\nReceived arguments:\nprivate-marker' }, signal: controller.signal };
   let delegated = 0;
   const next = async () => { delegated++; return undefined; };
   await recover({ ...failed, agent: { ...agent, id: 'ordinary' } }, next);
@@ -67,7 +67,7 @@ test('native input remains verbatim; medical context is scoped, refreshed and fo
   const ctx = {
     effect(fn: () => unknown) { fn(); },
     on(_name: string, listener: unknown) { preStep = listener; }, systemPrompt: { context(value: unknown) { context = value; } },
-    workspaceRegistry: { list: () => [workspace], get: (id: string) => id === workspace.id ? workspace : undefined },
+    workspaceRegistry: { environments: { mainDirectory: (id: string) => id }, list: () => [{ ...workspace, sessionIds: ['fixture'], defaultEnvironmentId: workspace.path }], get: (id: string) => id === workspace.id ? workspace : undefined },
     sessionController: { async create() { return { sessionId: 'native-doctor' }; }, async prompt() { prompts++; }, async state() { return { running, queue: [], pendingInput: [] }; } },
     tools: { register(tool: any) { tools.set(tool.name, tool); } },
   } as unknown as NativeContext;
@@ -75,14 +75,14 @@ test('native input remains verbatim; medical context is scoped, refreshed and fo
   const native = new NativeWorkspaces(ctx, store, new AbortController().signal); native.register();
   registerConversationTools(ctx, store, new AbortController().signal, (id, cwd) => native.session(id, cwd));
   // Ordinary sessions must neither receive context nor create medical data directories.
-  await preStep({ agent: { id: 'ordinary', session: { header: { cwd: path } } }, messages: [], turn: 1, step: 1, signal: new AbortController().signal }, async () => 'ordinary');
+  await preStep({ agent: { id: 'ordinary', session: { id: 'fixture', header: { cwd: path } } }, messages: [], turn: 1, step: 1, signal: new AbortController().signal }, async () => 'ordinary');
   assert.equal(context.text({ agent: { id: 'ordinary' } }), '');
   await assert.rejects(() => access(join(path, '.ipollo-medical')));
   const job = await native.prepare(workspace.id, 'chat', { id: 'doctor', name: '医生', preset: 'doctor-preset', model: { provider: 'first', model: 'first-model' } }, 'public');
   assert.equal(prompts, 0, 'opening the workspace must not send an artificial greeting or internal prompt');
   assert.equal(job.native, true); assert.equal(job.turns?.length, 0);
   const messages = [{ content: [{ type: 'text', text: '你好，请介绍一下你' }] }];
-  const event = { agent: { id: 'native-doctor', session: { header: { cwd: path } } }, messages, turn: 1, step: 1, modelSelection: { provider: 'actual', model: 'actual-model' }, signal: new AbortController().signal };
+  const event = { agent: { id: 'native-doctor', session: { id: 'fixture', header: { cwd: path } } }, messages, turn: 1, step: 1, modelSelection: { provider: 'actual', model: 'actual-model' }, signal: new AbortController().signal };
   const snapshot = JSON.stringify(messages);
   assert.equal(await preStep(event, async () => 'next'), 'next'); assert.equal(JSON.stringify(messages), snapshot);
   assert.match(context.text({ agent: { id: 'native-doctor' } }), /actual-model/);
@@ -153,7 +153,7 @@ test('native literature follow-ups use the saved report question after earlier c
     effect(fn: () => unknown) { fn(); },
     on(_name: string, listener: unknown) { preStep = listener; },
     systemPrompt: { context(value: unknown) { promptContext = value; } },
-    workspaceRegistry: { list: () => [workspace], get: (id: string) => id === workspace.id ? workspace : undefined },
+    workspaceRegistry: { environments: { mainDirectory: (id: string) => id }, list: () => [{ ...workspace, sessionIds: ['fixture'], defaultEnvironmentId: workspace.path }], get: (id: string) => id === workspace.id ? workspace : undefined },
     sessionController: { async create() { return { sessionId: 'literature-session' }; } },
     tools: { register(tool: { name: string }) { tools.set(tool.name, tool); } },
   } as unknown as NativeContext;
@@ -162,7 +162,7 @@ test('native literature follow-ups use the saved report question after earlier c
   const native = new NativeWorkspaces(ctx, store, signal); native.register();
   registerConversationTools(ctx, store, signal, (sessionId, cwd) => native.session(sessionId, cwd));
   const job = await native.prepare(workspace.id, 'literature', { id: 'doctor', name: '医生', preset: 'doctor' }, 'public');
-  const agent = { id: 'literature-session', session: { header: { cwd: path } } };
+  const agent = { id: 'literature-session', session: { id: 'fixture', header: { cwd: path } } };
   const submit = async (turn: number, text: string) => {
     const signal = new AbortController().signal;
     const messages = [{ content: [{ type: 'text', text }], source: { kind: 'user' } }];
@@ -262,7 +262,7 @@ test('native case attachments become deduplicated evidence, then a review and ve
   const inline = (attachmentId: keyof typeof materials, name: string) => ({ type: 'file', attachment: { attachmentId, name, bytes: Buffer.byteLength(materials[attachmentId]) } });
   const ctx = {
     effect() {}, on(_event: string, listener: unknown) { preStep = listener; }, systemPrompt: { context() {} }, tools: { register() {} },
-    workspaceRegistry: { list: () => [workspace], get: () => workspace },
+    workspaceRegistry: { environments: { mainDirectory: (id: string) => id }, list: () => [{ ...workspace, sessionIds: ['fixture'], defaultEnvironmentId: workspace.path }], get: () => workspace },
     sessionController: { async create() { return { sessionId: 'case-native' }; } },
     get(name: string) {
       assert.equal(name, 'attachments');
@@ -273,7 +273,7 @@ test('native case attachments become deduplicated evidence, then a review and ve
   const native = new NativeWorkspaces(ctx, store, new AbortController().signal); native.register();
   const job = await native.prepare(workspace.id, 'case', { id: 'doctor', name: '医生', preset: 'doctor-preset' }, 'synthetic');
   const event = {
-    agent: { id: 'case-native', session: { header: { cwd: path } } }, turn: 1, step: 1, signal: new AbortController().signal,
+    agent: { id: 'case-native', session: { id: 'fixture', header: { cwd: path } } }, turn: 1, step: 1, signal: new AbortController().signal,
     messages: [{ source: { kind: 'user' }, content: [{ type: 'text', text: '先看核对稿' }, inline('note', '01-病程.txt'), inline('result', '02-检验.txt'), inline('unsupported', '扫描.png')] }],
   };
   await preStep(event, async () => {});
@@ -302,38 +302,44 @@ test('native case attachments become deduplicated evidence, then a review and ve
   assert.match((await store.artifact(workspace.id, job.id, 1, 'html')).toString(), /data-ipw-slide="3"/);
 });
 
-test('the legacy long-publish schema is excluded after the first research step and restored on a follow-up', async t => {
+test('the legacy long-publish and report tools are withdrawn for a research turn and restored on a follow-up', async t => {
   const path = await mkdtemp(join(tmpdir(), 'medical-native-report-'));
   t.after(() => rm(path, { force: true, recursive: true }));
   const workspace = { id: 'w', title: 'Fixture', path };
   let preStep: NativePreStepListener | undefined;
-  let legacyAdmission: NonNullable<Parameters<NativeContext['tools']['register']>[1]>['when'] | undefined;
-  let legacyReportAdmission: typeof legacyAdmission;
+  let turnTools: Parameters<NativeContext['tools']['include']>[0] | undefined;
+  const direct: string[] = [];
   const ctx = {
+    get: () => undefined,
     effect() {}, on(event, listener) { if (event === 'agent/pre-step') preStep = listener as NativePreStepListener; }, systemPrompt: { context() {} },
-    workspaceRegistry: { list: () => [workspace], get: () => workspace },
+    workspaceRegistry: { environments: { mainDirectory: (id: string) => id }, list: () => [{ ...workspace, sessionIds: ['fixture'], defaultEnvironmentId: workspace.path }], get: () => workspace },
     sessionController: { async create() { return { sessionId: 's' }; } },
-    tools: { register(tool, options) {
-      if ((tool as { name: string }).name === 'medical_workbench_publish') legacyAdmission = options?.when;
-      if ((tool as { name: string }).name === 'medical_research_report') legacyReportAdmission = options?.when;
-    } },
-  } as Pick<NativeContext, 'effect' | 'on' | 'systemPrompt' | 'workspaceRegistry' | 'tools'> & { sessionController: Pick<NativeContext['sessionController'], 'create'> };
+    tools: { register(tool) { direct.push((tool as { name: string }).name); }, include(registry) { turnTools = registry; } },
+  } as Pick<NativeContext, 'get' | 'effect' | 'on' | 'systemPrompt' | 'workspaceRegistry' | 'tools'> & { sessionController: Pick<NativeContext['sessionController'], 'create'> };
   const store = new WorkbenchStore(() => workspace);
   const native = new NativeWorkspaces(ctx as NativeContext, store, new AbortController().signal);
   native.register();
   registerConversationTools(ctx as NativeContext, store, new AbortController().signal, (id, cwd) => native.session(id, cwd),
-    signal => native.canOfferLongPublish(signal), undefined, signal => native.canOfferLegacyResearchReport(signal));
+    agent => native.turnToolOffers(agent));
   await native.prepare('w', 'literature', { id: 'doctor', name: 'Doctor', preset: 'doctor' }, 'public');
   const signal = new AbortController().signal;
-  const agent = { id: 's', session: { header: { cwd: path } } };
+  const agent = { id: 's', session: { id: 'fixture', header: { cwd: path } } };
   const messages = (text: string) => [{ content: [{ type: 'text', text }] }];
-  assert.ok(preStep && legacyAdmission && legacyReportAdmission);
+  assert.ok(preStep && turnTools);
+  const names = (scope?: object) => turnTools!.getAll(scope).map(tool => (tool as { name: string }).name).sort();
+  const conditional = ['medical_research_report', 'medical_research_write', 'medical_workbench_publish'];
+  assert.ok(conditional.every(name => !direct.includes(name)));
+  assert.deepEqual(names(), conditional);
+  // A conversation without a turn decision keeps the unconditional defaults.
+  assert.deepEqual(names(agent), ['medical_research_report', 'medical_workbench_publish']);
   await preStep({ agent, signal, messages: messages('请系统调研 GLP-1 与 HFpEF。'), turn: 1, step: 1 }, async () => undefined);
-  assert.equal(legacyAdmission({ signal }), false);
-  assert.equal(legacyReportAdmission({ signal }), false);
+  assert.equal(turnTools.get('medical_workbench_publish', agent), undefined);
+  assert.equal(turnTools.get('medical_research_report', agent), undefined);
+  // The step that made the decision may still declare the tools, so execution refuses them.
+  const publish = turnTools.get('medical_workbench_publish') as { execute(args: unknown, exec: unknown): Promise<unknown> };
+  await assert.rejects(() => publish.execute({ baseVersion: 0, draft: {} }, { agent, signal }), /无需调用 medical_workbench_publish/);
+  assert.deepEqual(names({ id: 'other' }), ['medical_research_report', 'medical_workbench_publish']);
   const followUpSignal = new AbortController().signal;
-  assert.equal(legacyAdmission({ signal: followUpSignal }), true);
-  assert.equal(legacyReportAdmission({ signal: followUpSignal }), true);
   await preStep({ agent, signal: followUpSignal, messages: messages('请按原证据手动修订第二节。'), turn: 2, step: 1 }, async () => undefined);
-  assert.equal(legacyAdmission({ signal: followUpSignal }), true);
+  assert.ok(turnTools.get('medical_workbench_publish', agent));
 });

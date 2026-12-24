@@ -76,11 +76,11 @@ test('saved evidence can produce distinct report layouts and native historical r
   type ResearchTool = { name: string; execute(args: Record<string, never>, execution: ToolExecution): Promise<unknown> };
   const tools = new Map<string, ResearchTool>();
   const context = {
-    effect() {}, get() {}, workspaceRegistry: { list: () => [{ id: workspaceId, path }] },
+    effect() {}, get() {}, workspaceRegistry: { environments: { mainDirectory: (id: string) => id }, list: () => [{ id: workspaceId, sessionIds: ['fixture'], defaultEnvironmentId: path }] },
     tools: { register(tool: ResearchTool) { tools.set(tool.name, tool); } },
   } as unknown as NativeContext;
   registerConversationTools(context, store, signal, async () => ({ job: first }));
-  const result = await tools.get('medical_research_sop')!.execute({}, { agent: { id: 'session', session: { header: { cwd: path } } }, signal });
+  const result = await tools.get('medical_research_sop')!.execute({}, { agent: { id: 'session', session: { id: 'fixture', header: { cwd: path } } }, signal });
   assert.deepEqual(result, JSON.parse(JSON.stringify(result)), 'the native tool result must be lossless JSON with no guideline data');
   assert.deepEqual((result as { guidelines: unknown[] }).guidelines, []);
   function submit(mode: LiteratureEntryMode, turn: number, questionText = question) {

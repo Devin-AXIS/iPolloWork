@@ -24,7 +24,7 @@ for (const name of ['deepseek-idesign', 'deepseek-ivideo']) {
   const row = patch.flatMap(item => item.insert ?? []).find(item => item.name === name);
   if (!row) throw new Error('Studio archive lacks its native plugin entry');
   const host = entry('lib/index.js');
-  if (!host.includes('ConnectionAuthentication') || !host.includes('connection.authentication') || !host.includes('admit(req)'))
+  if (!host.includes('connection:authentication') || !host.includes('admit(req)'))
     throw new Error('Studio archive lacks host-native owner authentication');
   if (entry(referenceSkill) !== expectedSkill || !host.includes('registerProvider') || !host.includes('ipollowork-reference-analyzer'))
     throw new Error('Studio archive lacks the native reference Skill');

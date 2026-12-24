@@ -21,7 +21,7 @@ test('publication labels survive the Design source and Host bridge without loose
     if (path.endsWith('/versions')) return Response.json({items:[{version:label,status:'approved',note:'',created_at:1}]})
     return grant ? Response.json({html:'<h1>Template</h1>'}) : Response.json({code:'RESOURCE_FORBIDDEN'}, {status:403})
   })
-  const bridge = new EnterpriseService(account,{workspaceRegistry:{list:()=>[]},sessionQuery:{readSurface:async()=>({events:[]})}},origin)
+  const bridge = new EnterpriseService(account,{workspaceRegistry: { environments: { mainDirectory: () => '/private/local/path' }, list:()=>[]},sessionQuery:{readSurface:async()=>({events:[]})}},origin)
   assert.equal((await bridge.request('GET','/design-templates') as {items:{version:string}[]}).items[0]?.version,label)
   const release = '/organizations/team/publications/template/resource/versions/' + encodeURIComponent(label)
   await bridge.request('GET','/organizations/team/publications/template/resource/versions')
@@ -73,7 +73,7 @@ test('service address and code join the active organization service with the exi
     return Response.json({enterpriseId:'existing-organization'})
   })
   const enterprise = new EnterpriseService(account,{
-    workspaceRegistry:{list:()=>[]},sessionQuery:{readSurface:async()=>({events:[]})},
+    workspaceRegistry: { environments: { mainDirectory: () => '/private/local/path' }, list:()=>[]},sessionQuery:{readSurface:async()=>({events:[]})},
   },origin)
   await assert.rejects(enterprise.request('POST','/join',{
     invitation:token,serviceAddress:'https://another.test',
@@ -101,7 +101,7 @@ test('organization file packages retain the authorized account-service routes', 
     return Response.json({ package: asset, files: [{ id: 'file', name: 'notes.txt' }] })
   })
   const enterprise = new EnterpriseService(account, {
-    workspaceRegistry: { list: () => [] }, sessionQuery: { readSurface: async () => ({ events: [] }) },
+    workspaceRegistry: { environments: { mainDirectory: () => '/private/local/path' },  list: () => [] }, sessionQuery: { readSurface: async () => ({ events: [] }) },
   }, host)
   assert.deepEqual(await enterprise.request('GET', '/organizations/team/assets'), { canManage: true, skills: [], packages: [asset] })
   assert.deepEqual(await enterprise.request('GET', '/organizations/team/packages/old'), { package: asset, files: [{ id: 'file', name: 'notes.txt' }] })
@@ -123,7 +123,7 @@ test('the MCP list distinguishes an older service from empty, inaccessible, or m
     return reply
   })
   const enterprise = new EnterpriseService(account, {
-    workspaceRegistry: { list: () => [] },
+    workspaceRegistry: { environments: { mainDirectory: () => '/private/local/path' },  list: () => [] },
     sessionQuery: { readSurface: async () => ({ events: [] }) },
   }, host)
   const readMcp = () => enterprise.request('GET', `/organizations/${organization}/mcp`)
@@ -185,7 +185,7 @@ test('the desktop opens an authorized website from an earlier account service wi
     return websiteStatus === 200 ? Response.json({ url }) : Response.json({ code: 'ORGANIZATION_WEBSITE_UNAVAILABLE' }, { status: 404 })
   })
   const enterprise = new EnterpriseService(account, {
-    workspaceRegistry: { list: () => [] }, sessionQuery: { readSurface: async () => ({ events: [] }) },
+    workspaceRegistry: { environments: { mainDirectory: () => '/private/local/path' },  list: () => [] }, sessionQuery: { readSurface: async () => ({ events: [] }) },
   }, origin)
   const open = () => enterprise.request('POST', `/organizations/team/websites/${websiteId}/open`)
   assert.deepEqual(await open(), { ok: true })
@@ -239,11 +239,11 @@ test('enterprise bridge uses native ids keep historical previews local and refus
   class NativeProject {
     get id() { return 'native-project' }
     get title() { return 'Local project' }
-    get path() { return '/private/local/path' }
+    get defaultEnvironmentId() { return 'env' }
     get sessionIds() { return ['session'] }
   }
   const bridge=new EnterpriseService(account,{
-    workspaceRegistry:{list:()=>[new NativeProject()]},
+    workspaceRegistry: { environments: { mainDirectory: () => '/private/local/path' }, list:()=>[new NativeProject()]},
     sessionQuery:{readSurface:async()=>{reads++;return{events}}},
   },'https://account.test')
   const catalog=await bridge.catalog()

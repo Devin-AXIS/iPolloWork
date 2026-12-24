@@ -158,7 +158,7 @@ test('ported Host enforces owner admission, exact action schemas, workspace memb
   const workspace = join(dir, 'workspace'); await mkdir(workspace)
   const ctx = {
     credentials: provider, get: () => undefined,
-    workspaceRegistry: { list: () => [{ id: 'w', title: 'Workspace', path: workspace, sessionIds: ['session'] }] },
+    workspaceRegistry: { environments: { mainDirectory: () => workspace }, list: () => [{ id: 'w', title: 'Workspace', defaultEnvironmentId: 'env', sessionIds: ['session'] }] },
     sandboxPolicy: { resolve: () => ({ mode: readonly ? 'read-only' : 'workspace-write' }) },
     connection: { admit: (req: IncomingMessage) => req.headers.cookie === 'owner=test' ? { peer: { principal: { kind: 'owner' } } } : { rejection: 401 } },
     effect: (setup: () => void | (() => void | Promise<void>)) => { const off = setup(); if (off) disposers.push(off) },

@@ -60,11 +60,11 @@ async function main(): Promise<void> {
     ? await packDesktopFamilyInOneProcess(upstream, family, destination)
     : await packFamilyMembers(upstream, family, destination, concurrency)
   if (process.platform === 'darwin') {
-    const version = JSON.parse(readFileSync(resolve(upstream, 'packages/experimental/cua-macos/package.json'), 'utf8')).version
+    const version = JSON.parse(readFileSync(resolve(upstream, 'packages/computer-use/cua-macos/package.json'), 'utf8')).version
     await stageCuaHelper(resolve(destination, `deepseek-ai-dsh-cua-macos-${version}.tgz`), resolve(root, 'integrations/desktop/.desktop-build/cua-helper'))
   }
   if (process.platform === 'win32') {
-    const version = JSON.parse(readFileSync(resolve(upstream, 'packages/experimental/cua-windows/package.json'), 'utf8')).version
+    const version = JSON.parse(readFileSync(resolve(upstream, 'packages/computer-use/cua-windows/package.json'), 'utf8')).version
     await stageWindowsCuaHelper(resolve(destination, `deepseek-ai-dsh-cua-windows-${version}.tgz`), root)
   }
   const distribution = readDesktopReleaseConfig()

@@ -13,7 +13,7 @@
     "types": ["node", "react"],
     "paths": {
       "@deepseek-ai/dsh-client-ui-file-actions/types": ["../../.upstream/dsh/packages/client/ui-file-actions/src/types.ts"],
-      "@deepseek-ai/dsh-client-ui-primitives": ["../../.upstream/dsh/packages/client/ui-primitives/lib/types/index.d.ts"],
+      "@deepseek-ai/dsh-client-ui-primitives": ["../../.upstream/dsh/packages/client/ui-primitives/lib/types/client/index.d.ts"],
       "@deepseek-ai/dsh-util-workspace-path": ["../../.upstream/dsh/packages/util/workspace-path/src/index.ts"]
     }
   },

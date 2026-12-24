@@ -114,7 +114,9 @@ test("paginated discovery preserves operator prices and atomically rejects an in
   } finally { await service.close(); await rm(dir, { recursive: true, force: true }); }
 });
 
-test("one provider key enables only priced models; asynchronous image polling charges actual output once", async () => {
+test("one provider key enables only priced models; asynchronous image polling charges actual output once", async (t) => {
+  // Exercise the dated provider fixture within its published validity window.
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 10, 20) });
   const dir = await mkdtemp(join(tmpdir(), "ipw-models-"));
   const service = await createService(await testConfig({ DATA_DIR: dir }));
   try {

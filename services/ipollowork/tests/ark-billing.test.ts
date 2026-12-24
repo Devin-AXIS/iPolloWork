@@ -11,7 +11,9 @@ import { costCredits, reserveUsage, usageCost } from "../src/pricing.js";
 import { ledgerEntry, wallet } from "../src/domain.js";
 import { testConfig } from "./database.js";
 
-test("Ark video tokens and image pixel tiers settle through one configured key", async () => {
+test("Ark video tokens and image pixel tiers settle through one configured key", async (t) => {
+  // Exercise the dated provider fixture within its published validity window.
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 10, 20) });
   const dir = await mkdtemp(join(tmpdir(), "ipw-ark-"));
   const service = await createService(await testConfig({ DATA_DIR: dir }));
   try {

@@ -1,3 +1,4 @@
+import { workspacePaths } from '../../_shared/workspace-path.ts'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-workspace'
 import type {} from '@deepseek-ai/dsh-host-webserver'
@@ -10,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import createService from '../service/data-annotation.ts'
 export const name = 'ipollo-data-annotation'
-export const inject = ['webServer', 'connection', 'connection.authentication', 'workspaceRegistry', 'tools', 'skills']
+export const inject = ['webServer', 'connection', 'connection:authentication', 'workspaceRegistry', 'tools', 'skills']
 const prefix = '/ipollo-data-annotation'
 interface Host extends Context { connection: { admit(request: IncomingMessage): { rejection: number } | { peer: { principal: { kind: string } } } } }
 function reply(res: ServerResponse, status: number, value: unknown) {
@@ -22,7 +23,7 @@ export async function apply(ctx: Host) {
  const launches = new Map<string, URL>()
  const pending = new Set<ReturnType<typeof httpRequest>>()
  const serviceFor = (id: string) => {
-   const workspace = ctx.workspaceRegistry.list().find(row => row.id === id)
+   const workspace = workspacePaths(ctx.workspaceRegistry).find(row => row.id === id)
    if (!workspace) throw new Error('Choose an existing DSH workspace')
    let promise = services.get(id)
    if (!promise) {
@@ -46,7 +47,7 @@ export async function apply(ctx: Host) {
    const url = new URL(req.url ?? '/', 'http://localhost')
    const path = url.pathname.slice(prefix.length)
    if (path === '/workspaces' && req.method === 'GET') {
-     reply(res, 200, { workspaces: ctx.workspaceRegistry.list().map(({ id, title }) => ({ id, title })) }); return
+     reply(res, 200, { workspaces: workspacePaths(ctx.workspaceRegistry).map(({ id, title }) => ({ id, title })) }); return
    }
    if (path === '/open' && req.method === 'POST') {
      const id = url.searchParams.get('workspace') ?? ''
@@ -103,7 +104,7 @@ export async function apply(ctx: Host) {
   parameters: { action: { type: 'string', enum: ['list-projects', 'get-project'], required: true }, input: { type: 'object', additionalProperties: true } },
   output: { schema: { type: 'json' }, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }] },
   async execute(args, exec) {
-    const workspace = ctx.workspaceRegistry.list().find(row => row.path === exec.agent?.session.header.cwd)
+    const workspace = workspacePaths(ctx.workspaceRegistry).find(row => row.sessionIds.some(id => id === exec.agent?.session.id))
     if (!workspace) throw new Error('Start in a registered DSH workspace')
     const { promise } = serviceFor(workspace.id)
     const service = await promise

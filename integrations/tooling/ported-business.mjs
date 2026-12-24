@@ -47,7 +47,7 @@ export async function buildBusiness(slug, directory) {
     const dependencyDirectory = slug === 'ipollo-onto' ? legacy : join(legacy, 'skills/xhs-ops-worker/app')
     if (!await exists(join(dependencyDirectory, 'node_modules'))) {
       if (slug === 'ipollo-onto') await cp(join(business, 'source-package.json'), join(business, 'package.json'))
-      const args = ['install', '--ignore-workspace', '--frozen-lockfile', '--ignore-scripts']
+      const args = ['install', ...(slug === 'ipollo-onto' ? ['--ignore-workspace'] : []), '--frozen-lockfile', '--ignore-scripts']
       await pnpm(args,dependencyDirectory)
     }
     if (slug === 'ipollo-onto') {
@@ -79,11 +79,12 @@ export async function buildBusiness(slug, directory) {
       await cp(join(app, 'public'), join(business, 'runtime/public'), { recursive: true })
       // npm pack excludes nested node_modules even when the parent directory is in files.
       const vendor = join(business, 'runtime/vendor')
+      const targets = ['darwin-arm64', 'darwin-x64', 'win32-x64', 'linux-x64']
       const copied = new Set()
       async function copyDependency(name, resolver, optional = false) {
         if (isBuiltin(name)) return
         if (copied.has(name)) return
-        if (name.startsWith('@img/sharp-') && !name.includes(process.platform + '-' + process.arch)) return
+        if (name.startsWith('@img/sharp-') && !targets.some(target => name.endsWith('-' + target))) return
         let source
         for (const directory of resolver.resolve.paths(name) ?? []) if (await exists(join(directory, name, 'package.json'))) { source = await realpath(join(directory, name)); break }
         if (!source) { if (optional) return; throw Error('Missing build dependency: ' + name) }
@@ -95,7 +96,10 @@ export async function buildBusiness(slug, directory) {
         for (const key of Object.keys(metadata.optionalDependencies ?? {})) await copyDependency(key, child, true)
       }
       await copyDependency('sharp', dependency)
-      await access(join(vendor, '@img', `sharp-${process.platform}-${process.arch}`, 'lib', `sharp-${process.platform}-${process.arch}.node`))
+      for (const target of targets) {
+        await access(join(vendor, '@img', `sharp-${target}`, 'lib', `sharp-${target}.node`))
+        if (target !== 'win32-x64') await access(join(vendor, '@img', `sharp-libvips-${target}`, 'lib'))
+      }
       let iconRoot
       for (const directory of dependency.resolve.paths('@tabler/icons-webfont') ?? []) if (await exists(join(directory, '@tabler/icons-webfont/package.json'))) { iconRoot = await realpath(join(directory, '@tabler/icons-webfont')); break }
       if (!iconRoot) throw Error('Missing locked webfont dependency')

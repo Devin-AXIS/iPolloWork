@@ -1,3 +1,4 @@
+import { workspacePaths } from '../../../_shared/workspace-path.ts'
 import { enterpriseAnalyticsSchema } from "../shared/enterprise-analytics.ts";
 import { z } from "zod";
 import { createHash } from "node:crypto";
@@ -210,13 +211,14 @@ function projectUpdate(r: Record<string, unknown>): ProjectUpdate {
 export interface EnterpriseNative {
   sessionPersistence?: CopyPersistence;
   workspaceRegistry: {
+    environments: { mainDirectory(id: string): string };
     readonly archivedSessionIds?: readonly string[];
-    get?(id: string): CopyWorkspace | undefined;
+    get?(id: string): Pick<CopyWorkspace, 'attachSession'> | undefined;
     create?(path: string, title?: string): Promise<{ id: string }>;
     list(): {
       id: string;
       title: string;
-      path: string;
+      defaultEnvironmentId: string;
       sessionIds: readonly string[];
     }[];
   };
@@ -270,7 +272,7 @@ export class EnterpriseService {
     const ownProjects = list
       .parse(projects)
       .items.filter((p) => p.owner_id === userId);
-    return this.native.workspaceRegistry.list().map((p) => {
+    return workspacePaths(this.native.workspaceRegistry).map((p) => {
       const record = ownProjects.find((item) => item.native_id === p.id);
       const enterpriseId = record ? nullableString(record.enterprise_id) : null;
       return {
@@ -312,7 +314,7 @@ export class EnterpriseService {
     };
   }
   private async boardProject(workspaceId: string, signal: AbortSignal) {
-    const workspace = this.native.workspaceRegistry.list().find(item => item.id === workspaceId);
+    const workspace = workspacePaths(this.native.workspaceRegistry).find(item => item.id === workspaceId);
     if (!workspace || this.account.cloudOnly) return null;
     const generation = this.account.generation;
     const link = await readProjectLink(workspace.path, signal);
@@ -363,7 +365,7 @@ export class EnterpriseService {
   /** Read the roster only after resolving the project and checking current access. */
   async projectRoster(workspaceId: string, signal: AbortSignal, sessionId?: string): Promise<ProjectRoster | null> {
     const generation = this.account.generation;
-    if (sessionId && (!this.native.workspaceRegistry.list().some(item => item.id === workspaceId && item.sessionIds.includes(sessionId)) ||
+    if (sessionId && (!workspacePaths(this.native.workspaceRegistry).some(item => item.id === workspaceId && item.sessionIds.includes(sessionId)) ||
         this.native.workspaceRegistry.archivedSessionIds?.includes(sessionId))) {
       throw new SuiteError("BOARD_SESSION_NOT_FOUND", 404);
     }
@@ -460,8 +462,7 @@ export class EnterpriseService {
     return result;
   }
   async preview(sessionId: string): Promise<SharePreview> {
-    const local = this.native.workspaceRegistry
-      .list()
+    const local = workspacePaths(this.native.workspaceRegistry)
       .find((p) => p.sessionIds.includes(sessionId));
     if (!local) throw new SuiteError("IPW_PROJECT_NOT_FOUND", 404);
     const userId = await this.signedIn();
@@ -480,7 +481,7 @@ export class EnterpriseService {
 
   /** The same bounded, human/model-only snapshot is used for each enterprise backend. */
   async sessionTranscript(sessionId: string): Promise<Pick<SharePreview, "transcript" | "revision">> {
-    if (!this.native.workspaceRegistry.list().some(workspace => workspace.sessionIds.includes(sessionId)))
+    if (!workspacePaths(this.native.workspaceRegistry).some(workspace => workspace.sessionIds.includes(sessionId)))
       throw new SuiteError("IPW_PROJECT_NOT_FOUND", 404);
     const surface = await this.native.sessionQuery.readSurface(sessionId);
     const transcript = surface.events.flatMap((event) => {
@@ -662,7 +663,7 @@ export class EnterpriseService {
       const generation = this.account.generation;
       const projectId = id.parse(parts[1]);
       await this.cloud('projects/' + projectId + '/space');
-      const items = await linkedProjectWorkspaces(this.native.workspaceRegistry.list(), this.origin, projectId);
+      const items = await linkedProjectWorkspaces(workspacePaths(this.native.workspaceRegistry), this.origin, projectId);
       if (generation !== this.account.generation) throw new SuiteError('IPW_ACCOUNT_CHANGED', 409);
       return { items };
     }
@@ -700,8 +701,7 @@ export class EnterpriseService {
     ) {
       const generation = this.account.generation;
       const data = z.object({ workspaceId: id }).parse(input);
-      const workspace = this.native.workspaceRegistry
-        .list()
+      const workspace = workspacePaths(this.native.workspaceRegistry)
         .find((p) => p.id === data.workspaceId);
       if (!workspace) throw new SuiteError("IPW_PROJECT_NOT_FOUND", 404);
       await this.cloud("projects/" + id.parse(parts[1]) + "/space");
@@ -802,14 +802,14 @@ export class EnterpriseService {
             role:z.enum(["user","assistant"]), content:z.string(),
           })).min(1).max(200) }).parse(await this.organizationCapability(route + "/" + shareId));
           const sessionId = conversationCopyId(user, shareId);
-          const workspaces = this.native.workspaceRegistry.list();
+          const workspaces = workspacePaths(this.native.workspaceRegistry);
           if (workspaces.some(workspace => workspace.sessionIds.includes(sessionId))) return { sessionId };
           const running = this.importing.get(sessionId);
           if (running) return running;
           const preferred = workspaces[0];
           const destination = preferred && this.native.workspaceRegistry.get?.(preferred.id);
           if (!this.native.sessionPersistence || !destination) throw new SuiteError("IPW_SHARE_WORKSPACE_REQUIRED", 409);
-          const operation = importConversationCopy(this.native.sessionPersistence, destination, sessionId, share.title, share.transcript);
+          const operation = importConversationCopy(this.native.sessionPersistence, { path: preferred.path, attachSession: id => destination.attachSession(id) }, sessionId, share.title, share.transcript);
           this.importing.set(sessionId, operation);
           try { return await operation; } finally { this.importing.delete(sessionId); }
         }

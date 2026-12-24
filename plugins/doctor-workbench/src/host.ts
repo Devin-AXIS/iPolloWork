@@ -1,3 +1,4 @@
+import { workspacePaths } from '../../_shared/workspace-path.ts'
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
@@ -23,7 +24,7 @@ import { ResearchProjectStore, projectIdPattern, readProjectStage } from './rese
 import { word } from './exports.ts';
 
 export const name = 'doctor-workbench';
-export const inject = ['llm', 'tools', 'skills', 'web', 'webServer', 'connection', 'connection.authentication', 'workspaceRegistry', 'sessionController', 'systemPrompt'];
+export const inject = ['llm', 'tools', 'skills', 'web', 'webServer', 'connection', 'connection:authentication', 'workspaceRegistry', 'sessionController', 'systemPrompt'];
 const PREFIX = '/doctor-workbench';
 const projectAction = new RegExp('^/projects/(' + projectIdPattern + ')/(plan|entries|evidence|drafts|export)$');
 const string = (value: unknown, label: string, max: number): string => {
@@ -45,7 +46,7 @@ export function ownerAdmission(ctx: NativeContext, req: IncomingMessage): number
 
 /** Native service-only boundary; credentials stay in the Host. */
 export async function apply(ctx: NativeContext): Promise<void> {
-  const store = new WorkbenchStore(id => ctx.workspaceRegistry.get(id));
+  const store = new WorkbenchStore(id => workspacePaths(ctx.workspaceRegistry).find(w => w.id === id));
   const projects = new ResearchProjectStore(store);
   const lifetime = new AbortController();
   let disposed = false;
@@ -136,7 +137,7 @@ export async function apply(ctx: NativeContext): Promise<void> {
     } catch { return { ...job, message: '暂时无法读取原生状态，可打开对话核对或稍后刷新' }; }
   }
   registerConversationTools(ctx, store, lifetime.signal, (id, cwd) => native.session(id, cwd),
-    signal => native.canOfferLongPublish(signal), signal => native.canOfferHfpefWriting(signal), signal => native.canOfferLegacyResearchReport(signal));
+    agent => native.turnToolOffers(agent));
   ctx.tools.register({
     name: 'medical_case_publish',
     description: '保存结构化教学初稿。只接受任务绑定的会话，校验引文和版本。原生病例教学传reviewOnly:true可只保存核对稿，其他情况生成Word、PPT和Markdown。' + casePublishJsonGuidance,
@@ -158,8 +159,7 @@ export async function apply(ctx: NativeContext): Promise<void> {
     output: { schema: { type: 'object', properties: { saved: { type: 'boolean' }, version: { type: 'integer' }, status: { type: 'string' }, medicalFactsValidated: { type: 'boolean' }, files: { type: 'array', items: { type: 'string' } } }, required: ['saved', 'version', 'status', 'medicalFactsValidated', 'files'], additionalProperties: false }, render: (_args: unknown, value: unknown) => [{ type: 'text', text: JSON.stringify(value) }] },
     async execute(args: { jobId: string; baseVersion: number; draft: unknown; reviewOnly?: boolean }, exec: ToolExecution) {
       exec.signal.throwIfAborted();
-      const cwd = exec.agent?.session.header.cwd;
-      const workspace = ctx.workspaceRegistry.list().find(w => w.path === cwd);
+      const workspace = workspacePaths(ctx.workspaceRegistry).find(w => w.path === exec.agent?.session.header.cwd && w.sessionIds.some(id => id === exec.agent?.session.id));
       if (!workspace || !exec.agent) throw Error('请在任务所属的原生工作区中提交成果');
       if (!Number.isSafeInteger(args.baseVersion) || args.baseVersion < 0) throw Error('版本不正确');
       const job = await store.publish(workspace.id, args.jobId, args.draft, args.baseVersion, 'assistant', exec.agent.id, args.reviewOnly === true);
@@ -178,7 +178,7 @@ export async function apply(ctx: NativeContext): Promise<void> {
       const url = new URL(req.url ?? '/', 'http://localhost');
       const path = url.pathname.slice(PREFIX.length);
       if (path === '/bootstrap' && req.method === 'GET') {
-        reply(res, 200, { workspaces: ctx.workspaceRegistry.list().map(({ id, title, path }) => ({ id, title: title === 'default-workspace' ? '默认工作区' : title.trim() || basename(path) || '工作区' })), agents: await agents(), materialPolicy: '公开或虚构资料', version: manifest.version }); return;
+        reply(res, 200, { workspaces: workspacePaths(ctx.workspaceRegistry).map(({ id, title, path }) => ({ id, title: title === 'default-workspace' ? '默认工作区' : title.trim() || basename(path) || '工作区' })), agents: await agents(), materialPolicy: '公开或虚构资料', version: manifest.version }); return;
       }
       if (path === '/native-session' && req.method === 'GET') {
         const binding = await native.session(string(url.searchParams.get('sessionId'), '会话', 200));

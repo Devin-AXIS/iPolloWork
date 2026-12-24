@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { x } from 'tar'
-import { verifyCuaHelperPayload } from '../../../.upstream/dsh/scripts/cua-helper/payload.ts'
+import { CUA_ARCHITECTURES, verifyCuaHelperPayload } from '../../../.upstream/dsh/scripts/cua-helper/payload.ts'
 
 interface PublishedCuaPin { version: string; integrity: string; sourceDigest: string }
 
@@ -37,7 +37,7 @@ export async function withPublishedCuaHelper<T>(output: string, pin: PublishedCu
     if (manifest.name !== '@deepseek-ai/dsh-cua-macos' || manifest.version !== pin.version) {
       throw new Error('Published CUA helper package identity mismatch')
     }
-    verifyCuaHelperPayload(provider, { sourceDigest: pin.sourceDigest })
+    verifyCuaHelperPayload(provider, { sourceDigest: pin.sourceDigest, architectures: CUA_ARCHITECTURES })
     return await operation(provider)
   } finally {
     if (dirname(temporary) !== parent) throw new Error('Refusing unexpected published CUA staging cleanup')

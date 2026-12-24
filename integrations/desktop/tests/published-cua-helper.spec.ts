@@ -9,7 +9,7 @@ import { cuaApplicationDigest } from '../../../.upstream/dsh/scripts/cua-helper/
 import { withPublishedCuaHelper } from '../scripts/published-cua-helper.ts'
 
 const roots: string[] = []
-const version = '0.2.3-alpha.2', sourceDigest = 'a'.repeat(64)
+const version = '0.4.0-alpha.1', sourceDigest = 'a'.repeat(64)
 afterEach(async () => { for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true }) })
 
 async function archive(options: { version?: string; source?: string; applications?: boolean } = {}) {
@@ -21,10 +21,11 @@ async function archive(options: { version?: string; source?: string; application
     let bundle = 'd'.repeat(64)
     if (options.applications) {
       const application = join(root, `app-${architecture}`)
-      for (const file of ['Contents/Info.plist', 'Contents/MacOS/dsh-cua-native', 'Contents/Resources/DSHComputerUse.icns', 'Contents/_CodeSignature/CodeResources']) {
+      for (const file of ['Contents/Info.plist', 'Contents/MacOS/dsh-cua-native', 'Contents/Helpers/dsh-app-cast-helper', 'Contents/Resources/LICENSE.frame-forwarding', 'Contents/Resources/DSHComputerUse.icns', 'Contents/_CodeSignature/CodeResources']) {
         const path = join(application, file); await mkdir(join(path, '..'), { recursive: true }); await writeFile(path, 'fixture ' + file)
       }
       await chmod(join(application, 'Contents/MacOS/dsh-cua-native'), 0o755)
+      await chmod(join(application, 'Contents/Helpers/dsh-app-cast-helper'), 0o755)
       bundle = cuaApplicationDigest(application)
       const directory = join(provider, 'native/bin', `darwin-${architecture}`)
       await mkdir(join(directory, bundle), { recursive: true })

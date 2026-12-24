@@ -30,10 +30,10 @@
         "./node_modules/@types/react/*"
       ],
       "@deepseek-ai/dsh-client-ui-primitives": [
-        "../../.upstream/dsh/packages/client/ui-primitives/lib/types/index.d.ts"
+        "../../.upstream/dsh/packages/client/ui-primitives/lib/types/client/index.d.ts"
       ],
       "@deepseek-ai/dsh-client-ui-slots": [
-        "../../.upstream/dsh/packages/client/ui-slots/lib/types/index.d.ts"
+        "../../.upstream/dsh/packages/client/ui-slots/lib/types/client/index.d.ts"
       ],
       "@deepseek-ai/dsh-client-ui-conversation/client": [
         "../../.upstream/dsh/packages/client/ui-conversation/lib/types/client/index.d.ts"

@@ -15,10 +15,10 @@ test('keeps execution active after a saved result, allows correction and honors 
   const ctx = {
     effect(fn: () => any) { const dispose = fn(); if (typeof dispose === 'function') cleanups.push(dispose); },
     get() { return { boardAgents: async () => [{ id: 'doctor', name: '医生夹具', preset: 'native-doctor' }] }; },
-    skills: { register() {} }, tools: { register(tool: any) { tools.set(tool.name, tool); } },
+    skills: { register() {} }, tools: { register(tool: any) { tools.set(tool.name, tool); }, include(registry: any) { for (const tool of registry.getAll()) tools.set(tool.name, tool); } },
     webServer: { register(route: any) { handler = route.handler; return () => {}; } },
     connection: { admit() { return { peer: { principal: { kind: 'owner' } } }; } },
-    workspaceRegistry: { list() { return [workspace]; }, get(id: string) { return id === 'w' ? workspace : undefined; } },
+    workspaceRegistry: { environments: { mainDirectory: (id: string) => id }, list() { return [{ ...workspace, sessionIds: ['fixture'], defaultEnvironmentId: workspace.path }]; }, get(id: string) { return id === 'w' ? workspace : undefined; } },
     sessionController: { async create() { return { sessionId: 'native-session' }; }, async prompt() {}, async state() { return { running, queue: [], pendingInput: [] }; }, async cancel() { running = false; } },
   } as unknown as NativeContext;
   await apply(ctx); t.after(() => cleanups.reverse().forEach(fn => fn()));
@@ -33,7 +33,7 @@ test('keeps execution active after a saved result, allows correction and honors 
   const id = created.value.id;
   assert.equal((await call(`/jobs/${id}/start`, { agentId: 'doctor' })).value.phase, 'running');
   const draft: BriefDraft = { kind: 'patient', title: '公开资料说明', summary: '仅用于验证原生服务的状态衔接。', sections: [{ title: '说明', content: '公开验证夹具原文。', refs: [{ sourceId: 'S1', quote: '公开验证夹具原文。' }] }], papers: [], checks: [], faqs: [{ question: '资料是什么？', answer: '这是公开验证夹具。', refs: [] }], missing: [], reviewNotes: ['待专业复核'] };
-  const exec = { agent: { id: 'native-session', session: { header: { cwd: path } } }, signal: new AbortController().signal };
+  const exec = { agent: { id: 'native-session', session: { id: 'fixture', header: { cwd: path } } }, signal: new AbortController().signal };
   const publish = tools.get('medical_workbench_publish')!;
   await publish.execute({ jobId: id, baseVersion: 0, draft }, exec);
   assert.equal((await call(`/jobs/${id}`)).value.phase, 'running');
@@ -66,10 +66,10 @@ test('supports a greeting and contextual follow-up without publishing an artifac
       if (name === 'agentDefaultModel') return { currentSelection: () => hostDefault };
     },
     on() {}, systemPrompt: { context() {} },
-    skills: { register() {} }, tools: { register(tool: any) { tools.set(tool.name, tool); } },
+    skills: { register() {} }, tools: { register(tool: any) { tools.set(tool.name, tool); }, include(registry: any) { for (const tool of registry.getAll()) tools.set(tool.name, tool); } },
     webServer: { register(route: any) { handler = route.handler; return () => {}; } },
     connection: { admit() { return { peer: { principal: { kind: 'owner' } } }; } },
-    workspaceRegistry: { list() { return [workspace, offline]; }, get(id: string) { return [workspace, offline].find(row => row.id === id); } },
+    workspaceRegistry: { environments: { mainDirectory: (id: string) => id }, list() { return [workspace, offline].map(w => ({ ...w, sessionIds: w.id === 'w' ? ['fixture'] : [], defaultEnvironmentId: w.path })); }, get(id: string) { return [workspace, offline].find(row => row.id === id); } },
     sessionController: {
       async create(input: { workspaceId: string; agentPreset: string }) {
         createdSessions.push(input);
@@ -111,7 +111,7 @@ test('supports a greeting and contextual follow-up without publishing an artifac
   const second = (await call(`/jobs/${id}`)).value;
   assert.equal(second.phase, 'draft'); assert.equal(second.turns.length, 2); assert.match(second.turns[1].reply, /DeepSeek V4 Pro/);
   assert.equal((await call(`/jobs/${id}`, undefined, 'other')).status, 400);
-  await assert.rejects(() => tools.get('medical_case_publish')!.execute({ jobId: id, baseVersion: 0, draft: {} }, { agent: { id: 'native-chat', session: { header: { cwd: path } } }, signal: new AbortController().signal }), /自由对话/);
+  await assert.rejects(() => tools.get('medical_case_publish')!.execute({ jobId: id, baseVersion: 0, draft: {} }, { agent: { id: 'native-chat', session: { id: 'fixture', header: { cwd: path } } }, signal: new AbortController().signal }), /自由对话/);
 
   suiteAvailable = false;
   const builtin = { id: 'doctor-workbench-default', name: '内置医生助手', preset: 'standard', model: hostDefault };

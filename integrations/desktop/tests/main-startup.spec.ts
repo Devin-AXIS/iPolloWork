@@ -525,13 +525,13 @@ describe('desktop main startup', () => {
     configureTestAuthPopup(true)
     await readyForUpdate()
     expect(await invoke(DESKTOP_IPC.updatesChannelGet, 'app')).toMatchObject({ channel: 'nightly', changing: false })
-    expect(await invoke(DESKTOP_IPC.updatesChannelSet, 'app', 'stable')).toEqual({ kind: 'applied', state: { channel: 'stable', packagedChannel: 'nightly', changing: false } })
+    expect(await invoke(DESKTOP_IPC.updatesChannelSet, 'app', 'stable')).toEqual({ kind: 'applied', state: { channel: 'stable', unlocked: true, changing: false } })
     const path = join(harness.app.getPath('userData'), 'desktop', 'settings.json')
     expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ updates: { allowTestAuthPopupWindow: true, channel: 'stable' } })
     writeFileSync(path, JSON.stringify({ updates: { channel: 'nightly' } }))
     expect(await invoke(DESKTOP_IPC.updatesChannelGet, 'app')).toMatchObject({ channel: 'stable' })
     expect(harness.windows[0]!.webContents.send).toHaveBeenCalledWith(DESKTOP_IPC.updatesChannelChanged,
-      { channel: 'stable', packagedChannel: 'nightly', changing: false })
+      { channel: 'stable', unlocked: true, changing: false })
     await expect(invoke(DESKTOP_IPC.updatesChannelSet, 'app', 'alpha')).rejects.toThrow('unsupported channel')
     expect(await invoke(DESKTOP_IPC.updatesChannelGet, 'app')).toMatchObject({ channel: 'stable' })
   })
@@ -547,7 +547,7 @@ describe('desktop main startup', () => {
       'provider: generic\nurl: https://github.com/Devin-AXIS/iPolloWork/releases/latest/download/\nchannel: stable\n')
     vi.stubGlobal('process', { ...process, resourcesPath })
     await readyForUpdate()
-    const state = { channel: 'stable', packagedChannel: 'stable', changing: false }
+    const state = { channel: 'stable', unlocked: true, changing: false }
     expect(await invoke(DESKTOP_IPC.updatesChannelGet, 'app')).toEqual(state)
     expect(harness.windows[0]!.options.webPreferences?.additionalArguments).toContain('--ipollo-fixed-update-channel')
     expect(await invoke(DESKTOP_IPC.updatesChannelSet, 'app', 'nightly')).toEqual({ kind: 'failed', reason: 'apply', state })
@@ -625,7 +625,7 @@ describe('desktop main startup', () => {
     await readyForUpdate()
     expect(await invoke(DESKTOP_IPC.updatesChannelGet, 'app')).toMatchObject({ channel: null, error: 'channel' })
     expect(harness.hosts).toHaveLength(1)
-    expect(await invoke(DESKTOP_IPC.updatesChannelSet, 'app', 'stable')).toEqual({ kind: 'applied', state: { channel: 'stable', packagedChannel: 'nightly', changing: false } })
+    expect(await invoke(DESKTOP_IPC.updatesChannelSet, 'app', 'stable')).toEqual({ kind: 'applied', state: { channel: 'stable', unlocked: true, changing: false } })
   })
 
   it('keeps committed settings after apply failure and recovers through explicit reload', async () => {

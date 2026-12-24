@@ -466,7 +466,8 @@ class ModernHarnessApi {
   }
 
   #modelCatalog(signal) {
-    return this.#invoke('session', 'modelCatalog', {}, signal);
+    // alpha.3 moved the Host model catalog from the session Remote to `models.catalog`.
+    return this.#invoke('models', 'catalog', {}, signal);
   }
 
   async #sessionPermissions(sessionId, signal) {

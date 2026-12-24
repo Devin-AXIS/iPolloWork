@@ -1,3 +1,5 @@
+import type { WorkspaceRegistryView } from '../../_shared/workspace-path.ts'
+import { workspacePaths } from '../../_shared/workspace-path.ts'
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { realpath } from 'node:fs/promises';
 import { isAbsolute, resolve } from 'node:path';
@@ -11,7 +13,7 @@ import { changeFile, copyAttachment, emptyState, FileFailure, followMoves, fromR
   listFolder, stateSchema, visibleTrash, type FileState } from './files.ts';
 
 export const name = 'ipollo-project-files';
-export const inject = ['webServer', 'connection', 'connection.authentication', 'workspaceRegistry',
+export const inject = ['webServer', 'connection', 'connection:authentication', 'workspaceRegistry',
   'sessionQuery', 'attachments', 'fs', 'storageDomain'];
 
 interface Workspace {
@@ -162,7 +164,7 @@ export async function apply(ctx: Host) {
     const preceding = writes.get(id);
     const operation = Promise.resolve(preceding).catch(() => undefined).then(async () => {
       lifetime.signal.throwIfAborted();
-      const current = ctx.workspaceRegistry.list().find(item => item.id === id);
+      const current = workspacePaths(ctx.workspaceRegistry).find(item => item.id === id);
       if (!current || current.path !== workspace.path) throw new FileFailure('missing', 404);
       const root = await localRoot(ctx, current);
       if (action.kind === 'copy-attachment') {
@@ -187,7 +189,7 @@ export async function apply(ctx: Host) {
       const url = new URL(req.url ?? endpoint, 'http://localhost');
       const session = identifier.safeParse(url.searchParams.get('session')).data;
       if (!session) throw new FileFailure('invalid-request');
-      const project = ctx.workspaceRegistry.list().find(item => item.sessionIds.includes(session));
+      const project = workspacePaths(ctx.workspaceRegistry).find(item => item.sessionIds.includes(session));
       if (!project) throw new FileFailure('no-project', 404);
 
       if (req.method === 'POST') {

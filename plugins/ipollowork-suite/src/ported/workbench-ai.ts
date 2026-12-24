@@ -1,3 +1,4 @@
+import { workspacePaths } from '../../../_shared/workspace-path.ts'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-agent'
 import type { SessionRequestId } from '@deepseek-ai/dsh-api-session-controller'
@@ -64,7 +65,7 @@ export function workbenchAiRoute(ctx: Context, pluginId: string, title: string) 
       json(response, 403, { error: 'foreign_origin' })
       return true
     }
-    const workspace = ctx.workspaceRegistry.list().find(item => item.id === url.searchParams.get('workspace'))
+    const workspace = workspacePaths(ctx.workspaceRegistry).find(item => item.id === url.searchParams.get('workspace'))
     if (!workspace) {
       json(response, 404, { error: 'workspace_not_found' })
       return true

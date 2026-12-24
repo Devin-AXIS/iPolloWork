@@ -36,7 +36,7 @@ test('official cloud profile loads models and MCP, creates a workspace and rejec
  try{
   execFileSync(process.execPath,[cli,'plugin','--profile','web','add','link:'+suite],{env,stdio:'pipe',timeout:30000});
   const fixture=join(home,'model-catalog.mjs');
-  await writeFile(fixture,`export const inject=['webServer','sessionController'];export function apply(ctx){ctx.effect(()=>ctx.webServer.register({kind:'exact',path:'/test-model-catalog',handler:async(req,res)=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(await ctx.sessionController.modelCatalog()));}}));}`);
+  await writeFile(fixture,`export const inject=['webServer','modelController'];export function apply(ctx){ctx.effect(()=>ctx.webServer.register({kind:'exact',path:'/test-model-catalog',handler:async(req,res)=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(await ctx.modelController.catalog()));}}));}`);
   const patch=join(home,'cloud.json');
   await writeFile(patch,JSON.stringify([
    {id:'webserver',config:{host:'127.0.0.1',port:0}},
@@ -72,7 +72,10 @@ test('official cloud profile loads models and MCP, creates a workspace and rejec
   assert(activity>0,'Cloud bootstrap must authorize actual HTTP requests');
   const state=JSON.parse(await readFile(join(home,'storages/workspace.json'),'utf8'));
   const canonicalWorkspace=await realpath(workspace);
-  assert(Object.values(state.tables.workspaces).some(record=>relative(canonicalWorkspace,record.path)===''));
+  assert(Object.values(state.tables.workspaces).some(({defaultEnvironmentId})=>{
+   const main=state.tables.environments[defaultEnvironmentId].resources[0];
+   return main.kind==='dir' && relative(canonicalWorkspace,main.path)==='';
+  }));
   allowed=false;
   assert.equal((await fetch(new URL('/ipollowork-suite/cloud/availability',url),{headers})).status,403);
  }finally{
