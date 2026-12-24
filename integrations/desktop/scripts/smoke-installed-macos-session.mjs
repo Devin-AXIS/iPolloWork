@@ -141,16 +141,40 @@ export async function verifyInstalledDesktopSessions(executable, output, home, s
     await writeFile(join(output, name), Buffer.from(image.data, 'base64'))
   }
   async function workspace() {
-    const target = await waitFor(async () => {
+    // Electron can replace the first workspace target during startup. Follow the live page.
+    let active, connected = 0, suiteReady = false, opened = false
+    await waitFor(async () => {
       const pages = await targets()
-      return !pages.some(page => /\/renderer\/welcome\.html/.test(page.url))
-        && pages.find(page => page.type === 'page' && page.url.startsWith('dsh-app://app/'))
-    }, 'Sign-in did not enter the desktop workspace')
-    await connect(target)
-    await waitFor(() => evaluate('document.body.hasAttribute("data-ipw-suite") && document.body.innerText.includes("iPolloWork")'),
-      'The desktop entered the base DSH page without the iPolloWork interface')
-    await waitFor(() => evaluate(`document.body.innerText.includes(${JSON.stringify(accountName)})`),
-      'The persisted cloud account did not appear in the iPolloWork workspace')
+      if (pages.some(page => /\/renderer\/welcome\.html/.test(page.url))) return false
+      const candidates = pages.filter(page => page.type === 'page' && page.url.startsWith('dsh-app://app/'))
+      for (const page of candidates) {
+        if (page.id !== active || socket?.readyState !== WebSocket.OPEN) {
+          await connect(page)
+          active = page.id
+          console.log(stage, 'connected to workspace', ++connected, 'pages', candidates.length)
+        }
+        const ready = await evaluate('document.body.hasAttribute("data-ipw-suite") && document.body.innerText.includes("iPolloWork")')
+        if (!ready) continue
+        if (!suiteReady) console.log(stage, 'iPolloWork workspace ready')
+        suiteReady = true
+        if (await evaluate(`document.body.innerText.includes(${JSON.stringify(accountName)})`)) {
+          if (opened) {
+            await command('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
+            await command('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
+          }
+          return true
+        }
+        // A collapsed launcher shows only the avatar. Verify the user's full name in Settings.
+        if (!opened) opened = await evaluate(`(() => {
+          const button = document.querySelector('button[aria-label="iPolloWork account"],button[aria-label="iPolloWork 账户"]')
+          if (!button || button.innerText.trim().length > 2) return false
+          button.click()
+          return true
+        })()`)
+      }
+      await delay(700)
+      return false
+    }, 'The signed-in iPolloWork workspace did not show the expected account', 150000)
   }
   async function sendModelMessage() {
     const input = '[data-composer-input][contenteditable="true"]'
