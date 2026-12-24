@@ -24,9 +24,13 @@ export async function prepareSharingConnection(connection: SharingConnection, si
   let redeemed = false
   try {
     signal.throwIfAborted()
-    const grant = z.object({ code: z.string().min(1) }).parse(await connection.suite('/enterprise/native-sharing/authorize', { authorizeUrl: ticket.authorizeUrl }, signal))
+    z.object({ status: z.literal('issued') }).parse(await connection.suite(
+      '/enterprise/native-sharing/authorize', { authorizeUrl: ticket.authorizeUrl }, signal,
+    ))
     signal.throwIfAborted()
-    z.object({ state: z.literal('verified') }).parse(await connection.native('ownerLoginRedeem', { state: ticket.state, code: grant.code }, signal))
+    // The relay already issued the code. Only DSH collects it and verifies the owner.
+    z.object({ status: z.literal('verified'), identity: z.object({ state: z.literal('verified') }) })
+      .parse(await connection.native('ownerLoginStatus', { state: ticket.state }, signal))
     redeemed = true
   } finally {
     if (!redeemed) {

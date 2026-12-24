@@ -45,7 +45,8 @@ export async function authorizeNativeShare(account:Pick<AccountService,'state'|'
   const {authorizeUrl}=z.object({authorizeUrl:z.url()}).parse(input)
   const owner=await account.state(),url=new URL(authorizeUrl)
   if(owner.status!=='signed-in'||url.origin!==owner.origin||url.pathname!=='/__liveshare/owner-authorize')throw new SuiteError('IPW_INVALID_INPUT',400)
-  return account.request('/api/v1/liveshare/authorize',{challenge:url.searchParams.get('code_challenge'),instanceKey:url.searchParams.get('instance')})
+  const state = z.string().regex(/^[A-Za-z0-9_-]{22}$/).parse(url.searchParams.get('state'))
+  return account.request('/api/v1/liveshare/authorize',{state,challenge:url.searchParams.get('code_challenge'),instanceKey:url.searchParams.get('instance')})
 }
 
 /** Stop an owned native share without leaving the relay link active. */

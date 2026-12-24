@@ -125,7 +125,7 @@ export function useOwnerIdentityLogin(options: OwnerIdentityLoginOptions): Owner
   }, [relay, identityRead, shares])
 
   /**
-   * Sign the owner in: the host mints one transaction, the Relay's popup hands back one code.
+   * Sign the owner in: the host mints one transaction, the host collects the code from the Relay.
    *
    * The page submits that code only to its own host, which redeems it and stores the credential; this
    * dialog reads the host's answer back the same way it reads any other identity status.
@@ -195,13 +195,11 @@ export function useOwnerIdentityLogin(options: OwnerIdentityLoginOptions): Owner
   const line = (phase: OwnerLoginPhase, failure: OwnerLoginFailure | undefined): string => {
     if (phase === 'opening') return t('dialog.identity.loginOpening')
     if (phase === 'waiting') return t('dialog.identity.loginWaiting')
-    if (phase === 'verifying') return t('dialog.identity.loginVerifying')
     if (failure === 'cancelled') return t('dialog.identity.loginCancelled')
     if (failure === 'expired') return t('dialog.identity.loginExpired')
     if (failure === 'mismatch') return t('dialog.identity.loginMismatch')
     if (failure === 'replayed') return t('dialog.identity.loginReplayed')
     if (failure === 'unavailable') return t('dialog.identity.loginUnavailable')
-    if (failure === 'blocked') return t('dialog.identity.loginBlocked')
     return t('dialog.identity.loginFailed')
   }
 

@@ -15,16 +15,16 @@ test('the native host retains the PKCE verifier and redeems the account-issued c
   const connection: SharingConnection = {
     suite: async (path, body) => {
       calls.push([path, body])
-      return path.endsWith('/configure') ? { ready: false } : { code: 'single-use-code' }
+      return path.endsWith('/configure') ? { ready: false } : { status: 'issued' }
     },
     native: async (path, body) => {
       calls.push([path, body])
-      return path === 'ownerLoginStart' ? { state: 'transaction', authorizeUrl: 'https://work.test/__liveshare/owner-authorize' } : { state: 'verified' }
+      return path === 'ownerLoginStart' ? { state: 'transaction', authorizeUrl: 'https://work.test/__liveshare/owner-authorize' } : { status: 'verified', identity: { state: 'verified' } }
     },
   }
   await prepareSharingConnection(connection, new AbortController().signal)
-  assert.deepEqual(calls.map(([path]) => path), ['/enterprise/native-sharing/configure', 'ownerLoginStart', '/enterprise/native-sharing/authorize', 'ownerLoginRedeem'])
-  assert.deepEqual(calls[3]?.[1], { state: 'transaction', code: 'single-use-code' })
+  assert.deepEqual(calls.map(([path]) => path), ['/enterprise/native-sharing/configure', 'ownerLoginStart', '/enterprise/native-sharing/authorize', 'ownerLoginStatus'])
+  assert.deepEqual(calls[3]?.[1], { state: 'transaction' })
 })
 
 test('failed or cancelled account authorization discards the pending native transaction', async () => {
@@ -44,6 +44,6 @@ test('failed or cancelled account authorization discards the pending native tran
       },
     }, controller.signal))
     assert.equal(calls.at(-1), 'ownerLoginCancel')
-    assert(!calls.includes('ownerLoginRedeem'))
+    assert(!calls.includes('ownerLoginStatus'))
   }
 })
