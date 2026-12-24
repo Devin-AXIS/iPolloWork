@@ -1,5 +1,5 @@
 /** HTTP surface for project-bound native sharing; untrusted owner pages run in sandboxed frames. */
-import { randomBytes, createHash } from "node:crypto";
+import { randomBytes, createHash, createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 import type { Auth } from "./auth.js";
@@ -53,26 +53,52 @@ export function mountLiveshare(
     ),
     "utf8",
   );
+  // DSH polls by transaction and instance. Keep only the code hash in PostgreSQL.
+  const transaction = z.object({
+    state: z.string().regex(/^[A-Za-z0-9_-]{22}$/),
+    instanceKey: z.string().min(1).max(200),
+  });
+  const pollCode = (state: string, instanceKey: string) =>
+    createHmac("sha256", config.secret)
+      .update(JSON.stringify(["liveshare-owner-poll-v1", state, instanceKey]))
+      .digest("base64url");
+
+  app.post("/__liveshare/owner-login-poll", async (c) => {
+    const { state, instanceKey } = transaction.parse(await c.req.json());
+    const code = pollCode(state, instanceKey);
+    const grant = await store.one(
+      "SELECT 1 FROM live_codes WHERE hash=? AND instance_key=? AND expires_at>?",
+      hash(code), instanceKey, Date.now(),
+    );
+    c.header("Cache-Control", "no-store");
+    return c.json(grant ? { status: "issued", code } : { status: "expired" });
+  });
+
   app.post("/api/v1/liveshare/authorize", async (c) => {
     const input = z
       .object({
         challenge: z.string().regex(/^[\w-]{43}$/),
-        instanceKey: z.string().min(1).max(200),
+        instanceKey: transaction.shape.instanceKey,
+        state: transaction.shape.state.optional(),
       })
       .parse(await c.req.json());
     const session = await auth.api.getSession({ headers: c.req.raw.headers });
     if (!session) throw new ServiceError("SIGN_IN_REQUIRED", 401);
-    const code = randomBytes(32).toString("base64url");
+    const code = input.state
+      ? pollCode(input.state, input.instanceKey)
+      : randomBytes(32).toString("base64url");
     await store.run("DELETE FROM live_codes WHERE expires_at<?", Date.now());
-    await store.run(
-      "INSERT INTO live_codes VALUES(?,?,?,?,?)",
+    const issued = await store.run(
+      "INSERT INTO live_codes VALUES(?,?,?,?,?) ON CONFLICT (hash) DO NOTHING",
       hash(code),
       session.session.id,
       input.challenge,
       input.instanceKey,
       Date.now() + 120_000,
     );
-    return c.json({ code });
+    if (!issued.changes) throw new ServiceError("LIVESHARE_CODE_INVALID", 409);
+    c.header("Cache-Control", "no-store");
+    return c.json(input.state ? { status: "issued" } : { code });
   });
   app.get("/__liveshare/owner-credential", async (c) => {
     const raw = c.req.header("x-liveshare-owner-credential");
@@ -98,7 +124,7 @@ export function mountLiveshare(
       .parse(await c.req.json());
     const grant = await store.transaction(async () => {
       const row = await store.one(
-        "SELECT * FROM live_codes WHERE hash=?",
+        "SELECT * FROM live_codes WHERE hash=? FOR UPDATE",
         hash(input.code),
       );
       if (

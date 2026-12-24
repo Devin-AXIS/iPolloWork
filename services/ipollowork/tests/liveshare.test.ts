@@ -97,12 +97,20 @@ test("native relay binds project permissions, identities, revocation and reconne
     );
     const verifier = randomBytes(32).toString("base64url"),
       challenge = createHash("sha256").update(verifier).digest("base64url");
-    const code = (
-      await request("/api/v1/liveshare/authorize", owner.token, {
-        challenge,
-        instanceKey: "test-instance",
-      })
-    ).data.code;
+    const state = randomBytes(16).toString("base64url");
+    const poll = (instanceKey: string) =>
+      request("/__liveshare/owner-login-poll", undefined, { state, instanceKey });
+    const authorize = () => request("/api/v1/liveshare/authorize", owner.token, {
+      state, challenge, instanceKey: "test-instance",
+    });
+    assert.deepEqual((await poll("test-instance")).data, { status: "expired" });
+    assert.deepEqual((await authorize()).data, { status: "issued" });
+    assert.equal((await authorize()).response.status, 409);
+    assert.deepEqual((await poll("wrong")).data, { status: "expired" });
+    const issued = (await poll("test-instance")).data;
+    assert.equal(issued.status, "issued");
+    assert.deepEqual((await poll("test-instance")).data, issued);
+    const code = issued.code;
     assert.equal(
       (
         await request("/__liveshare/owner-credential", undefined, {
@@ -120,6 +128,7 @@ test("native relay binds project permissions, identities, revocation and reconne
         code_verifier: verifier,
       })
     ).data.credential;
+    assert.deepEqual((await poll("test-instance")).data, { status: "expired" });
     assert.equal(
       (
         await request("/__liveshare/owner-credential", undefined, {

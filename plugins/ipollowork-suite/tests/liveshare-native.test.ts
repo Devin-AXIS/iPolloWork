@@ -40,8 +40,10 @@ test('native relay carries continuation, forks and streams and revokes project a
  await native('/ipollowork-suite/enterprise/projects/'+project.id+'/link',{workspaceId:workspace.id})
  await native('/ipollowork-suite/enterprise/native-sharing/configure',{})
  const started=await native<{state:string;authorizeUrl:string}>('/api/liveshare.ownerLoginStart',{})
- const code=await native<{code:string}>('/ipollowork-suite/enterprise/native-sharing/authorize',{authorizeUrl:started.authorizeUrl})
- await native('/api/liveshare.ownerLoginRedeem',{state:started.state,code:code.code})
+ const issued=await native<{status:string}>('/ipollowork-suite/enterprise/native-sharing/authorize',{authorizeUrl:started.authorizeUrl})
+ assert.equal(issued.status,'issued')
+ const login=await native<{status:string}>('/api/liveshare.ownerLoginStatus',{state:started.state})
+ assert.equal(login.status,'verified')
  const session=await native<{sessionId:string}>('/ipollo-fixture/run',{projectId:workspace.id,agentPreset:'standard',prompt:'Native relay baseline'})
  const shares:Share[]=[]
  try {

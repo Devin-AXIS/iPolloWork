@@ -83,8 +83,8 @@ export async function verifyInstalledCore(invoke, home, output) {
       assert.equal(new URL(ticket.url).origin, 'https://cloud.ipollo.net')
       let verified = false
       try {
-        const code = await request(suite + '/authorize', { authorizeUrl: ticket.url }, 'value.code')
-        verified = await request(native + 'ownerLoginRedeem', { state: ticket.state, code }, 'value.state === "verified"')
+        assert.equal(await request(suite + '/authorize', { authorizeUrl: ticket.url }, 'value.status'), 'issued')
+        verified = await request(native + 'ownerLoginStatus', { state: ticket.state }, 'value.status === "verified" && value.identity?.state === "verified"')
         assert.ok(verified)
       } finally {
         if (!verified) await request(native + 'ownerLoginCancel', { state: ticket.state }, 'true').catch(() => undefined)

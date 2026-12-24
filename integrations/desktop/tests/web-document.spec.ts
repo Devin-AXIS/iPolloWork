@@ -99,7 +99,7 @@ it('refuses another page origin without forwarding its request', async () => {
   expect(fetch).not.toHaveBeenCalled()
 })
 
-it.each(['Start', 'Redeem'])('forwards a trusted local origin for LiveShare login %s', async (step) => {
+it.each(['Start', 'Status'])('forwards a trusted local origin for LiveShare login %s', async (step) => {
   const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 200 }))
   vi.stubGlobal('fetch', fetch)
   const path = 'dsh-app://app/api/liveshare.ownerLogin' + step
