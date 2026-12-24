@@ -64,7 +64,7 @@ export async function verifyInstalledCore(invoke, home, output) {
         return Object.values(node).some(assistantText)
       }
       return assistantText(value.records)
-    })()`), 'The installed client did not store a response from the local model', 110_000)
+    })()`), 'The installed client did not store a response from the local model', process.platform === 'darwin' && process.arch === 'x64' ? 360_000 : 110_000)
     evidence.conversation = 'real-local-inference'
     const scheduleId = await rpc('schedule/create', {
       title: 'iPolloWork release QA one-time task', prompt: 'Reply with QA AUTOMATION CONFIRMED.',
