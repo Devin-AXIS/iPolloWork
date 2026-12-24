@@ -72,7 +72,10 @@ test('official cloud profile loads models and MCP, creates a workspace and rejec
   assert(activity>0,'Cloud bootstrap must authorize actual HTTP requests');
   const state=JSON.parse(await readFile(join(home,'storages/workspace.json'),'utf8'));
   const canonicalWorkspace=await realpath(workspace);
-  assert(Object.values(state.tables.workspaces).some(record=>relative(canonicalWorkspace,record.path)===''));
+  assert(Object.values(state.tables.workspaces).some(({defaultEnvironmentId})=>{
+   const main=state.tables.environments[defaultEnvironmentId].resources[0];
+   return main.kind==='dir' && relative(canonicalWorkspace,main.path)==='';
+  }));
   allowed=false;
   assert.equal((await fetch(new URL('/ipollowork-suite/cloud/availability',url),{headers})).status,403);
  }finally{
