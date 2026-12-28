@@ -194,7 +194,13 @@ export function mountOrganizationWebsites(app: App, store: Store, settings: Sett
     const { endpoint, credential } = await settings.get(ticketKey(id, site.id));
     if (!endpoint || !credential || !isSharedMcpEndpoint(endpoint))
       throw new ServiceError("ORGANIZATION_TICKET_UNAVAILABLE", 404, "此网页未启用组织换票");
-    const body = Buffer.from(JSON.stringify({ organizationId: id, websiteId: site.id, userId: actor.id }));
+    // Business systems that key accounts by employee number can map the member without a separate sign-in.
+    const member = await store.one<{ employee_number: string | null }>(
+      "SELECT employee_number FROM members WHERE enterprise_id=? AND user_id=? AND status='active'", id, actor.id,
+    );
+    const body = Buffer.from(JSON.stringify({
+      organizationId: id, websiteId: site.id, userId: actor.id, employeeNumber: member?.employee_number ?? null,
+    }));
     const signal = AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(8000)]);
     try {
       const result = await transport(new URL(endpoint), "POST", {
