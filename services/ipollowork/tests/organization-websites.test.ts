@@ -82,7 +82,10 @@ test("only members open approved websites and exchange organization credentials 
     assert.equal((await send(path + "/ticket", owner.token, undefined, "POST")).status, 404);
     assert.equal((await send(path + "/ticket", bystander.token, undefined, "POST")).status, 404);
     assert.equal(called, 0);
-    expected = { organizationId, websiteId, userId: member.user.id };
+    expected = { organizationId, websiteId, userId: member.user.id, employeeNumber: null };
+    assert.deepEqual((await send(path + "/ticket", member.token, undefined, "POST")).data, { ticket: upstreamTicket, expiresIn: 45 });
+    await service.store.run("UPDATE members SET employee_number=? WHERE enterprise_id=? AND user_id=?", "E-1024", organizationId, member.user.id);
+    expected = { organizationId, websiteId, userId: member.user.id, employeeNumber: "E-1024" };
     assert.deepEqual((await send(path + "/ticket", member.token, undefined, "POST")).data, { ticket: upstreamTicket, expiresIn: 45 });
     upstreamTicket = secret;
     assert.equal((await send(path + "/ticket", member.token, undefined, "POST")).status, 503);

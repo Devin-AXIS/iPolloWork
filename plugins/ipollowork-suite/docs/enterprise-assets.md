@@ -24,7 +24,7 @@ The member directory and recipient pickers use server-side search and paging. Cr
 
 Organization activity is searchable by operator and paginated. New project ownership, permission, deletion and file changes write organization-scoped entries. Organization notifications also appear in the sidebar Notification Center. Opening the feed preserves unread state. Opening a record rechecks access and navigates to the resource, project or shared conversation before acknowledging that item.
 
-In Organization Space → Settings → Websites, organization managers can save browser links. A link can be restricted to selected employees, a department, a role, or a combination of these. When several criteria are set, members must match all of them. Work checks access again when someone opens the link or requests a sign-in ticket. The destination website continues to handle its own sign-in and access.
+In Organization Space → Settings → Websites, organization managers can save browser links. A link can be restricted to selected employees, a department, a role, or a combination of these. When several criteria are set, members must match all of them. Work checks access again when someone opens the link or requests a sign-in ticket. For a sign-in ticket, the account service sends the website's exchange endpoint the organization ID, website ID, member's user ID and employee number (`null` when none is set), so the website can match its own account. Endpoints should ignore fields they do not use. The destination website continues to handle its own sign-in and access.
 
 ## Skills
 
